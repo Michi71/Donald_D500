@@ -308,7 +308,7 @@ void addPatch(Builder& b) {
               [](EngineSettings& s, float v) { s.polyphony = static_cast<int>(v); });
     b.choice("oversampling", "Oversampling", {"Off", "2x"}, 1,
              [](EngineSettings& s, float v) { s.oversampling = v > 0.5f ? 2 : 1; });
-    b.flt("master", "Master", Range(-60.0f, 6.0f, 0.1f), 0.0f,
+    b.flt("master", "Master", Range(-60.0f, 12.0f, 0.1f), 0.0f,
           [](EngineSettings& s, float v) { s.master_db = v; }, nullptr, "dB");
 }
 

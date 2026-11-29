@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Michi71
+//
+// dd500_render OUT_DIR [--wav]
+// Renders every factory preset (see preset_render.h), writes
+// OUT_DIR/report.json with loudness, peak and tail per preset, and with
+// --wav a 24-bit preview per preset. tools/presets/make_presets.py --levels
+// turns the report into per-preset master levels.
+#include <juce_audio_formats/juce_audio_formats.h>
+
+#include <cstdio>
+#include <cstring>
+
+#include "preset_render.h"
+
+int main(int argc, char** argv) {
+    if (argc < 2) {
+        std::fprintf(stderr, "usage: dd500_render OUT_DIR [--wav]\n");
+        return 2;
+    }
+    juce::ScopedJuceInitialiser_GUI init;
+    const juce::File dir = juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]);
+    const bool wav = argc > 2 && std::strcmp(argv[2], "--wav") == 0;
+    if (!dir.createDirectory()) {
+        std::fprintf(stderr, "cannot create %s\n", dir.getFullPathName().toRawUTF8());
+        return 1;
+    }
+
+    DonaldD500Processor proc;
+    juce::Array<juce::var> entries;
+    int problems = 0;
+    for (int i = 0; i < proc.getNumPrograms(); ++i) {
+        proc.setCurrentProgram(i);
+        const auto& preset = proc.factoryPresets()[static_cast<std::size_t>(i)];
+        juce::AudioBuffer<float> audio;
+        const auto s = dd500::render::renderChord(proc, 48000.0, wav ? &audio : nullptr);
+
+        auto* e = new juce::DynamicObject();
+        e->setProperty("name", preset.name);
+        e->setProperty("category", preset.category);
+        e->setProperty("master_db", proc.parameters().getRawParameterValue("master")->load());
+        e->setProperty("rms_db", s.rms_db);
+        e->setProperty("peak_db", s.peak_db);
+        e->setProperty("tail_db", s.tail_db);
+        e->setProperty("finite", s.finite);
+        entries.add(juce::var(e));
+        const bool bad = !s.finite || s.peak_db > -0.3 || s.rms_db < -60.0;
+        problems += bad ? 1 : 0;
+        std::printf("%-26s rms %6.1f  peak %6.1f  tail %6.1f dBFS%s\n", preset.name.toRawUTF8(), s.rms_db,
+                    s.peak_db, s.tail_db, bad ? "   <-- check" : "");
+
+        if (wav) {
+            const auto file = dir.getChildFile(juce::File::createLegalFileName(preset.name) + ".wav");
+            file.deleteFile();
+            juce::WavAudioFormat format;
+            std::unique_ptr<juce::AudioFormatWriter> writer(format.createWriterFor(
+                new juce::FileOutputStream(file), 48000.0, 2, 24, {}, 0));
+            if (writer != nullptr) writer->writeFromAudioSampleBuffer(audio, 0, audio.getNumSamples());
+        }
+    }
+
+    auto* root = new juce::DynamicObject();
+    root->setProperty("presets", entries);
+    dir.getChildFile("report.json").replaceWithText(juce::JSON::toString(juce::var(root)));
+    std::printf("%d presets, %d to check, report in %s\n", proc.getNumPrograms(), problems,
+                dir.getFullPathName().toRawUTF8());
+    return problems == 0 ? 0 : 1;
+}

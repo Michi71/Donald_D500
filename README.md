@@ -55,6 +55,15 @@ Effects with Tone / Partial 1 / Partial 2 tabs for each tone, knobs, menus
 and switches bound to all 294 parameters, live envelope graphs, an
 on-screen keyboard; resizable from 900 x 620, pages scroll.
 
+Phase 9 (factory bank): 66 presets in 11 categories (Keys, Bells, Pads,
+Strings, Brass, Leads, Bass, Plucks, Organs, Textures, Splits), written as
+recipes in `tools/presets/make_presets.py`. `dd500_render OUT_DIR --wav`
+plays every preset through the real processor (chord, release, tail) and
+writes a loudness report plus WAV previews; `make_presets.py --levels
+report.json` levels the bank towards -18 dBFS RMS with a -1.5 dBFS peak
+ceiling (`tools/presets/levels.json`). A test keeps every preset levelled,
+unclipped and releasing; CI checks that the JSON matches the generator.
+
 ## Build
 
 ```bash

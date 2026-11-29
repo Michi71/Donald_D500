@@ -287,3 +287,24 @@ TEST_CASE("editor shows every parameter exactly once", "[plugin][editor]") {
         snapshot(*editor, dir, "Small_Upper");
     }
 }
+
+#include "preset_render.h"
+
+// The bank is levelled by tools/presets/make_presets.py --levels: towards
+// -18 dBFS RMS on a held chord, never past a -1.5 dBFS peak. Percussive
+// presets end up quieter by RMS because their peaks limit them first.
+TEST_CASE("every factory preset is levelled, unclipped and well-behaved", "[plugin][presets][loudness]") {
+    JuceInit juce;
+    DonaldD500Processor proc;
+    for (int i = 0; i < proc.getNumPrograms(); ++i) {
+        proc.setCurrentProgram(i);
+        const auto& name = proc.factoryPresets()[static_cast<std::size_t>(i)].name;
+        const auto s = dd500::render::renderChord(proc);
+        INFO(name << ": rms " << s.rms_db << ", peak " << s.peak_db << ", tail " << s.tail_db);
+        CHECK(s.finite);
+        CHECK(s.peak_db <= -1.0);
+        CHECK(s.rms_db >= -26.0);
+        CHECK(s.rms_db <= -16.5);
+        CHECK(s.tail_db < -20.0);   // releases, does not hang
+    }
+}

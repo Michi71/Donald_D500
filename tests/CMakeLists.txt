@@ -30,4 +30,13 @@ if(TARGET DonaldD500)
     target_compile_definitions(dd500_plugin_tests PRIVATE
         $<TARGET_PROPERTY:DonaldD500,COMPILE_DEFINITIONS>)
     catch_discover_tests(dd500_plugin_tests)
+
+    # Renders every factory preset: loudness report and WAV previews.
+    add_executable(dd500_render render_presets.cpp)
+    target_include_directories(dd500_render PRIVATE ${PROJECT_SOURCE_DIR}/plugin)
+    target_link_libraries(dd500_render PRIVATE
+        DonaldD500 DonaldD500Samples DonaldD500Presets dd500::engine
+        juce::juce_audio_utils juce::juce_dsp)
+    target_compile_definitions(dd500_render PRIVATE
+        $<TARGET_PROPERTY:DonaldD500,COMPILE_DEFINITIONS>)
 endif()
