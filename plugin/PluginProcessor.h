@@ -7,6 +7,7 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_audio_basics/juce_audio_basics.h>
 
 #include <vector>
 
@@ -51,6 +52,8 @@ public:
     juce::AudioProcessorValueTreeState& parameters() noexcept { return apvts_; }
     const la::SampleBank& sampleBank() const noexcept { return bank_; }
     const std::vector<dd500::Preset>& factoryPresets() const noexcept { return factory_; }
+    // Notes played on the editor's keyboard.
+    juce::MidiKeyboardState& keyboardState() noexcept { return keyboardState_; }
     // The engine settings the parameters currently describe.
     dd500::EngineSettings currentSettings();
 
@@ -69,6 +72,7 @@ private:
     juce::AudioProcessorValueTreeState apvts_;
     dd500::ParameterReader reader_;
     la::Engine engine_;
+    juce::MidiKeyboardState keyboardState_;
     std::vector<dd500::Preset> factory_;
     int currentProgram_ = 0;
     float gain_ = 1.0f;

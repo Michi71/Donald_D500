@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Michi71
 #include "PluginProcessor.h"
 
+#include "PluginEditor.h"
 #include "SampleLoader.h"
 
 namespace {
@@ -87,6 +88,7 @@ void DonaldD500Processor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     if (reader_.poll()) applySettings(reader_.read());
 
     const int numSamples = buffer.getNumSamples();
+    keyboardState_.processNextMidiBuffer(midi, 0, numSamples, true);
     float* left = buffer.getWritePointer(0);
     float* right = buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr;
 
@@ -119,7 +121,7 @@ const juce::String DonaldD500Processor::getProgramName(int index) {
 }
 
 juce::AudioProcessorEditor* DonaldD500Processor::createEditor() {
-    return new juce::GenericAudioProcessorEditor(*this);
+    return new DonaldD500Editor(*this);
 }
 
 // The state is a preset (choices by name), so a session survives a sample

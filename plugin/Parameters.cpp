@@ -19,14 +19,22 @@ using Text = std::function<String(float)>;
 Range panel() { return Range(0.0f, 100.0f, 0.1f); }
 Range bipolar() { return Range(-50.0f, 50.0f, 0.1f); }
 
+// Note: juce::String(x, 0) means "full precision", not "no decimals".
+String num(float v, int decimals) {
+    return decimals <= 0 ? String(roundToInt(v)) : String(v, decimals);
+}
 String seconds(float s) {
     if (s <= 0.0f) return "0 ms";
-    if (s < 1.0f) return String(s * 1000.0f, s < 0.01f ? 1 : 0) + " ms";
-    return String(s, 2) + " s";
+    if (s < 0.01f) return num(s * 1000.0f, 1) + " ms";
+    if (s < 1.0f) return num(s * 1000.0f, 0) + " ms";
+    return num(s, 2) + " s";
 }
 String hertz(float hz) {
-    return hz < 1000.0f ? String(hz, hz < 100.0f ? 1 : 0) + " Hz" : String(hz / 1000.0f, 2) + " kHz";
+    if (hz < 100.0f) return num(hz, 1) + " Hz";
+    if (hz < 1000.0f) return num(hz, 0) + " Hz";
+    return num(hz / 1000.0f, 2) + " kHz";
 }
+String percent(float x01) { return num(x01 * 100.0f, 0) + " %"; }
 String noteName(int n) { return MidiMessage::getMidiNoteName(n, true, true, 4); }
 
 const StringArray kLfoNames{"LFO 1", "LFO 2", "LFO 3"};
@@ -38,7 +46,12 @@ public:
     void flt(const String& id, const String& name, Range r, float def, Apply a, Text text = nullptr,
              const String& label = {}) {
         auto attr = AudioParameterFloatAttributes().withLabel(label);
-        if (text) attr = attr.withStringFromValueFunction([text](float v, int) { return text(v); });
+        if (!text) {   // decimals from the step size, plus the unit
+            const int decimals = r.interval >= 1.0f ? 0 : (r.interval >= 0.1f ? 1 : 2);
+            const String unit = label.isEmpty() ? String() : " " + label;
+            text = [decimals, unit](float v) { return num(v, decimals) + unit; };
+        }
+        attr = attr.withStringFromValueFunction([text](float v, int) { return text(v); });
         add(std::make_unique<AudioParameterFloat>(ParameterID{id, 1}, name, r, def, attr), std::move(a));
     }
 
@@ -308,11 +321,11 @@ void addEffects(Builder& b) {
     b.choice("chorusMode", "Chorus Mode", {"Off", "Chorus", "Ensemble", "Dimension"}, 1,
              [](EngineSettings& s, float v) { s.fx.chorus.mode = static_cast<la::ChorusMode>(static_cast<int>(v)); });
     b.flt("chorusRate", "Chorus Rate", skew(0.05f, 8.0f, 0.8f), 0.6f,
-          [](EngineSettings& s, float v) { s.fx.chorus.rate_hz = v; }, nullptr, "Hz");
+          [](EngineSettings& s, float v) { s.fx.chorus.rate_hz = v; }, [](float v) { return num(v, 2) + " Hz"; });
     b.flt("chorusDepth", "Chorus Depth", Range(0.0f, 8.0f), 2.5f,
-          [](EngineSettings& s, float v) { s.fx.chorus.depth_ms = v; }, nullptr, "ms");
+          [](EngineSettings& s, float v) { s.fx.chorus.depth_ms = v; }, [](float v) { return num(v, 1) + " ms"; });
     b.flt("chorusMix", "Chorus Mix", Range(0.0f, 1.0f), 0.4f,
-          [](EngineSettings& s, float v) { s.fx.chorus.mix = v; });
+          [](EngineSettings& s, float v) { s.fx.chorus.mix = v; }, percent);
 
     auto band = [&](const char* id, const char* name, float lo, float hi, float centre, float def,
                     la::EqBand la::EqSpec::*member, float q) {
@@ -332,27 +345,27 @@ void addEffects(Builder& b) {
     band("eqHigh", "EQ High", 2000.0f, 16000.0f, 7000.0f, 8000.0f, &la::EqSpec::high, 0.707f);
 
     b.flt("reverbMix", "Reverb Mix", Range(0.0f, 1.0f), 0.2f,
-          [](EngineSettings& s, float v) { s.fx.reverb.mix = v; });
+          [](EngineSettings& s, float v) { s.fx.reverb.mix = v; }, percent);
     b.flt("reverbDecay", "Reverb Decay", skew(0.2f, 20.0f, 2.5f), 2.2f,
-          [](EngineSettings& s, float v) { s.fx.reverb.decay_s = v; }, nullptr, "s");
+          [](EngineSettings& s, float v) { s.fx.reverb.decay_s = v; }, [](float v) { return num(v, 2) + " s"; });
     b.flt("reverbSize", "Reverb Size", Range(0.0f, 1.0f), 0.7f,
-          [](EngineSettings& s, float v) { s.fx.reverb.size = v; });
+          [](EngineSettings& s, float v) { s.fx.reverb.size = v; }, percent);
     b.flt("reverbDamping", "Reverb Damping", skew(1000.0f, 24000.0f, 6000.0f), 7000.0f,
           [](EngineSettings& s, float v) { s.fx.reverb.damping_hz = v; }, [](float v) { return hertz(v); });
     b.flt("reverbPredelay", "Reverb Predelay", Range(0.0f, 200.0f, 0.1f), 15.0f,
           [](EngineSettings& s, float v) { s.fx.reverb.predelay_ms = v; }, nullptr, "ms");
     b.flt("reverbWidth", "Reverb Width", Range(0.0f, 1.0f), 1.0f,
-          [](EngineSettings& s, float v) { s.fx.reverb.width = v; });
+          [](EngineSettings& s, float v) { s.fx.reverb.width = v; }, percent);
 
     b.boolean("lofiOn", "80s DAC", false, [](EngineSettings& s, float v) { s.fx.lofi.on = v > 0.5f; });
     b.flt("lofiBits", "DAC Bits", Range(4.0f, 24.0f, 0.1f), 12.0f,
-          [](EngineSettings& s, float v) { s.fx.lofi.bits = v; });
+          [](EngineSettings& s, float v) { s.fx.lofi.bits = v; }, [](float v) { return num(v, 1) + " bit"; });
     b.flt("lofiRate", "DAC Rate", skew(2000.0f, 48000.0f, 16000.0f), 32000.0f,
           [](EngineSettings& s, float v) { s.fx.lofi.rate_hz = v; }, [](float v) { return hertz(v); });
     b.flt("lofiTone", "DAC Tone", skew(1000.0f, 20000.0f, 8000.0f), 12000.0f,
           [](EngineSettings& s, float v) { s.fx.lofi.tone_hz = v; }, [](float v) { return hertz(v); });
     b.flt("lofiMix", "DAC Mix", Range(0.0f, 1.0f), 1.0f,
-          [](EngineSettings& s, float v) { s.fx.lofi.mix = v; });
+          [](EngineSettings& s, float v) { s.fx.lofi.mix = v; }, percent);
 }
 
 }  // namespace

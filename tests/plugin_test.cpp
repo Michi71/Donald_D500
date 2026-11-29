@@ -225,3 +225,65 @@ TEST_CASE("presets: capture / apply round trip, defaults for missing ids", "[plu
     CHECK(dd500::loadPresetFile(file)["params"]["chorusMode"].toString() == "Dimension");
     file.deleteFile();
 }
+
+#include "PluginEditor.h"
+
+namespace {
+void snapshot(juce::Component& c, const juce::File& dir, const juce::String& name) {
+    const auto image = c.createComponentSnapshot(c.getLocalBounds(), true, 1.0f);
+    juce::FileOutputStream out(dir.getChildFile(name + ".png"));
+    if (out.openedOk()) {
+        out.setPosition(0);
+        out.truncate();
+        juce::PNGImageFormat().writeImageToStream(image, out);
+    }
+}
+}  // namespace
+
+TEST_CASE("editor shows every parameter exactly once", "[plugin][editor]") {
+    JuceInit juce;
+    DonaldD500Processor proc;
+    std::unique_ptr<juce::AudioProcessorEditor> base(proc.createEditor());
+    auto* editor = dynamic_cast<DonaldD500Editor*>(base.get());
+    REQUIRE(editor != nullptr);
+    CHECK(editor->getWidth() == DonaldD500Editor::kDefaultWidth);
+
+    juce::StringArray all;
+    for (auto* p : proc.getParameters())
+        if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(p)) all.add(r->getParameterID());
+    auto bound = editor->boundParameterIds();
+    CHECK(bound.size() == all.size());
+    juce::StringArray missing, twice;
+    for (const auto& id : all) {
+        int n = 0;
+        for (const auto& b : bound) n += b == id ? 1 : 0;
+        if (n == 0) missing.add(id);
+        if (n > 1) twice.add(id);
+    }
+    CHECK(missing.joinIntoString(", ") == "");
+    CHECK(twice.joinIntoString(", ") == "");
+    CHECK(editor->presetBar().numEntries() >= 6);
+
+    // Optional screenshots of every page, for a visual check.
+    const auto dirName = juce::SystemStats::getEnvironmentVariable("DD500_SNAPSHOT_DIR", {});
+    if (dirName.isNotEmpty()) {
+        const juce::File dir(dirName);
+        dir.createDirectory();
+        auto& tabs = editor->tabs();
+        for (int i = 0; i < tabs.getNumTabs(); ++i) {
+            tabs.setCurrentTabIndex(i);
+            const auto name = tabs.getTabNames()[i];
+            if (auto* nested = dynamic_cast<juce::TabbedComponent*>(tabs.getTabContentComponent(i))) {
+                for (int k = 0; k < nested->getNumTabs(); ++k) {
+                    nested->setCurrentTabIndex(k);
+                    snapshot(*editor, dir, name + "_" + nested->getTabNames()[k].replace(" ", ""));
+                }
+            } else {
+                snapshot(*editor, dir, name);
+            }
+        }
+        editor->setSize(900, 620);   // the smallest allowed size
+        tabs.setCurrentTabIndex(1);
+        snapshot(*editor, dir, "Small_Upper");
+    }
+}

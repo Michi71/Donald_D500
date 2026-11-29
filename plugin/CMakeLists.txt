@@ -27,7 +27,9 @@ target_sources(DonaldD500 PRIVATE
     Parameters.cpp
     Parameters.h
     PresetManager.cpp
-    PresetManager.h)
+    PresetManager.h
+    PluginEditor.cpp
+    PluginEditor.h)
 
 # Factory samples and their manifest, compiled into the plugin.
 file(GLOB DD500_FACTORY_SAMPLES CONFIGURE_DEPENDS

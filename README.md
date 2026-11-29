@@ -49,6 +49,12 @@ by name; see `plugin/PresetManager.h`); the factory presets in
 `assets/presets/` are the host's programs, user presets live in
 `~/Music/Donald D500/Presets`, and the plugin state uses the same format.
 
+Phase 8 (editor): own dark UI -- preset bar (factory and user presets,
+previous / next, save, load, sample folder), pages Patch / Upper / Lower /
+Effects with Tone / Partial 1 / Partial 2 tabs for each tone, knobs, menus
+and switches bound to all 294 parameters, live envelope graphs, an
+on-screen keyboard; resizable from 900 x 620, pages scroll.
+
 ## Build
 
 ```bash
