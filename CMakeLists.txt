@@ -43,6 +43,8 @@ add_subdirectory(engine)
 
 juce_add_plugin("${PROJECT_NAME}"
     COMPANY_NAME "${COMPANY_NAME}"
+    COMPANY_COPYRIGHT "Copyright 2026 Michi71, AGPL-3.0-or-later"
+    COMPANY_WEBSITE "https://github.com/Michi71/Donald_D500"
     BUNDLE_ID "${BUNDLE_ID}"
     COPY_PLUGIN_AFTER_BUILD FALSE
     PLUGIN_MANUFACTURER_CODE Mi71
