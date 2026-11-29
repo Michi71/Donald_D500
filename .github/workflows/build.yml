@@ -190,12 +190,44 @@ jobs:
     needs: [build]
     permissions:
       contents: write
+      id-token: write       # signs the build attestations (Sigstore)
+      attestations: write
     steps:
       - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
       - uses: actions/checkout@v4
         with:
           path: source
           sparse-checkout: packaging
+      # SHA256SUMS.txt for the zips, SHA256SUMS-contents.txt for every file
+      # inside them, and the list of executables (PE, ELF, Mach-O) to attest,
+      # so an installed .exe / .vst3 / .clap can be checked on its own.
+      - name: Checksums
+        id: sums
+        run: |
+          mkdir dist contents
+          mv artifacts/*/*.zip dist/
+          (cd dist && sha256sum *.zip > SHA256SUMS.txt)
+          for z in dist/*.zip; do
+            stem=$(basename "$z" .zip)
+            unzip -q "$z" -d "contents/$stem"
+          done
+          (cd contents && find . -type f -printf '%P\n' | LC_ALL=C sort |
+            while IFS= read -r f; do sha256sum "$f"; done) > dist/SHA256SUMS-contents.txt
+          find contents -type f | LC_ALL=C sort | while IFS= read -r f; do
+            if file -b "$f" | grep -qE '^(PE32|ELF|Mach-O)'; then echo "$f"; fi
+          done > binaries.txt
+          test -s binaries.txt
+          cat dist/SHA256SUMS.txt binaries.txt
+          { echo 'binaries<<EOF'; cat binaries.txt; echo EOF; } >> "$GITHUB_OUTPUT"
+      # Signed provenance: `gh attestation verify <file> -R Michi71/Donald_D500`
+      # proves the file was built by this workflow from this tag.
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/*.zip
+            ${{ steps.sums.outputs.binaries }}
       - uses: softprops/action-gh-release@v2
         with:
           # a tag with a hyphen (v0.1.0-beta1) is a pre-release
@@ -203,4 +235,6 @@ jobs:
           make_latest: ${{ !contains(github.ref_name, '-') }}
           body_path: source/packaging/RELEASE_NOTES.md
           files: |
-            */*.zip
+            dist/*.zip
+            dist/SHA256SUMS.txt
+            dist/SHA256SUMS-contents.txt

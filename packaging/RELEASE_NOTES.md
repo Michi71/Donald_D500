@@ -40,3 +40,7 @@ chorus / ensemble / dimension / rotary, 4-band EQ and an FDN reverb.
 - Your own WAV / AIFF / FLAC files go into ~/Music/Donald D500/Samples.
 - The binaries are not code-signed yet: on macOS, allow them in System
   Settings > Privacy & Security after the first launch.
+- Verify a download: `SHA256SUMS.txt` lists the zips,
+  `SHA256SUMS-contents.txt` every file inside them, and
+  `gh attestation verify <file> -R Michi71/Donald_D500` proves that a zip
+  or an executable in it was built by this repository's CI from this tag.

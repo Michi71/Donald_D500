@@ -126,6 +126,24 @@ with a hyphen is a pre-release). The builds are not code-signed: on macOS,
 allow them under System Settings > Privacy & Security, or run
 `xattr -dr com.apple.quarantine <plugin>`.
 
+### Verifying a download
+
+Every release carries `SHA256SUMS.txt` (the zips) and
+`SHA256SUMS-contents.txt` (every file inside them), and a signed build
+attestation for each zip and each executable in it (Standalone, VST3, CLAP,
+AU). The attestation proves that a file was built by this repository's
+workflow from the release tag, nothing added afterwards:
+
+```bash
+gh attestation verify DonaldD500-<version>-Windows.zip -R Michi71/Donald_D500
+```
+
+The same works for an installed file, for example
+`gh attestation verify "Donald D500.exe" -R Michi71/Donald_D500`. Unsigned,
+newly built executables are sometimes flagged by heuristic virus scanners;
+the attestation and checksums show whether a flagged file is the one CI built.
+Releases up to 0.5.0 have no attestations.
+
 ## Licence
 
 GNU Affero General Public License v3.0 or later -- see [LICENSE](LICENSE).
