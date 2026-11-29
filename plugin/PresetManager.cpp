@@ -11,11 +11,14 @@ namespace dd500 {
 
 using namespace juce;
 
-var capturePreset(AudioProcessorValueTreeState& apvts, const String& name, const String& category) {
+bool isPlayerSetting(const String& id) { return id == "transpose" || id == "tune"; }
+
+var capturePreset(AudioProcessorValueTreeState& apvts, const String& name, const String& category,
+                  bool withPlayerSettings) {
     auto params = std::make_unique<DynamicObject>();
     for (auto* base : apvts.processor.getParameters()) {
         auto* p = dynamic_cast<RangedAudioParameter*>(base);
-        if (p == nullptr) continue;
+        if (p == nullptr || (!withPlayerSettings && isPlayerSetting(p->getParameterID()))) continue;
         const Identifier id(p->getParameterID());
         if (auto* choice = dynamic_cast<AudioParameterChoice*>(p))
             params->setProperty(id, choice->getCurrentChoiceName());
@@ -33,18 +36,22 @@ var capturePreset(AudioProcessorValueTreeState& apvts, const String& name, const
     return var(root.release());
 }
 
-bool applyPreset(AudioProcessorValueTreeState& apvts, const var& json, StringArray* problems) {
+bool applyPreset(AudioProcessorValueTreeState& apvts, const var& json, StringArray* problems,
+                 bool withPlayerSettings) {
     if (json["format"].toString() != kPresetFormat || static_cast<int>(json["version"]) > kPresetVersion) {
         if (problems != nullptr) problems->add("not a Donald D500 preset (or a newer version)");
         return false;
     }
     for (auto* base : apvts.processor.getParameters())
-        if (auto* p = dynamic_cast<RangedAudioParameter*>(base)) p->setValueNotifyingHost(p->getDefaultValue());
+        if (auto* p = dynamic_cast<RangedAudioParameter*>(base);
+            p != nullptr && (withPlayerSettings || !isPlayerSetting(p->getParameterID())))
+            p->setValueNotifyingHost(p->getDefaultValue());
 
     const auto* params = json["params"].getDynamicObject();
     if (params == nullptr) return true;
     for (const auto& prop : params->getProperties()) {
         const String id = prop.name.toString();
+        if (!withPlayerSettings && isPlayerSetting(id)) continue;   // a preset never changes them
         auto* p = apvts.getParameter(id);
         if (p == nullptr) {
             if (problems != nullptr) problems->add(id + ": unknown parameter");

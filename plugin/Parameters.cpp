@@ -403,6 +403,13 @@ void addEffects(Builder& b) {
     // A lookahead limiter at -1 dBFS after Master, so even the hardest playing
     // never clips; below the ceiling it changes nothing. Also new in 0.5.0.
     b.boolean("limiterOn", "Safety Limiter", true, [](EngineSettings& s, float v) { s.limiter_on = v > 0.5f; });
+
+    // The player's settings for playing in a band (see isPlayerSetting):
+    // presets and program changes leave them alone. Also new in 0.5.0.
+    b.integer("transpose", "Transpose", -12, 12, 0, [](EngineSettings& s, float v) { s.transpose = static_cast<int>(v); },
+              [](int v) { return (v > 0 ? "+" : "") + String(v) + " st"; });
+    b.flt("tune", "Tune", Range(-100.0f, 100.0f, 0.1f), 0.0f, [](EngineSettings& s, float v) { s.tune_cents = v; },
+          [](float v) { return std::abs(v) < 0.05f ? String("0.0 ct") : (v > 0.0f ? "+" : "") + num(v, 1) + " ct"; });
 }
 
 }  // namespace

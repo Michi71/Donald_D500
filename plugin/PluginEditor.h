@@ -191,6 +191,22 @@ private:
     juce::Rectangle<float> nodeRects_[kNumPages];
 };
 
+// A player's setting in the title bar (Transpose, Tune): its name on the
+// left, the value inside a compact bar; drag or type, double-click for 0.
+class SettingBar final : public juce::Component {
+public:
+    SettingBar(juce::AudioProcessorValueTreeState& apvts, const juce::String& id, const juce::String& name,
+               const juce::String& tooltip);
+    void resized() override;
+    const juce::String& parameterId() const noexcept { return id_; }
+
+private:
+    juce::String id_;
+    juce::Label label_;
+    juce::Slider bar_{juce::Slider::LinearBar, juce::Slider::TextBoxLeft};
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment_;
+};
+
 class PresetBar final : public juce::Component, private juce::ChangeListener {
 public:
     explicit PresetBar(DonaldD500Processor& proc);
@@ -256,6 +272,7 @@ private:
     juce::AudioProcessorValueTreeState& apvts_;
     dd500::ui::LookAndFeel lnf_;
     dd500::ui::PresetBar presetBar_;
+    dd500::ui::SettingBar transposeBar_, tuneBar_;   // the player's, left of the presets
     dd500::ui::ArchitectureStrip strip_;
     std::vector<std::unique_ptr<dd500::ui::Page>> pages_;
     std::map<juce::String, dd500::ui::ParamControl*> controls_;

@@ -343,3 +343,20 @@ TEST_CASE("prepare restarts the random LFO: a render does not depend on what pla
     for (std::size_t i = 0; i < first.size(); ++i) diff = std::max(diff, static_cast<double>(std::abs(first[i] - second[i])));
     CHECK(diff < 1e-6);
 }
+
+TEST_CASE("tune moves every partial by its cents, whatever its keyfollow", "[engine][tune]") {
+    // A sine partial that follows the keys only half: a tuning of +100 cents
+    // must still raise it by exactly a semitone (tune is not scaled by keyfollow).
+    auto p = plain_patch();
+    p.tone[la::kUpper].partial[0].pitch_keyfollow = 0.5f;
+    for (float tune : {0.0f, 100.0f, -50.0f}) {
+        la::Engine e;
+        e.prepare(48000.0, 2);
+        e.set_patch(p);
+        e.set_tune(tune);
+        e.note_on(69, 1.0f);   // with keyfollow 0.5: 60 + 0.5 * 9 = 64.5
+        render(e, 4800);
+        const double expected = 440.0 * std::pow(2.0, (64.5 - 69.0 + tune / 100.0) / 12.0);
+        CHECK(frequency(render(e, 48000), 48000.0) == Approx(expected).epsilon(2e-3));
+    }
+}

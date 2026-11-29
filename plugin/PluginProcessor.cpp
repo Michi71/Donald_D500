@@ -52,7 +52,16 @@ void DonaldD500Processor::applyOversampling(int factor) {
 void DonaldD500Processor::applySettings(const dd500::EngineSettings& s) {
     if (s.oversampling != oversampling_) applyOversampling(s.oversampling);
     engine_.set_polyphony(s.polyphony);
-    engine_.set_patch(s.patch);
+    // Transpose shifts the played note like each tone's key shift: the split
+    // stays on the keys, fixed-pitch drums stay put, held notes keep theirs.
+    if (s.transpose != 0) {
+        auto patch = s.patch;
+        for (auto& tone : patch.tone) tone.key_shift += static_cast<float>(s.transpose);
+        engine_.set_patch(patch);
+    } else {
+        engine_.set_patch(s.patch);
+    }
+    engine_.set_tune(s.tune_cents);
     engine_.set_fx(s.fx);
     gain_ = juce::Decibels::decibelsToGain(s.master_db + s.patch_level_db);
     limiter_.set_on(s.limiter_on);
@@ -175,7 +184,7 @@ juce::AudioProcessorEditor* DonaldD500Processor::createEditor() {
 // The state is a preset (choices by name), so a session survives a sample
 // bank that grew or shrank.
 void DonaldD500Processor::getStateInformation(juce::MemoryBlock& destData) {
-    const auto json = dd500::capturePreset(apvts_, "Session", "");
+    const auto json = dd500::capturePreset(apvts_, "Session", "", true);   // with transpose and tune
     const auto text = juce::JSON::toString(json, true);
     destData.replaceAll(text.toRawUTF8(), text.getNumBytesAsUTF8());
 }
@@ -183,7 +192,7 @@ void DonaldD500Processor::getStateInformation(juce::MemoryBlock& destData) {
 void DonaldD500Processor::setStateInformation(const void* data, int sizeInBytes) {
     const auto json = juce::JSON::parse(juce::String::fromUTF8(static_cast<const char*>(data), sizeInBytes));
     juce::StringArray problems;
-    dd500::applyPreset(apvts_, json, &problems);
+    dd500::applyPreset(apvts_, json, &problems, true);
     setCurrentUserPreset({});   // the host's state, not a preset file
     for (const auto& p : problems) {
         DBG("state: " << p);

@@ -605,6 +605,32 @@ void ArchitectureStrip::mouseDown(const MouseEvent& e) {
     if (page >= 0 && onSelect) onSelect(page);
 }
 
+// ---------------------------------------------------------------- setting bar
+
+SettingBar::SettingBar(AudioProcessorValueTreeState& apvts, const String& id, const String& name,
+                       const String& tooltip)
+    : id_(id) {
+    label_.setText(name, dontSendNotification);
+    label_.setJustificationType(Justification::centredRight);
+    label_.setFont(FontOptions(12.5f));
+    label_.setColour(Label::textColourId, Theme::textDim);
+    addAndMakeVisible(label_);
+    bar_.setColour(Slider::trackColourId, Theme::accent.withAlpha(0.3f));
+    bar_.setColour(Slider::textBoxTextColourId, Theme::text);
+    bar_.setColour(Slider::textBoxOutlineColourId, Theme::panelEdge);
+    bar_.setTooltip(tooltip);
+    addAndMakeVisible(bar_);
+    attachment_ = std::make_unique<AudioProcessorValueTreeState::SliderAttachment>(apvts, id, bar_);
+    if (auto* p = apvts.getParameter(id))
+        bar_.setDoubleClickReturnValue(true, static_cast<double>(p->convertFrom0to1(p->getDefaultValue())));
+}
+
+void SettingBar::resized() {
+    auto r = getLocalBounds();
+    label_.setBounds(r.removeFromLeft(62));
+    bar_.setBounds(r.reduced(2, 13));
+}
+
 // ---------------------------------------------------------------- preset bar
 
 PresetBar::PresetBar(DonaldD500Processor& proc) : proc_(proc) {
@@ -884,7 +910,12 @@ using namespace juce;
 namespace ui = dd500::ui;
 
 DonaldD500Editor::DonaldD500Editor(DonaldD500Processor& proc)
-    : AudioProcessorEditor(proc), apvts_(proc.parameters()), presetBar_(proc), strip_(proc.parameters()),
+    : AudioProcessorEditor(proc), apvts_(proc.parameters()), presetBar_(proc),
+      transposeBar_(proc.parameters(), "transpose", "Transpose",
+                    "Transpose: shifts the keys by semitones (yours: presets leave it alone)"),
+      tuneBar_(proc.parameters(), "tune", "Tune",
+               "Tune: the pitch of the whole instrument in cents, to match a band (presets leave it alone)"),
+      strip_(proc.parameters()),
       keyboard_(proc.keyboardState(), MidiKeyboardComponent::horizontalKeyboard) {
     setLookAndFeel(&lnf_);
 
@@ -916,6 +947,8 @@ DonaldD500Editor::DonaldD500Editor(DonaldD500Processor& proc)
     keyboard_.setWantsKeyboardFocus(false);
 
     addAndMakeVisible(presetBar_);
+    addAndMakeVisible(transposeBar_);
+    addAndMakeVisible(tuneBar_);
     addAndMakeVisible(strip_);
     addAndMakeVisible(keyboard_);
     addAndMakeVisible(keysButton_);
@@ -1026,13 +1059,16 @@ void DonaldD500Editor::paint(Graphics& g) {
     g.drawText("DONALD D500", header.removeFromLeft(170), Justification::centredLeft);
     g.setColour(ui::Theme::textDim);
     g.setFont(FontOptions(13.0f));
-    g.drawText("Linear Arithmetic Synthesizer", header.removeFromLeft(220), Justification::centredLeft);
+    g.drawText("Linear Arithmetic Synthesizer", header.removeFromLeft(185), Justification::centredLeft);
 }
 
 void DonaldD500Editor::resized() {
     auto r = getLocalBounds();
     auto header = r.removeFromTop(52).reduced(16, 0);
-    header.removeFromLeft(400);
+    header.removeFromLeft(365);   // the title
+    transposeBar_.setBounds(header.removeFromLeft(130));
+    header.removeFromLeft(4);
+    tuneBar_.setBounds(header.removeFromLeft(140));
     presetBar_.setBounds(header);
 
     auto stripRow = r.removeFromTop(78).reduced(12, 2);
@@ -1057,5 +1093,7 @@ void DonaldD500Editor::resized() {
 StringArray DonaldD500Editor::boundParameterIds() const {
     StringArray out;
     for (const auto& p : pages_) p->collectIds(out);
+    out.add(transposeBar_.parameterId());
+    out.add(tuneBar_.parameterId());
     return out;
 }

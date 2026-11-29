@@ -5,12 +5,26 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <cmath>
+#include <functional>
+#include <vector>
+
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "PluginProcessor.h"
 #include "SampleLoader.h"
 
 namespace {
+
+// Runs the message loop until `done` holds or `ms` have passed; the MIDI
+// program change arrives through a 20 ms timer, which a busy CI machine may
+// fire late, so tests wait on the result instead of a fixed time.
+bool waitFor(const std::function<bool()>& done, int ms = 2000) {
+    const auto deadline = juce::Time::getMillisecondCounter() + static_cast<juce::uint32>(ms);
+    while (!done() && juce::Time::getMillisecondCounter() < deadline)
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(10);
+    return done();
+}
 
 struct JuceInit {
     juce::ScopedJuceInitialiser_GUI init;
@@ -270,8 +284,7 @@ TEST_CASE("editor shows every parameter exactly once", "[plugin][editor]") {
     CHECK(editor->presetBar().selectedName() == "Init");
     // A program change from outside the bar (MIDI, host) shows up in it.
     proc.setCurrentProgram(5);
-    juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
-    CHECK(editor->presetBar().selectedName() == proc.factoryPresets()[5].name);
+    CHECK(waitFor([&] { return editor->presetBar().selectedName() == proc.factoryPresets()[5].name; }));
 
     // Optional screenshots of every page, for a visual check.
     const auto dirName = juce::SystemStats::getEnvironmentVariable("DD500_SNAPSHOT_DIR", {});
@@ -421,8 +434,7 @@ TEST_CASE("MIDI program change selects a factory preset on the message thread", 
     juce::AudioBuffer<float> buf(2, 512);
     proc.processBlock(buf, midi);
     CHECK(proc.getCurrentProgram() == 0);   // not in the audio callback ...
-    juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
-    CHECK(proc.getCurrentProgram() == target);   // ... but right after it
+    CHECK(waitFor([&] { return proc.getCurrentProgram() == target; }));   // ... but right after it
 }
 
 TEST_CASE("bank select 1 + program change loads a user preset, bank 0 a factory one", "[plugin][presets]") {
@@ -444,24 +456,30 @@ TEST_CASE("bank select 1 + program change loads a user preset, bank 0 a factory 
     }
     REQUIRE(proc.userPresetFiles().size() == 2);
 
-    auto send = [&](int bank, int program) {
+    // Sends bank + program and waits until `done` (or, without one, 200 ms:
+    // ten timer ticks, for a change that must not happen).
+    auto send = [&](int bank, int program, std::function<bool()> done = nullptr) {
         juce::MidiBuffer midi;
         midi.addEvent(juce::MidiMessage::controllerEvent(1, 0, bank), 0);
         midi.addEvent(juce::MidiMessage::programChange(1, program), 1);
         juce::AudioBuffer<float> buf(2, 512);
         proc.processBlock(buf, midi);
-        juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
+        if (done) waitFor(done);
+        else waitFor([] { return false; }, 200);
+    };
+    auto userIs = [&](const char* name) {
+        return [&proc, name] { return proc.currentUserPreset().getFileNameWithoutExtension() == name; };
     };
     proc.setCurrentProgram(3);
-    send(DonaldD500Processor::kUserBank, 0);
+    send(DonaldD500Processor::kUserBank, 0, userIs("A Quiet"));
     CHECK(proc.currentUserPreset().getFileNameWithoutExtension() == "A Quiet");
     CHECK(proc.parameters().getRawParameterValue("master")->load() == Catch::Approx(-12.0f));
-    send(DonaldD500Processor::kUserBank, 1);
+    send(DonaldD500Processor::kUserBank, 1, userIs("B Loud"));
     CHECK(proc.currentUserPreset().getFileNameWithoutExtension() == "B Loud");
     CHECK(proc.parameters().getRawParameterValue("master")->load() == Catch::Approx(3.0f));
     send(DonaldD500Processor::kUserBank, 7);   // no such user preset: nothing changes
     CHECK(proc.currentUserPreset().getFileNameWithoutExtension() == "B Loud");
-    send(DonaldD500Processor::kFactoryBank, 5);
+    send(DonaldD500Processor::kFactoryBank, 5, [&] { return proc.getCurrentProgram() == 5; });
     CHECK(proc.getCurrentProgram() == 5);
     CHECK(proc.currentUserPreset() == juce::File());
 
@@ -496,4 +514,84 @@ TEST_CASE("bank select 1 + program change loads a user preset, bank 0 a factory 
     for (auto [msb, lsb] : {std::pair{0, 5}, std::pair{5, 0}, std::pair{2, 0}, std::pair{1, 2}})
         CHECK(DonaldD500Processor::bankFor(msb, lsb) == -1);
     dir.deleteRecursively();
+}
+
+namespace {
+
+// Strikes a key on the processor, holds it and returns the pitch of the
+// first channel: the lag of the autocorrelation peak near `expected`. A
+// negative note strikes nothing and listens to what is held.
+double pitchOf(DonaldD500Processor& p, int note, double expected, bool release = true) {
+    std::vector<float> x;
+    juce::AudioBuffer<float> buffer(2, 512);
+    for (int b = 0; b < 60; ++b) {
+        juce::MidiBuffer midi;
+        if (b == 0 && note >= 0) midi.addEvent(juce::MidiMessage::noteOn(1, note, 0.8f), 0);
+        buffer.clear();
+        p.processBlock(buffer, midi);
+        if (b >= 10) x.insert(x.end(), buffer.getReadPointer(0), buffer.getReadPointer(0) + 512);
+    }
+    if (release) {
+        juce::MidiBuffer off;
+        off.addEvent(juce::MidiMessage::allSoundOff(1), 0);
+        p.processBlock(buffer, off);
+    }
+    auto corr = [&](int lag) {
+        double sum = 0.0;
+        for (std::size_t i = 0; i + static_cast<std::size_t>(lag) < x.size(); ++i)
+            sum += static_cast<double>(x[i]) * x[i + static_cast<std::size_t>(lag)];
+        return sum / static_cast<double>(x.size() - static_cast<std::size_t>(lag));
+    };
+    const int lo = static_cast<int>(48000.0 / (expected * 1.12)), hi = static_cast<int>(48000.0 / (expected / 1.12)) + 1;
+    int best = lo;
+    for (int lag = lo; lag <= hi; ++lag)
+        if (corr(lag) > corr(best)) best = lag;
+    const double a = corr(best - 1), b = corr(best), c = corr(best + 1);
+    return 48000.0 / (static_cast<double>(best) + 0.5 * (a - c) / (a - 2.0 * b + c));
+}
+
+void setPlain(DonaldD500Processor& p, const char* id, float value) {
+    auto* param = p.parameters().getParameter(id);
+    param->setValueNotifyingHost(param->convertTo0to1(value));
+}
+
+}  // namespace
+
+TEST_CASE("Transpose shifts the keys, Tune the pitch; presets leave both alone", "[plugin][tuning]") {
+    JuceInit juce;
+    DonaldD500Processor proc;
+    proc.setPlayConfigDetails(0, 2, 48000.0, 512);
+    proc.prepareToPlay(48000.0, 512);
+    proc.setCurrentProgram(0);   // Init: a saw
+    const double a3 = pitchOf(proc, 57, 220.0);
+    CHECK(a3 == Catch::Approx(220.0).epsilon(3e-3));
+
+    setPlain(proc, "transpose", 12.0f);
+    CHECK(pitchOf(proc, 57, 440.0) == Catch::Approx(440.0).epsilon(3e-3));
+    setPlain(proc, "transpose", 0.0f);
+    setPlain(proc, "tune", -50.0f);   // a quarter tone down
+    CHECK(pitchOf(proc, 57, 220.0) == Catch::Approx(220.0 * std::pow(2.0, -0.5 / 12.0)).epsilon(1e-3));
+
+    // A held note keeps its pitch when the transposition changes meanwhile.
+    setPlain(proc, "tune", 0.0f);
+    pitchOf(proc, 57, 220.0, false);              // strike and hold A3
+    setPlain(proc, "transpose", 7.0f);
+    CHECK(pitchOf(proc, -1, 220.0) == Catch::Approx(220.0).epsilon(3e-3));
+
+    // Presets, program changes and user presets leave the player's settings alone ...
+    setPlain(proc, "tune", 12.5f);
+    proc.setCurrentProgram(5);
+    CHECK(proc.parameters().getRawParameterValue("transpose")->load() == Catch::Approx(7.0f));
+    CHECK(proc.parameters().getRawParameterValue("tune")->load() == Catch::Approx(12.5f));
+    const auto preset = dd500::capturePreset(proc.parameters(), "Mine", "User");
+    CHECK_FALSE(preset["params"].getDynamicObject()->hasProperty("transpose"));
+    CHECK_FALSE(preset["params"].getDynamicObject()->hasProperty("tune"));
+
+    // ... while the host's session state keeps them.
+    juce::MemoryBlock state;
+    proc.getStateInformation(state);
+    DonaldD500Processor other;
+    other.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+    CHECK(other.parameters().getRawParameterValue("transpose")->load() == Catch::Approx(7.0f));
+    CHECK(other.parameters().getRawParameterValue("tune")->load() == Catch::Approx(12.5f));
 }

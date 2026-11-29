@@ -49,6 +49,7 @@ struct Controllers {
     float bend = 0.0f;        // -1..+1
     float wheel = 0.0f;       // 0..1
     float aftertouch = 0.0f;  // 0..1
+    float tune_cents = 0.0f;  // the whole instrument (tuning to a band), every partial alike
 };
 
 class Voice {
@@ -126,8 +127,8 @@ public:
         const float vib = c.wheel * wheel_cents_ + c.aftertouch * at_cents_;
         for (int i = 0; i < n; ++i) {
             float s = 0.0f;
-            if (tones_[kUpper].active()) s += gain_[kUpper] * tones_[kUpper].next(bend, vib);
-            if (tones_[kLower].active()) s += gain_[kLower] * tones_[kLower].next(bend, vib);
+            if (tones_[kUpper].active()) s += gain_[kUpper] * tones_[kUpper].next(bend, vib, c.tune_cents);
+            if (tones_[kLower].active()) s += gain_[kLower] * tones_[kLower].next(bend, vib, c.tune_cents);
             if (fade_left_ > 0) {
                 s *= static_cast<float>(fade_left_) / static_cast<float>(fade_len_);
                 if (--fade_left_ == 0) start_pending();

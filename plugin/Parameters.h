@@ -29,6 +29,8 @@ struct EngineSettings {
     float master_db = 0.0f;
     float patch_level_db = 0.0f;   // the preset's own level, set by the bank levelling
     bool limiter_on = true;        // the output's safety limiter
+    int transpose = 0;             // player: semitones, added to both tones' key shift
+    float tune_cents = 0.0f;       // player: the whole instrument's tuning
 };
 
 using Apply = std::function<void(EngineSettings&, float)>;

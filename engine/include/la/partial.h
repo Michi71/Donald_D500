@@ -93,6 +93,7 @@ struct PartialFrame {
     float pitch_env_semis = 0.0f;
     float bend_semis = 0.0f;
     float vibrato_cents = 0.0f;    // wheel / aftertouch vibrato, already shaped
+    float tune_cents = 0.0f;       // the instrument's tuning: every partial, whatever its keyfollow
     std::array<float, kNumLfos> lfo{};
 };
 
@@ -184,7 +185,7 @@ public:
         if (tva_.done() && amp <= 0.0f) return 0.0f;
 
         float semis = 60.0f + spec_.pitch_keyfollow * (f.note - 60.0f) + spec_.coarse
-                      + 0.01f * (spec_.fine_cents + f.vibrato_cents
+                      + 0.01f * (spec_.fine_cents + f.vibrato_cents + f.tune_cents
                                  + spec_.pitch_lfo.depth * lfo(f, spec_.pitch_lfo));
         if (spec_.pitch_env) semis += f.pitch_env_semis;
         if (spec_.bender) semis += f.bend_semis;

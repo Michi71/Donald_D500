@@ -114,6 +114,8 @@ public:
     void set_pitch_bend(float bend) noexcept { ctl_.bend = std::clamp(bend, -1.0f, 1.0f); }
     void set_mod_wheel(float wheel) noexcept { ctl_.wheel = std::clamp(wheel, 0.0f, 1.0f); }
     void set_aftertouch(float at) noexcept { ctl_.aftertouch = std::clamp(at, 0.0f, 1.0f); }
+    // Tuning of the whole instrument in cents; reaches held notes, too.
+    void set_tune(float cents) noexcept { ctl_.tune_cents = std::clamp(cents, -100.0f, 100.0f); }
 
     void all_notes_off() noexcept {
         sustain_ = false;

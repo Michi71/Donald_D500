@@ -28,16 +28,21 @@ struct Preset {
 };
 
 // Every parameter of apvts, as a preset.
+// A setting of the player's, for playing in a band (transpose, tune), not of a
+// sound: presets neither store nor change it; the host's session state does.
+bool isPlayerSetting(const juce::String& id);
+
 juce::var capturePreset(juce::AudioProcessorValueTreeState& apvts, const juce::String& name,
-                        const juce::String& category);
+                        const juce::String& category, bool withPlayerSettings = false);
 
 // Resets all parameters to their defaults, then applies json["params"].
 // Ids or choice texts that do not exist go to `problems` ("id: reason") and
 // are skipped. Returns false (and changes nothing) if json is not a preset.
+// The player's settings stay as they are unless withPlayerSettings (the
+// session state).
 bool applyPreset(juce::AudioProcessorValueTreeState& apvts, const juce::var& json,
-                 juce::StringArray* problems = nullptr);
+                 juce::StringArray* problems = nullptr, bool withPlayerSettings = false);
 
-// Factory presets compiled into the plugin: "Init" first, then by category and name.
 // Factory presets in program order: index == program number.
 std::vector<Preset> factoryPresets();
 

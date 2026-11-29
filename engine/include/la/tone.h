@@ -106,13 +106,15 @@ public:
     }
 
     // vibrato_cents: wheel / aftertouch vibrato depth, applied through LFO 1.
-    float next(float bend_semis, float vibrato_cents) noexcept {
+    // tune_cents: the whole instrument's tuning, added to every partial.
+    float next(float bend_semis, float vibrato_cents, float tune_cents = 0.0f) noexcept {
         if (!active_) return 0.0f;
 
         PartialFrame f;
         for (std::size_t i = 0; i < lfos_.size(); ++i) f.lfo[i] = lfos_[i].next();
         f.pitch_env_semis = penv_.next();
         f.bend_semis = bend_semis;
+        f.tune_cents = tune_cents;
         f.vibrato_cents = vibrato_cents * f.lfo[0];
         if (glide_left_ > 0) {
             glide_note_ += glide_step_;
