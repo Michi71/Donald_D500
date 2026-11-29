@@ -20,7 +20,9 @@ if hits=$(grep -rnIE "$pattern" "${scan_dirs[@]}" --exclude=check_provenance.sh 
 fi
 
 # 2. Forbidden file types and known ROM / capture file names, tracked or not.
-if files=$(find . -path ./build -prune -o -path ./.git -prune -o -path './build-*' -prune -o \
+# Build output and the third-party submodules (JUCE, Pamplejuce helpers, CLAP) are not ours.
+if files=$(find . \( -path ./build -o -path ./Builds -o -path './build-*' -o -path ./.git \
+                   -o -path ./JUCE -o -path ./cmake -o -path ./modules \) -prune -o \
         \( -iname '*.bin' -o -iname '*.syx' -o -iname 'ab_*_ref.wav' -o -iname '*d50*pcm*' \
            -o -iname 'Roland*' -o -iname 'PND50*' \) -print); [ -n "$files" ]; then
     echo "FAIL: forbidden files present:"

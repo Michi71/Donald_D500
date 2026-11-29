@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <cstring>
 
-#include "preset_render.h"
+#include "../../tests/preset_render.h"
 
 int main(int argc, char** argv) {
     if (argc < 2) {
@@ -53,8 +53,10 @@ int main(int argc, char** argv) {
             const auto file = dir.getChildFile(juce::File::createLegalFileName(preset.name) + ".wav");
             file.deleteFile();
             juce::WavAudioFormat format;
-            std::unique_ptr<juce::AudioFormatWriter> writer(format.createWriterFor(
-                new juce::FileOutputStream(file), 48000.0, 2, 24, {}, 0));
+            std::unique_ptr<juce::OutputStream> stream = std::make_unique<juce::FileOutputStream>(file);
+            const auto options = juce::AudioFormatWriterOptions{}.withSampleRate(48000.0).withNumChannels(2)
+                                                                   .withBitsPerSample(24);
+            auto writer = format.createWriterFor(stream, options);
             if (writer != nullptr) writer->writeFromAudioSampleBuffer(audio, 0, audio.getNumSamples());
         }
     }

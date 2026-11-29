@@ -9,3 +9,6 @@ cmake-build-*/
 compile_commands.json
 __pycache__/
 *.pyc
+Builds/*
+!Builds/.gitkeep
+.env

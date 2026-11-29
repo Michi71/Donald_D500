@@ -1,35 +1,128 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # SPDX-FileCopyrightText: 2026 Michi71
+#
+# Donald D500 -- Pamplejuce layout, as in ToneWerk: JUCE, the Pamplejuce
+# cmake helpers (sudara/cmake-includes) and clap-juce-extensions are git
+# submodules; the LA engine is its own library in engine/, the plugin code
+# lives in plugin/, the tests in tests/.
 cmake_minimum_required(VERSION 3.25)
-project(DonaldD500 VERSION 0.1.0 LANGUAGES C CXX)
 
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-if(APPLE)
-    set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
-endif()
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+include(PamplejuceVersion)
+include(CPM)
+include(PamplejuceMacOS)
+# the libc++ of current SDKs no longer supports the template's 10.14
+set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version" FORCE)
+include(JUCEDefaults)
 
-option(DD500_BUILD_PLUGIN "Build the JUCE plugin" ON)
-option(DD500_BUILD_TESTS  "Build the engine tests" ON)
+set(PROJECT_NAME "DonaldD500")
+set(PRODUCT_NAME "Donald D500")
+set(COMPANY_NAME "Michi71")
+set(BUNDLE_ID "de.michi71.donaldd500")
+set(FORMATS Standalone AU VST3)
 
-include(FetchContent)
+# Link-time optimisation of the plugin code; CI turns it off except for releases.
+option(DD500_LTO "Link-time optimisation of the plugin binaries" ON)
 
+set(CMAKE_POLICY_DEFAULT_CMP0141 NEW CACHE STRING "" FORCE)
+set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT Embedded CACHE STRING "" FORCE)
+
+project(${PROJECT_NAME} VERSION ${CURRENT_VERSION})
+
+include(PamplejuceLog)
+include(PamplejuceFunctions)
+
+add_subdirectory(JUCE)
+add_subdirectory(modules/clap-juce-extensions EXCLUDE_FROM_ALL)
+
+# The LA engine: plain C++20, no JUCE.
 add_subdirectory(engine)
 
-if(DD500_BUILD_PLUGIN)
-    FetchContent_Declare(JUCE
-        URL https://github.com/juce-framework/JUCE/archive/refs/tags/8.0.4.tar.gz
-        DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-    FetchContent_MakeAvailable(JUCE)
-    add_subdirectory(plugin)
+juce_add_plugin("${PROJECT_NAME}"
+    COMPANY_NAME "${COMPANY_NAME}"
+    BUNDLE_ID "${BUNDLE_ID}"
+    COPY_PLUGIN_AFTER_BUILD FALSE
+    PLUGIN_MANUFACTURER_CODE Mi71
+    PLUGIN_CODE Dd5h
+    FORMATS "${FORMATS}"
+    IS_SYNTH TRUE
+    NEEDS_MIDI_INPUT TRUE
+    NEEDS_MIDI_OUTPUT FALSE
+    IS_MIDI_EFFECT FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    VST3_CATEGORIES Instrument Synth
+    AU_MAIN_TYPE kAudioUnitType_MusicDevice
+    PRODUCT_NAME "${PRODUCT_NAME}")
+
+clap_juce_extensions_plugin(TARGET "${PROJECT_NAME}"
+    CLAP_ID "${BUNDLE_ID}"
+    CLAP_FEATURES instrument synthesizer stereo)
+
+# Factory samples (with their manifest) and factory presets, compiled in.
+file(GLOB DD500_FACTORY_SAMPLES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/samples/musescore_general/*.wav"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/samples/musescore_general/manifest.json")
+juce_add_binary_data(DonaldD500Samples SOURCES ${DD500_FACTORY_SAMPLES})
+file(GLOB DD500_FACTORY_PRESETS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/presets/*.json")
+juce_add_binary_data(DonaldD500Presets HEADER_NAME PresetData.h NAMESPACE PresetData SOURCES ${DD500_FACTORY_PRESETS})
+set_target_properties(DonaldD500Samples DonaldD500Presets PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
+
+# Plugin code shared by the plugin formats, the tests and the render tool.
+add_library(SharedCode INTERFACE)
+target_compile_features(SharedCode INTERFACE cxx_std_20)
+if(MSVC)
+  target_compile_options(SharedCode INTERFACE /Zc:__cplusplus)
 endif()
 
-if(DD500_BUILD_TESTS)
-    enable_testing()
-    FetchContent_Declare(Catch2
-        URL https://github.com/catchorg/Catch2/archive/refs/tags/v3.7.1.tar.gz
-        DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
-    FetchContent_MakeAvailable(Catch2)
-    add_subdirectory(tests)
+file(GLOB_RECURSE SourceFiles CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/plugin/*.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/plugin/*.h")
+target_sources(SharedCode INTERFACE ${SourceFiles})
+
+pamplejuce_xcode_prettify(SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/plugin" ASSETS_TARGET DonaldD500Samples)
+
+target_compile_definitions(SharedCode
+    INTERFACE
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0
+    CMAKE_BUILD_TYPE="${CMAKE_BUILD_TYPE}"
+    VERSION="${CURRENT_VERSION}"
+    PRODUCT_NAME_WITHOUT_VERSION="Donald D500")
+
+target_link_libraries(SharedCode
+    INTERFACE
+    dd500::engine
+    DonaldD500Samples
+    DonaldD500Presets
+    juce_audio_utils
+    juce_audio_processors
+    juce_dsp
+    juce_gui_basics
+    juce_gui_extra
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+if(DD500_LTO)
+  target_link_libraries(SharedCode INTERFACE juce::juce_recommended_lto_flags)
 endif()
+
+target_link_libraries("${PROJECT_NAME}" PRIVATE SharedCode)
+
+# One Tests target from tests/*.cpp (engine, plugin, editor and preset checks).
+pamplejuce_add_tests(SOURCE_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/plugin")
+# The tests compare floats exactly on purpose (bypassed effects must be
+# bit-identical, a player at step 1 must reproduce its sample).
+# Linked after SharedCode, so the flag lands after JUCE's warning flags.
+add_library(TestWarnings INTERFACE)
+if(NOT MSVC)
+  target_compile_options(TestWarnings INTERFACE -Wno-float-equal)
+endif()
+target_link_libraries(Tests PRIVATE TestWarnings)
+
+# dd500_render: plays every factory preset, writes a loudness report and
+# WAV previews (tools/presets/make_presets.py --levels uses the report).
+add_executable(dd500_render tools/render/render_presets.cpp)
+target_compile_features(dd500_render PRIVATE cxx_std_20)
+target_include_directories(dd500_render PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/plugin")
+target_compile_definitions(dd500_render PRIVATE $<TARGET_PROPERTY:${PROJECT_NAME},COMPILE_DEFINITIONS>)
+target_link_libraries(dd500_render PRIVATE SharedCode)
+
+include(GitHubENV)

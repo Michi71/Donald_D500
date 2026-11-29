@@ -23,10 +23,13 @@ the per-preset sample credits are in `SAMPLE_SOURCES.csv` next to it.
 Released under the MIT license. The grand piano samples are public domain
 (AKAI "Splendid Grand", per SAMPLE_SOURCES.csv).
 
-## Build dependencies (not shipped as source)
+## Build dependencies (git submodules / fetched at build time)
 
-| Project | License |
-|---|---|
-| JUCE 8.0.4 | AGPL-3.0 (or commercial) |
-| Steinberg VST3 SDK (via JUCE) | MIT |
-| Catch2 3.7.1 (tests only) | BSL-1.0 |
+| Project | License | Shipped in the binary |
+|---|---|---|
+| JUCE (develop, 9.0.x) | AGPL-3.0 (or commercial) | yes |
+| clap-juce-extensions | MIT | yes (CLAP wrapper) |
+| CLAP SDK (via clap-juce-extensions) | MIT | yes |
+| Steinberg VST3 SDK (via JUCE) | MIT | yes |
+| Pamplejuce cmake helpers (sudara/cmake-includes) | MIT | no |
+| Catch2 3.8.1 (tests only) | BSL-1.0 | no |
