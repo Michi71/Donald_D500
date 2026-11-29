@@ -99,6 +99,8 @@ continuously between mix and ring.
 - **Demo walkthrough:** [tools/demo](tools/demo/README.md) holds a five-minute MIDI tour of 26 presets with a marker per section; `dd500_play` plays it through the processor and checks that every section lands on its preset, sounds, does not clip and releases.
 - **Samples:** `tools/extract/sf2_extract.py` (standard library only) cuts attacks and loops out of SoundFonts, folds the SoundFont's own tuning into the root key, and writes 24-bit WAVs plus a manifest with the licence and source of every sample.
 
+**Feature video** (built locally only; `video/` is ignored by git): `tools/video/make_video_midi.py video/score.mid` writes the score, the hidden test `DD500_VIDEO_MIDI=video/score.mid DD500_VIDEO_AUTOMATION=video/score.automation.txt DD500_VIDEO_DIR=video/frames ./Builds/Tests "[.video]"` plays it through the plugin and draws the editor frame by frame, and `tools/video/make_video.py video/frames video/score.cues.json video/DonaldD500.mp4` puts it together (1920x1080, needs Pillow, numpy and ffmpeg).
+
 Regenerate the README image with
 `DD500_SNAPSHOT=$PWD/docs/images/donald_d500.png DD500_SNAPSHOT_PRESET="Digital Brass 80s" ./Builds/Tests "[.snapshot]"`.
 

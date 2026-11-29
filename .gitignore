@@ -14,3 +14,6 @@ Builds/*
 .env
 demo-render/
 bank-render/
+
+# The feature video (tools/video): built locally, never committed
+/video/
