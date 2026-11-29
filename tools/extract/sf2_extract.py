@@ -43,6 +43,8 @@ GEN_INSTRUMENT = 41
 GEN_SAMPLE_ID = 53
 GEN_SAMPLE_MODES = 54
 GEN_ROOT_KEY = 58
+GEN_COARSE_TUNE = 51   # semitones, signed
+GEN_FINE_TUNE = 52     # cents, signed
 
 ONSET_THRESHOLD_DB = -50.0
 
@@ -161,6 +163,21 @@ def parse_sf2(path: Path) -> Sf2:
     return Sf2(presets, instruments, samples, smpl, sm24)
 
 
+def _signed(v: int) -> int:
+    return v - 0x10000 if v > 0x7FFF else v
+
+
+def _tune_cents(zone: Zone, global_zone: Zone | None) -> int:
+    """coarseTune * 100 + fineTune of a zone; a global zone supplies defaults."""
+    def gen(op: int) -> int:
+        if op in zone.gens:
+            return _signed(zone.gens[op])
+        if global_zone is not None and op in global_zone.gens:
+            return _signed(global_zone.gens[op])
+        return 0
+    return 100 * gen(GEN_COARSE_TUNE) + gen(GEN_FINE_TUNE)
+
+
 @dataclass
 class Resolved:
     preset: str
@@ -168,6 +185,7 @@ class Resolved:
     sample_index: int
     root_key: int
     looped: bool
+    tune_cents: int = 0   # coarse + fine tune of the instrument and preset zones
 
 
 def resolve(sf: Sf2, bank: int, program: int, key: int, velocity: int = 100) -> Resolved:
@@ -175,6 +193,7 @@ def resolve(sf: Sf2, bank: int, program: int, key: int, velocity: int = 100) -> 
     if preset is None:
         raise Sf2Error(f"no preset bank {bank} program {program}")
     name, _, _, pzones = preset
+    pglobal = next((z for z in pzones if GEN_INSTRUMENT not in z.gens), None)
     for pz in pzones:
         if GEN_INSTRUMENT not in pz.gens:
             continue   # global zone
@@ -183,6 +202,7 @@ def resolve(sf: Sf2, bank: int, program: int, key: int, velocity: int = 100) -> 
         if not (lo <= key <= hi and vlo <= velocity <= vhi):
             continue
         _, izones = sf.instruments[pz.gens[GEN_INSTRUMENT]]
+        iglobal = next((z for z in izones if GEN_SAMPLE_ID not in z.gens), None)
         for iz in izones:
             if GEN_SAMPLE_ID not in iz.gens:
                 continue
@@ -196,7 +216,9 @@ def resolve(sf: Sf2, bank: int, program: int, key: int, velocity: int = 100) -> 
             if root > 127:
                 root = sh.original_pitch if sh.original_pitch <= 127 else 60
             looped = (iz.gens.get(GEN_SAMPLE_MODES, 0) & 1) == 1
-            return Resolved(name, sh, idx, root, looped)
+            # SF2 adds the preset zone's tuning to the instrument zone's.
+            tune = _tune_cents(iz, iglobal) + _tune_cents(pz, pglobal)
+            return Resolved(name, sh, idx, root, looped, tune)
     raise Sf2Error(f"preset '{name}' has no sample for key {key}")
 
 
@@ -335,7 +357,8 @@ def _extract_one(s: dict, fonts: dict, parsed: dict, job_path: Path, out_dir: Pa
     # A positive pitch correction means the recording is sharp of its
     # nominal key, so it plays at nominal pitch from a root that much higher
     # -- SF2 applies the correction on playback; we fold it into the root.
-    cents = float(r.sample.pitch_correction)
+    # Coarse / fine tune of the zones raise playback pitch like the correction.
+    cents = float(r.sample.pitch_correction + r.tune_cents)
     file = f"{s['id']}.wav"
     write_wav24(out_dir / file, cut.frames, r.sample.rate, r.root_key, -cents, cut.loop)
     return {

@@ -23,7 +23,8 @@ TVA -- run at 2x; one 95-tap halfband FIR decimates the voice sum (aliases
 of a high saw about 21 dB lower, 23.5 samples latency, reported to the
 host). Switchable with the "Oversampling" parameter.
 
-Phase 5 (samples): 47 factory attack transients and loops from the
+Phase 5 (samples): 99 factory attack transients (including a drum kit) and
+loops from the
 MIT-licensed MuseScore_General.sf2, cut by `tools/extract/sf2_extract.py`
 (own SF2 parser, 24-bit WAV with root key and loop, manifest with license
 per sample) and compiled into the plugin. P partials play them with

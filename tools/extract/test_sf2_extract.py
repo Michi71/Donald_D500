@@ -28,7 +28,7 @@ def _list(kind: bytes, *chunks: bytes) -> bytes:
     return _chunk(b"LIST", kind + b"".join(chunks))
 
 
-def build_sf2(path: Path, pitch_correction: int = 0) -> dict:
+def build_sf2(path: Path, pitch_correction: int = 0, coarse: int = 0, fine: int = 0) -> dict:
     """One preset (bank 0, program 5) -> one instrument -> one looped sample:
     200 frames of silence, then a 1 kHz sine with a loop over 50 periods."""
     silence = [0] * 200
@@ -42,9 +42,10 @@ def build_sf2(path: Path, pitch_correction: int = 0) -> dict:
     pbag = struct.pack("<HH", 0, 0) + struct.pack("<HH", 1, 0)
     pgen = struct.pack("<HH", sx.GEN_INSTRUMENT, 0) + struct.pack("<HH", 0, 0)
     inst = struct.pack("<20sH", b"TestInst", 0) + struct.pack("<20sH", b"EOI", 1)
-    ibag = struct.pack("<HH", 0, 0) + struct.pack("<HH", 3, 0)
+    tune = struct.pack("<Hh", sx.GEN_COARSE_TUNE, coarse) + struct.pack("<Hh", sx.GEN_FINE_TUNE, fine)
+    ibag = struct.pack("<HH", 0, 0) + struct.pack("<HH", 5, 0)
     igen = struct.pack("<HH", sx.GEN_KEY_RANGE, 0 | (127 << 8)) + \
-        struct.pack("<HH", sx.GEN_SAMPLE_MODES, 1) + \
+        struct.pack("<HH", sx.GEN_SAMPLE_MODES, 1) + tune + \
         struct.pack("<HH", sx.GEN_SAMPLE_ID, 0) + struct.pack("<HH", 0, 0)
     shdr = struct.pack("<20sIIIIIBbHH", b"Sine1k", 0, len(data), loop_start, loop_end,
                        RATE, 83, pitch_correction, 0, 1) + \
@@ -147,6 +148,14 @@ class ExtractTest(unittest.TestCase):
         w = read_wav(self.dir / "out" / "c.wav")
         self.assertEqual(w["unity"], 82)
         self.assertAlmostEqual(w["fraction"] / 2 ** 32, 0.75, places=6)
+
+    def test_coarse_and_fine_tune_move_the_root(self) -> None:
+        # The zone plays the sample 24 semitones lower and 30 cents higher, so
+        # the key the recording belongs to sits 23.7 semitones above the root.
+        build_sf2(self.dir / "test.sf2", coarse=-24, fine=30)
+        m = sx.run(self.job([{"id": "t", "font": "t", "program": 5, "key": 60, "category": "loop"}]),
+                   self.dir / "out")
+        self.assertAlmostEqual(m["samples"][0]["root_note"], 83 + 24 - 0.30)
 
     def test_license_is_mandatory(self) -> None:
         build_sf2(self.dir / "test.sf2")

@@ -57,7 +57,7 @@ TEST_CASE("processor loads the factory samples and plays every structure", "[plu
 
     auto* pcm1 = dynamic_cast<juce::AudioParameterChoice*>(proc.parameters().getParameter("u_p1_sample"));
     REQUIRE(pcm1 != nullptr);
-    CHECK(pcm1->choices.size() >= 47);
+    CHECK(pcm1->choices.size() >= 99);
     CHECK(pcm1->choices.contains("atk_marimba"));
     CHECK(pcm1->choices.contains("loop_flute"));
     CHECK(pcm1->getCurrentChoiceName() == "atk_marimba");

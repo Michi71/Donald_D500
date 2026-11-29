@@ -9,7 +9,7 @@ ensemble / dimension, 4-band EQ and an FDN reverb.
 
 - Formats: VST3, AU (macOS), CLAP, Standalone
 - 66 factory presets in 11 categories
-- 47 factory samples (MIT, from MuseScore_General.sf2); your own WAV /
+- 99 factory samples (MIT, from MuseScore_General.sf2); your own WAV /
   AIFF / FLAC files in ~/Music/Donald D500/Samples
 - The binaries are not code-signed yet: on macOS, allow them in System
   Settings > Privacy & Security after the first launch.

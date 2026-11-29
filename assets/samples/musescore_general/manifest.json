@@ -15,7 +15,7 @@
         "key": 60,
         "sample_name": "Piano MF C3(L)"
       },
-      "root_note": 60.0,
+      "root_note": 60.05,
       "sample_rate": 44100,
       "frames": 19848,
       "loop": null,
@@ -690,7 +690,7 @@
         "key": 60,
         "sample_name": "Sitar C3"
       },
-      "root_note": 60.0,
+      "root_note": 59.99,
       "sample_rate": 44100,
       "frames": 17641,
       "loop": null,
@@ -952,7 +952,7 @@
         "key": 60,
         "sample_name": "Drawbar Organ"
       },
-      "root_note": 60.0,
+      "root_note": 84.0,
       "sample_rate": 32000,
       "frames": 49216,
       "loop": {
@@ -1210,6 +1210,1375 @@
       "loop": {
         "start": 44803,
         "end": 55297
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "atk_muted_guitar",
+      "file": "atk_muted_guitar.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Palm Muted Guitar",
+        "bank": 0,
+        "program": 28,
+        "key": 52,
+        "sample_name": "PalmMuted Gtr F#4"
+      },
+      "root_note": 54.23,
+      "sample_rate": 44100,
+      "frames": 11104,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": 250,
+        "fade_ms": 50
+      }
+    },
+    {
+      "id": "atk_guitar_harmonics",
+      "file": "atk_guitar_harmonics.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Guitar Harmonics",
+        "bank": 0,
+        "program": 31,
+        "key": 72,
+        "sample_name": "Harmonics 6"
+      },
+      "root_note": 64.5,
+      "sample_rate": 22050,
+      "frames": 5127,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": 500,
+        "fade_ms": 100
+      }
+    },
+    {
+      "id": "atk_distortion_guitar",
+      "file": "atk_distortion_guitar.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Distortion Guitar",
+        "bank": 0,
+        "program": 30,
+        "key": 52,
+        "sample_name": "Distortion D0"
+      },
+      "root_note": 50.0,
+      "sample_rate": 30000,
+      "frames": 10506,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": 350,
+        "fade_ms": 80
+      }
+    },
+    {
+      "id": "atk_acoustic_bass",
+      "file": "atk_acoustic_bass.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Acoustic Bass",
+        "bank": 0,
+        "program": 32,
+        "key": 40,
+        "sample_name": "Acoustic Bass F3"
+      },
+      "root_note": 41.0,
+      "sample_rate": 44100,
+      "frames": 13428,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 79,
+        "length_ms": 300,
+        "fade_ms": 60
+      }
+    },
+    {
+      "id": "atk_synth_bass",
+      "file": "atk_synth_bass.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Synth Bass 1",
+        "bank": 0,
+        "program": 38,
+        "key": 40,
+        "sample_name": "pulse75-2"
+      },
+      "root_note": 42.03,
+      "sample_rate": 48000,
+      "frames": 7995,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": 300,
+        "fade_ms": 60
+      }
+    },
+    {
+      "id": "atk_banjo",
+      "file": "atk_banjo.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Banjo",
+        "bank": 0,
+        "program": 105,
+        "key": 60,
+        "sample_name": "Banjo 3"
+      },
+      "root_note": 59.08,
+      "sample_rate": 44100,
+      "frames": 15438,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": 350,
+        "fade_ms": 70
+      }
+    },
+    {
+      "id": "atk_shamisen",
+      "file": "atk_shamisen.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Shamisen",
+        "bank": 0,
+        "program": 106,
+        "key": 60,
+        "sample_name": "Shamisen C5"
+      },
+      "root_note": 60.0,
+      "sample_rate": 36000,
+      "frames": 6401,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 66,
+        "length_ms": 350,
+        "fade_ms": 70
+      }
+    },
+    {
+      "id": "atk_tinkle_bell",
+      "file": "atk_tinkle_bell.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Tinker Bell",
+        "bank": 0,
+        "program": 112,
+        "key": 72,
+        "sample_name": "Tinker Bell"
+      },
+      "root_note": 102.0,
+      "sample_rate": 44100,
+      "frames": 6147,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 18,
+        "length_ms": 500,
+        "fade_ms": 100
+      }
+    },
+    {
+      "id": "atk_taiko",
+      "file": "atk_taiko.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Taiko Drum",
+        "bank": 0,
+        "program": 116,
+        "key": 48,
+        "sample_name": "Taiko Drum"
+      },
+      "root_note": 60.0,
+      "sample_rate": 44100,
+      "frames": 19925,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 78,
+        "length_ms": 450,
+        "fade_ms": 90
+      }
+    },
+    {
+      "id": "atk_melodic_tom",
+      "file": "atk_melodic_tom.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Melodic Tom",
+        "bank": 0,
+        "program": 117,
+        "key": 48,
+        "sample_name": "Tom Hi"
+      },
+      "root_note": 51.23,
+      "sample_rate": 44100,
+      "frames": 15586,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 111,
+        "length_ms": 350,
+        "fade_ms": 70
+      }
+    },
+    {
+      "id": "atk_synth_drum",
+      "file": "atk_synth_drum.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Synth Drum",
+        "bank": 0,
+        "program": 118,
+        "key": 48,
+        "sample_name": "Electronic Tom"
+      },
+      "root_note": 41.0,
+      "sample_rate": 44100,
+      "frames": 15556,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 1,
+        "length_ms": 350,
+        "fade_ms": 70
+      }
+    },
+    {
+      "id": "atk_fret_noise",
+      "file": "atk_fret_noise.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Fret Noise",
+        "bank": 0,
+        "program": 120,
+        "key": 60,
+        "sample_name": "Fretnoise"
+      },
+      "root_note": 63.0,
+      "sample_rate": 44100,
+      "frames": 11026,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": 250,
+        "fade_ms": 60
+      }
+    },
+    {
+      "id": "atk_breath",
+      "file": "atk_breath.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Breath Noise",
+        "bank": 0,
+        "program": 121,
+        "key": 60,
+        "sample_name": "Breath Noise"
+      },
+      "root_note": 105.0,
+      "sample_rate": 44100,
+      "frames": 8458,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": 400,
+        "fade_ms": 100
+      }
+    },
+    {
+      "id": "atk_fx_crystal",
+      "file": "atk_fx_crystal.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Crystal",
+        "bank": 0,
+        "program": 98,
+        "key": 72,
+        "sample_name": "Synth Bell-2"
+      },
+      "root_note": 83.15,
+      "sample_rate": 48000,
+      "frames": 24871,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": 600,
+        "fade_ms": 120
+      }
+    },
+    {
+      "id": "atk_kick",
+      "file": "atk_kick.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Standard",
+        "bank": 128,
+        "program": 0,
+        "key": 36,
+        "sample_name": "Std Kick"
+      },
+      "root_note": 60.03,
+      "sample_rate": 44100,
+      "frames": 12362,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 100,
+        "length_ms": 300,
+        "fade_ms": 60
+      }
+    },
+    {
+      "id": "atk_rimshot",
+      "file": "atk_rimshot.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Standard",
+        "bank": 128,
+        "program": 0,
+        "key": 37,
+        "sample_name": "Rim Tap"
+      },
+      "root_note": 37.0,
+      "sample_rate": 44100,
+      "frames": 6616,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 84,
+        "length_ms": 150,
+        "fade_ms": 30
+      }
+    },
+    {
+      "id": "atk_snare",
+      "file": "atk_snare.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Standard",
+        "bank": 128,
+        "program": 0,
+        "key": 38,
+        "sample_name": "Std Snr 1"
+      },
+      "root_note": 38.0,
+      "sample_rate": 44100,
+      "frames": 13250,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 88,
+        "length_ms": 300,
+        "fade_ms": 60
+      }
+    },
+    {
+      "id": "atk_clap",
+      "file": "atk_clap.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Standard",
+        "bank": 128,
+        "program": 0,
+        "key": 39,
+        "sample_name": "Clap"
+      },
+      "root_note": 39.0,
+      "sample_rate": 44100,
+      "frames": 11113,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 109,
+        "length_ms": 250,
+        "fade_ms": 50
+      }
+    },
+    {
+      "id": "atk_hihat_closed",
+      "file": "atk_hihat_closed.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Standard",
+        "bank": 128,
+        "program": 0,
+        "key": 42,
+        "sample_name": "Hi-Hat Closed"
+      },
+      "root_note": 42.0,
+      "sample_rate": 44100,
+      "frames": 6616,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 8,
+        "length_ms": 150,
+        "fade_ms": 30
+      }
+    },
+    {
+      "id": "atk_tom",
+      "file": "atk_tom.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Standard",
+        "bank": 128,
+        "program": 0,
+        "key": 45,
+        "sample_name": "Low Studio"
+      },
+      "root_note": 45.05,
+      "sample_rate": 44100,
+      "frames": 15543,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 10,
+        "length_ms": 350,
+        "fade_ms": 70
+      }
+    },
+    {
+      "id": "atk_hihat_open",
+      "file": "atk_hihat_open.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Standard",
+        "bank": 128,
+        "program": 0,
+        "key": 46,
+        "sample_name": "Hi-Hat Half-Open"
+      },
+      "root_note": 46.0,
+      "sample_rate": 44100,
+      "frames": 19847,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 1,
+        "length_ms": 450,
+        "fade_ms": 100
+      }
+    },
+    {
+      "id": "atk_crash",
+      "file": "atk_crash.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Standard",
+        "bank": 128,
+        "program": 0,
+        "key": 49,
+        "sample_name": "Crsh 1"
+      },
+      "root_note": 49.0,
+      "sample_rate": 44100,
+      "frames": 30875,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 7,
+        "length_ms": 700,
+        "fade_ms": 200
+      }
+    },
+    {
+      "id": "atk_ride",
+      "file": "atk_ride.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Standard",
+        "bank": 128,
+        "program": 0,
+        "key": 51,
+        "sample_name": "Ride1"
+      },
+      "root_note": 51.0,
+      "sample_rate": 44100,
+      "frames": 26464,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 22,
+        "length_ms": 600,
+        "fade_ms": 150
+      }
+    },
+    {
+      "id": "atk_tambourine",
+      "file": "atk_tambourine.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Standard",
+        "bank": 128,
+        "program": 0,
+        "key": 54,
+        "sample_name": "Tambourine"
+      },
+      "root_note": 54.0,
+      "sample_rate": 44100,
+      "frames": 13231,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 96,
+        "length_ms": 300,
+        "fade_ms": 60
+      }
+    },
+    {
+      "id": "atk_cowbell",
+      "file": "atk_cowbell.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Standard",
+        "bank": 128,
+        "program": 0,
+        "key": 56,
+        "sample_name": "Cow Bell"
+      },
+      "root_note": 56.0,
+      "sample_rate": 44100,
+      "frames": 11064,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 19,
+        "length_ms": 250,
+        "fade_ms": 50
+      }
+    },
+    {
+      "id": "atk_conga",
+      "file": "atk_conga.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Standard",
+        "bank": 128,
+        "program": 0,
+        "key": 63,
+        "sample_name": "High Conga"
+      },
+      "root_note": 63.0,
+      "sample_rate": 44100,
+      "frames": 13237,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 26,
+        "length_ms": 300,
+        "fade_ms": 60
+      }
+    },
+    {
+      "id": "atk_maracas",
+      "file": "atk_maracas.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Standard",
+        "bank": 128,
+        "program": 0,
+        "key": 70,
+        "sample_name": "Maracas"
+      },
+      "root_note": 70.0,
+      "sample_rate": 44100,
+      "frames": 4516,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 98,
+        "length_ms": 150,
+        "fade_ms": 30
+      }
+    },
+    {
+      "id": "atk_claves",
+      "file": "atk_claves.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Standard",
+        "bank": 128,
+        "program": 0,
+        "key": 75,
+        "sample_name": "Clave"
+      },
+      "root_note": 75.0,
+      "sample_rate": 44100,
+      "frames": 4509,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 67,
+        "length_ms": 150,
+        "fade_ms": 30
+      }
+    },
+    {
+      "id": "atk_triangle",
+      "file": "atk_triangle.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Standard",
+        "bank": 128,
+        "program": 0,
+        "key": 81,
+        "sample_name": "Triangle"
+      },
+      "root_note": 81.0,
+      "sample_rate": 44100,
+      "frames": 30876,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 3,
+        "length_ms": 700,
+        "fade_ms": 200
+      }
+    },
+    {
+      "id": "loop_rock_organ",
+      "file": "loop_rock_organ.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Rock Organ",
+        "bank": 0,
+        "program": 18,
+        "key": 60,
+        "sample_name": "Rock Organ C5"
+      },
+      "root_note": 60.0,
+      "sample_rate": 32000,
+      "frames": 119546,
+      "loop": {
+        "start": 66605,
+        "end": 119546
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 7,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_reed_organ",
+      "file": "loop_reed_organ.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Reed Organ",
+        "bank": 0,
+        "program": 20,
+        "key": 60,
+        "sample_name": "reed organ c5"
+      },
+      "root_note": 60.0,
+      "sample_rate": 24000,
+      "frames": 1987,
+      "loop": {
+        "start": 1895,
+        "end": 1987
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 75,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_harmonica",
+      "file": "loop_harmonica.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Harmonica",
+        "bank": 0,
+        "program": 22,
+        "key": 60,
+        "sample_name": "harmon_c2"
+      },
+      "root_note": 48.0,
+      "sample_rate": 44100,
+      "frames": 16821,
+      "loop": {
+        "start": 16147,
+        "end": 16821
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 28,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_viola",
+      "file": "loop_viola.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Viola",
+        "bank": 0,
+        "program": 41,
+        "key": 60,
+        "sample_name": "Viola C#3"
+      },
+      "root_note": 61.11,
+      "sample_rate": 44100,
+      "frames": 58545,
+      "loop": {
+        "start": 48884,
+        "end": 58545
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 265,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_contrabass",
+      "file": "loop_contrabass.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Contrabass",
+        "bank": 0,
+        "program": 43,
+        "key": 36,
+        "sample_name": "Bass D3"
+      },
+      "root_note": 37.78,
+      "sample_rate": 44100,
+      "frames": 49148,
+      "loop": {
+        "start": 39414,
+        "end": 49148
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_synth_strings",
+      "file": "loop_synth_strings.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Synth Strings 1",
+        "bank": 0,
+        "program": 50,
+        "key": 60,
+        "sample_name": "sawstack4"
+      },
+      "root_note": 66.01,
+      "sample_rate": 44100,
+      "frames": 154093,
+      "loop": {
+        "start": 50364,
+        "end": 154093
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_synth_voice",
+      "file": "loop_synth_voice.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Synth Voice",
+        "bank": 0,
+        "program": 54,
+        "key": 60,
+        "sample_name": "SynthVz C5"
+      },
+      "root_note": 60.0,
+      "sample_rate": 36000,
+      "frames": 48711,
+      "loop": {
+        "start": 4783,
+        "end": 48711
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 10,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_trombone",
+      "file": "loop_trombone.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Trombone",
+        "bank": 0,
+        "program": 57,
+        "key": 53,
+        "sample_name": "Trombone F4"
+      },
+      "root_note": 53.05,
+      "sample_rate": 44100,
+      "frames": 23554,
+      "loop": {
+        "start": 23050,
+        "end": 23554
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_tuba",
+      "file": "loop_tuba.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Tuba",
+        "bank": 0,
+        "program": 58,
+        "key": 41,
+        "sample_name": "Tuba G#4"
+      },
+      "root_note": 43.84,
+      "sample_rate": 44100,
+      "frames": 6001,
+      "loop": {
+        "start": 5572,
+        "end": 6001
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_french_horn",
+      "file": "loop_french_horn.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "French Horns",
+        "bank": 0,
+        "program": 60,
+        "key": 53,
+        "sample_name": "French Horns A4"
+      },
+      "root_note": 57.0,
+      "sample_rate": 32000,
+      "frames": 79642,
+      "loop": {
+        "start": 22059,
+        "end": 79642
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 95,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_tenor_sax",
+      "file": "loop_tenor_sax.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Tenor Sax",
+        "bank": 0,
+        "program": 66,
+        "key": 55,
+        "sample_name": "Sax-Tenor G4"
+      },
+      "root_note": 55.05,
+      "sample_rate": 32000,
+      "frames": 65528,
+      "loop": {
+        "start": 58042,
+        "end": 65528
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_english_horn",
+      "file": "loop_english_horn.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "English Horn",
+        "bank": 0,
+        "program": 69,
+        "key": 60,
+        "sample_name": "English Horn C5"
+      },
+      "root_note": 60.24,
+      "sample_rate": 44100,
+      "frames": 85562,
+      "loop": {
+        "start": 77909,
+        "end": 85562
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_bassoon",
+      "file": "loop_bassoon.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Bassoon",
+        "bank": 0,
+        "program": 70,
+        "key": 48,
+        "sample_name": "E's Bassoon C#2"
+      },
+      "root_note": 49.25,
+      "sample_rate": 22050,
+      "frames": 16136,
+      "loop": {
+        "start": 10955,
+        "end": 16136
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_recorder",
+      "file": "loop_recorder.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Recorder",
+        "bank": 0,
+        "program": 74,
+        "key": 72,
+        "sample_name": "Recorder C6"
+      },
+      "root_note": 72.1,
+      "sample_rate": 44100,
+      "frames": 24886,
+      "loop": {
+        "start": 14176,
+        "end": 24886
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_pan_flute",
+      "file": "loop_pan_flute.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Pan Flute",
+        "bank": 0,
+        "program": 75,
+        "key": 72,
+        "sample_name": "Pan Flute C6"
+      },
+      "root_note": 72.0,
+      "sample_rate": 30000,
+      "frames": 23425,
+      "loop": {
+        "start": 11212,
+        "end": 23425
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 43,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_whistle",
+      "file": "loop_whistle.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Whistle",
+        "bank": 0,
+        "program": 78,
+        "key": 72,
+        "sample_name": "whistle"
+      },
+      "root_note": 96.0,
+      "sample_rate": 44100,
+      "frames": 16433,
+      "loop": {
+        "start": 16014,
+        "end": 16433
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 1,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_ocarina",
+      "file": "loop_ocarina.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Ocarina",
+        "bank": 0,
+        "program": 79,
+        "key": 72,
+        "sample_name": "OcarE3"
+      },
+      "root_note": 76.0,
+      "sample_rate": 44100,
+      "frames": 60001,
+      "loop": {
+        "start": 40234,
+        "end": 60001
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_square_lead",
+      "file": "loop_square_lead.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Square Lead",
+        "bank": 0,
+        "program": 80,
+        "key": 60,
+        "sample_name": "square-4"
+      },
+      "root_note": 65.99,
+      "sample_rate": 48000,
+      "frames": 2202,
+      "loop": {
+        "start": 256,
+        "end": 2202
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_saw_lead",
+      "file": "loop_saw_lead.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Saw Lead",
+        "bank": 0,
+        "program": 81,
+        "key": 60,
+        "sample_name": "sawb-4"
+      },
+      "root_note": 65.96,
+      "sample_rate": 48000,
+      "frames": 2128,
+      "loop": {
+        "start": 182,
+        "end": 2128
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_calliope",
+      "file": "loop_calliope.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Calliope Lead",
+        "bank": 0,
+        "program": 82,
+        "key": 72,
+        "sample_name": "Calliope Lead"
+      },
+      "root_note": 84.0,
+      "sample_rate": 44100,
+      "frames": 63742,
+      "loop": {
+        "start": 24827,
+        "end": 63742
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_synth_bell",
+      "file": "loop_synth_bell.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Bowed Glass",
+        "bank": 0,
+        "program": 92,
+        "key": 60,
+        "sample_name": "Synth Bell-1"
+      },
+      "root_note": 76.0,
+      "sample_rate": 48000,
+      "frames": 24860,
+      "loop": {
+        "start": 131,
+        "end": 24860
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_bagpipe",
+      "file": "loop_bagpipe.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Bagpipe",
+        "bank": 0,
+        "program": 109,
+        "key": 60,
+        "sample_name": "Bagpipe F5"
+      },
+      "root_note": 65.02,
+      "sample_rate": 22050,
+      "frames": 84771,
+      "loop": {
+        "start": 35745,
+        "end": 84771
+      },
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 6,
+        "length_ms": null,
+        "fade_ms": null
+      }
+    },
+    {
+      "id": "loop_seashore",
+      "file": "loop_seashore.wav",
+      "category": "loop",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Sea Shore",
+        "bank": 0,
+        "program": 122,
+        "key": 60,
+        "sample_name": "Sea Shore"
+      },
+      "root_note": 80.0,
+      "sample_rate": 44100,
+      "frames": 71224,
+      "loop": {
+        "start": 65,
+        "end": 71224
       },
       "extraction": {
         "onset_threshold_db": -50.0,
