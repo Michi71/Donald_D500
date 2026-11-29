@@ -612,9 +612,14 @@ preset("Atmos", "Distant Voices",
 
 # Mallets and staccato textures
 preset("Bells", "Wooden Rain",
-       tone("u", 3), pcm("u", 1, "atk_marimba", amp=dict(a=0, d=58, s=80, r=50)),
-       synth("u", 2, "Square", amp=PERC, pw=70, coarse=19, cutoff=62, level=30),
-       fx(chorus="Ensemble", cmix=0.3, rev=0.3, decay=2.6))
+       # A dry, hollow knock: the marimba an octave down and muffled, ring-
+       # modulated with a short resonant square plonk -- unlike the bright,
+       # chorused Glass Marimba.
+       tone("u", 4, ringMode="Continuous", ringMix=40),
+       pcm("u", 1, "atk_marimba", amp=dict(a=0, d=50, s=0, r=42), coarse=-12, cutoff=52),
+       synth("u", 2, "Square", amp=dict(a=0, d=46, s=0, r=40), coarse=7, cutoff=40, reso=30,
+             filt=dict(a=0, d=44, s=0, r=35), depth=16, level=65),
+       fx(chorus="Off", rev=0.22, decay=1.6, size=0.5, damp=3500.0))
 preset("Bells", "Kalimba Ring",
        tone("u", 4, ringMode="Continuous", ringMix=25),
        pcm("u", 1, "atk_kalimba", amp=dict(a=0, d=64, s=75, r=55)),
