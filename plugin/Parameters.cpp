@@ -394,6 +394,12 @@ void addEffects(Builder& b) {
           [](EngineSettings& s, float v) { s.fx.echo.mix = v; }, percent);
     b.boolean("delayPingPong", "Delay Ping-Pong", false,
               [](EngineSettings& s, float v) { s.fx.echo.ping_pong = v > 0.5f; });
+
+    // The preset's own level, also new in 0.5.0. The factory bank is levelled
+    // with it, so Master stays the player's output control. Projects from
+    // before keep their Master value and this default: they sound the same.
+    b.flt("patchLevel", "Patch Level", Range(-24.0f, 24.0f, 0.1f), 0.0f,
+          [](EngineSettings& s, float v) { s.patch_level_db = v; }, nullptr, "dB");
 }
 
 }  // namespace

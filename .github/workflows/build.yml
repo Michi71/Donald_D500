@@ -143,9 +143,11 @@ jobs:
         # Renders the bank and compares every pair (tools/presets/similarity.py).
         if: runner.os == 'Linux'
         run: |
-          python3 -m pip install --quiet numpy
+          # A venv: python3 -I ignores the user site-packages pip would use.
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet numpy
           ${{ env.BUILD_DIR }}/dd500_render bank-render --wav
-          python3 -I tools/presets/similarity.py bank-render
+          "$RUNNER_TEMP/venv/bin/python" -I tools/presets/similarity.py bank-render
 
       - name: Read in .env from CMake
         run: |

@@ -27,6 +27,7 @@ struct EngineSettings {
     int polyphony = 16;
     int oversampling = 2;
     float master_db = 0.0f;
+    float patch_level_db = 0.0f;   // the preset's own level, set by the bank levelling
 };
 
 using Apply = std::function<void(EngineSettings&, float)>;

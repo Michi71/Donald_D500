@@ -51,6 +51,6 @@
     "lofiBits": 8.0,
     "lofiRate": 16000.0,
     "lofiTone": 7000.0,
-    "master": 5.0
+    "patchLevel": 4.4
   }
 }

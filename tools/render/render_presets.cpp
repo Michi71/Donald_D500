@@ -6,7 +6,7 @@
 // preset_render.h), writes OUT_DIR/report.json with integrated loudness,
 // RMS, peak, true peak and tail per preset, and with
 // --wav a 24-bit preview per preset. tools/presets/make_presets.py --levels
-// turns the report into per-preset master levels.
+// turns the report into per-preset levels (the Patch Level parameter).
 #include <juce_audio_formats/juce_audio_formats.h>
 
 #include <cstdio>
@@ -39,7 +39,7 @@ int main(int argc, char** argv) {
         auto* e = new juce::DynamicObject();
         e->setProperty("name", preset.name);
         e->setProperty("category", preset.category);
-        e->setProperty("master_db", proc.parameters().getRawParameterValue("master")->load());
+        e->setProperty("patch_level_db", proc.parameters().getRawParameterValue("patchLevel")->load());
         e->setProperty("phrase", juce::String(dd500::render::phraseName(dd500::render::phraseFor(preset))));
         e->setProperty("lufs", s.lufs);
         e->setProperty("rms_db", s.rms_db);

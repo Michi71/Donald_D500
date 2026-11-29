@@ -17,7 +17,7 @@
 #include "Parameters.h"
 #include "PresetManager.h"
 
-class DonaldD500Processor final : public juce::AudioProcessor, private juce::AsyncUpdater {
+class DonaldD500Processor final : public juce::AudioProcessor, private juce::Timer {
 public:
     DonaldD500Processor();
     ~DonaldD500Processor() override = default;
@@ -55,7 +55,10 @@ public:
     juce::Array<juce::File> userPresetFiles() const;
     bool loadUserPreset(const juce::File& file, juce::StringArray* problems = nullptr);
     // The user preset last loaded, or none while a factory program is active.
-    juce::File currentUserPreset() const { return currentUserPreset_; }
+    juce::File currentUserPreset() const {
+        const juce::ScopedLock lock(userPresetLock_);
+        return currentUserPreset_;
+    }
 
     static constexpr int kFactoryBank = 0, kUserBank = 1;
     void changeProgramName(int, const juce::String&) override {}
@@ -76,8 +79,14 @@ private:
     static juce::StringArray namesOf(const la::SampleBank& bank);
     void handleMidi(const juce::MidiMessage& m);
     // MIDI program change: loading a preset touches every parameter, so it
-    // happens on the message thread, not in the audio callback.
-    void handleAsyncUpdate() override;
+    // happens on the message thread, not in the audio callback. The audio
+    // thread only stores the request; this timer picks it up (polling an
+    // atomic allocates nothing on the audio thread, unlike posting a message).
+    void timerCallback() override;
+    void setCurrentUserPreset(const juce::File& file) {
+        const juce::ScopedLock lock(userPresetLock_);
+        currentUserPreset_ = file;
+    }
     void applyOversampling(int factor);
     void applySettings(const dd500::EngineSettings& s);
 
@@ -93,9 +102,10 @@ private:
     std::vector<dd500::Preset> factory_;
     int currentProgram_ = 0;
     std::atomic<int> pendingProgram_{-1};   // bank * 128 + program, -1 = none
-    int bank_msb_ = kFactoryBank;           // audio thread
+    int bank_msb_ = 0, bank_lsb_ = 0;       // audio thread
     juce::File userPresetDir_ = dd500::userPresetFolder();
-    juce::File currentUserPreset_;
+    juce::File currentUserPreset_;   // guarded: hosts may set programs off the message thread
+    juce::CriticalSection userPresetLock_;
     juce::ChangeBroadcaster programChanges_;
     float gain_ = 1.0f;
     float lastGain_ = 1.0f;

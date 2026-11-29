@@ -778,7 +778,8 @@ Columns performancePage(AudioProcessorValueTreeState&) {
             {"Performance", {}, ids("", {{"bendRange", "Bend Range"}, {"portamento", "Portamento"},
                                          {"portaTime", "Glide Time"}, {"wheelVibrato", "Wheel Vibrato"},
                                          {"atVibrato", "Touch Vibrato"}}), 5, 0, nullptr},
-            {"Output", {}, ids("", {{"oversampling", "Oversampling"}, {"master", "Master"}}), 4, 0, nullptr},
+            {"Output", {}, ids("", {{"oversampling", "Oversampling"}, {"patchLevel", "Patch Level"},
+                                    {"master", "Master"}}), 4, 0, nullptr},
         },
         {
             {"Chorus / Rotary", {}, ids("", {{"chorusMode", "Mode"}, {"chorusRate", "Rate"}, {"chorusDepth", "Depth"},

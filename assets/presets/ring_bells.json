@@ -51,6 +51,6 @@
     "reverbSize": 0.85,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": -0.5
+    "patchLevel": -0.7
   }
 }

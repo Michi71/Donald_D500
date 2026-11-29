@@ -3,11 +3,11 @@
 //
 // Renders a preset the way the loudness check hears it, through the real
 // processor, with a phrase that suits the preset (velocity 0.8):
-//   Chord  -- C3 E3 G3 C4 held for 1.5 s, then released; 3 s in all
+//   Chord  -- C3 E3 G3 C4, 12 ms apart, held to 1.5 s, then released; 3 s in all
 //   Line   -- eight single notes, 0.3 s each on a 0.375 s grid (basses in the
 //             second octave, leads around C4); 4 s in all
-//   Hits   -- eight hits alternating between the two halves of the keyboard
-//             (percussion kits); 4 s in all
+//   Hits   -- a groove on the two halves of the keyboard (percussion kits):
+//             hits alone and together, accents at full velocity; 4 s in all
 // and measures its integrated loudness (ITU-R BS.1770 / EBU R128: K-weighted,
 // 400 ms blocks, absolute and relative gate), true peak and tail. Shared by
 // dd500_render and the tests.
@@ -120,24 +120,42 @@ inline double integratedLoudness(const juce::AudioBuffer<float>& audio, double s
 
 struct Note {
     int note, on, off;   // samples
+    float velocity = 0.8f;
 };
 
 inline std::vector<Note> phraseNotes(Phrase phrase, const Preset& preset, double sr) {
     std::vector<Note> notes;
     auto at = [sr](double s) { return static_cast<int>(sr * s); };
     switch (phrase) {
-        case Phrase::Chord:
-            for (int n : {48, 52, 55, 60}) notes.push_back({n, 0, at(1.5)});
+        case Phrase::Chord: {
+            // Spread by 12 ms like a played chord; struck on one sample, the
+            // attacks of plucked sounds would add up as no player hears them.
+            int k = 0;
+            for (int n : {48, 52, 55, 60}) notes.push_back({n, at(0.012 * k++), at(1.5)});
             break;
+        }
         case Phrase::Line: {
             const int base = preset.category == "Bass" ? 0 : 24;
             const int line[] = {40, 45, 43, 38, 40, 47, 45, 40};
             for (int k = 0; k < 8; ++k) notes.push_back({line[k] + base, at(0.375 * k), at(0.375 * k + 0.3)});
             break;
         }
-        case Phrase::Hits:
-            for (int k = 0; k < 8; ++k) notes.push_back({k % 2 == 0 ? 36 : 84, at(0.375 * k), at(0.375 * k + 0.2)});
+        case Phrase::Hits: {
+            // Eighths at 160 BPM: low on 1, 4, 5, 7, high on 3, 5, 7, 8 -- so
+            // both halves also sound together -- with the downbeats accented
+            // at full velocity: the loudest a kit is played, which sets the
+            // true-peak ceiling.
+            const bool low[] = {true, false, false, true, true, false, true, false};
+            const bool high[] = {false, false, true, false, true, false, true, true};
+            for (int bar = 0; bar < 2; ++bar)
+                for (int k = 0; k < 8; ++k) {
+                    const int on = at(1.5 * bar + 0.1875 * k), off = on + at(0.15);
+                    const float v = k % 4 == 0 ? 1.0f : 0.75f;
+                    if (low[k]) notes.push_back({36, on, off, v});
+                    if (high[k]) notes.push_back({84, on, off, v});
+                }
             break;
+        }
     }
     return notes;
 }
@@ -160,7 +178,8 @@ inline Stats renderPreset(DonaldD500Processor& proc, const Preset& preset, doubl
         const int n = std::min(kBlock, total - pos);
         juce::MidiBuffer midi;
         for (const auto& note : notes) {
-            if (note.on >= pos && note.on < pos + n) midi.addEvent(juce::MidiMessage::noteOn(1, note.note, 0.8f), note.on - pos);
+            if (note.on >= pos && note.on < pos + n)
+                midi.addEvent(juce::MidiMessage::noteOn(1, note.note, note.velocity), note.on - pos);
             if (note.off >= pos && note.off < pos + n) midi.addEvent(juce::MidiMessage::noteOff(1, note.note), note.off - pos);
         }
         buf.setSize(2, n, false, false, true);

@@ -33,6 +33,7 @@ DonaldD500Processor::DonaldD500Processor()
       factory_(dd500::factoryPresets()) {
     engine_.set_sample_bank(&bank_);
     reader_.bind(apvts_, params_.applies);
+    startTimerHz(50);   // picks up MIDI program changes within 20 ms
 }
 
 dd500::EngineSettings DonaldD500Processor::currentSettings() {
@@ -51,7 +52,7 @@ void DonaldD500Processor::applySettings(const dd500::EngineSettings& s) {
     engine_.set_polyphony(s.polyphony);
     engine_.set_patch(s.patch);
     engine_.set_fx(s.fx);
-    gain_ = juce::Decibels::decibelsToGain(s.master_db);
+    gain_ = juce::Decibels::decibelsToGain(s.master_db + s.patch_level_db);
 }
 
 void DonaldD500Processor::prepareToPlay(double sampleRate, int) {
@@ -78,14 +79,18 @@ void DonaldD500Processor::handleMidi(const juce::MidiMessage& m) {
     else if (m.isChannelPressure()) engine_.set_aftertouch(static_cast<float>(m.getChannelPressureValue()) / 127.0f);
     else if (m.isAllNotesOff()) engine_.all_notes_off();
     else if (m.isAllSoundOff()) engine_.all_sound_off();
-    else if (m.isControllerOfType(0)) bank_msb_ = m.getControllerValue();   // bank select
+    else if (m.isControllerOfType(0)) bank_msb_ = m.getControllerValue();    // bank select MSB
+    else if (m.isControllerOfType(32)) bank_lsb_ = m.getControllerValue();   // bank select LSB
     else if (m.isProgramChange()) {
-        pendingProgram_.store(bank_msb_ * 128 + m.getProgramChangeNumber());
-        triggerAsyncUpdate();
+        // Bank 1 is the user bank whichever byte carries it: MSB 1 / LSB 0
+        // or MSB 0 / LSB 1. Every other bank number is ignored.
+        const int bank = bank_msb_ * 128 + bank_lsb_;
+        const int which = bank == 0 ? kFactoryBank : (bank == 1 || bank == 128) ? kUserBank : -1;
+        if (which >= 0) pendingProgram_.store(which * 128 + m.getProgramChangeNumber());
     }
 }
 
-void DonaldD500Processor::handleAsyncUpdate() {
+void DonaldD500Processor::timerCallback() {
     const int pending = pendingProgram_.exchange(-1);
     if (pending < 0) return;
     const int bank = pending / 128, program = pending % 128;
@@ -105,7 +110,7 @@ juce::Array<juce::File> DonaldD500Processor::userPresetFiles() const {
 
 bool DonaldD500Processor::loadUserPreset(const juce::File& file, juce::StringArray* problems) {
     if (!dd500::applyPreset(apvts_, dd500::loadPresetFile(file), problems)) return false;
-    currentUserPreset_ = file;
+    setCurrentUserPreset(file);
     programChanges_.sendChangeMessage();
     return true;
 }
@@ -146,7 +151,7 @@ void DonaldD500Processor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
 void DonaldD500Processor::setCurrentProgram(int index) {
     if (index < 0 || index >= static_cast<int>(factory_.size())) return;
     currentProgram_ = index;
-    currentUserPreset_ = juce::File();
+    setCurrentUserPreset({});
     dd500::applyPreset(apvts_, factory_[static_cast<std::size_t>(index)].json);
     programChanges_.sendChangeMessage();
 }
@@ -173,7 +178,7 @@ void DonaldD500Processor::setStateInformation(const void* data, int sizeInBytes)
     const auto json = juce::JSON::parse(juce::String::fromUTF8(static_cast<const char*>(data), sizeInBytes));
     juce::StringArray problems;
     dd500::applyPreset(apvts_, json, &problems);
-    currentUserPreset_ = juce::File();   // the host's state, not a preset file
+    setCurrentUserPreset({});   // the host's state, not a preset file
     for (const auto& p : problems) {
         DBG("state: " << p);
         juce::ignoreUnused(p);

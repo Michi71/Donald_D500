@@ -110,6 +110,6 @@
     "delayDamping": 4500.0,
     "delayMix": 0.25,
     "delayPingPong": true,
-    "master": -5.0
+    "patchLevel": -5.3
   }
 }

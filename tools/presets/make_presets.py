@@ -47,7 +47,7 @@ RENAMES_FILE = Path(__file__).resolve().parent / "renames.json"
 # pluck is judged by how loud it sounds, not by the RMS of its decay.
 TARGET_LUFS = -17.0
 PEAK_CEILING_DB = -1.5
-MASTER_MIN, MASTER_MAX = -24.0, 12.0
+LEVEL_MIN, LEVEL_MAX = -24.0, 24.0   # the Patch Level parameter's range
 
 # ------------------------------------------------------------ helpers
 
@@ -886,14 +886,14 @@ def main(argv: list[str]) -> int:
         for e in report["presets"]:
             if e["name"] == "Init":
                 continue
-            # The report was rendered with the master the presets had then.
+            # The report was rendered with the patch level the presets had then.
             # Move towards the loudness target, but never past the true-peak
             # ceiling: percussive sounds have a high crest factor.
-            current = e.get("master_db", 0.0)
+            current = e.get("patch_level_db", 0.0)
             # The ceiling holds for the true (inter-sample) peak where the report has it.
             peak = max(e["peak_db"], e.get("true_peak_db", e["peak_db"]))
             gain = min(TARGET_LUFS - e["lufs"], PEAK_CEILING_DB - peak)
-            levels[e["name"]] = round(max(MASTER_MIN, min(MASTER_MAX, current + gain)), 1)
+            levels[e["name"]] = round(max(LEVEL_MIN, min(LEVEL_MAX, current + gain)), 1)
         current = {name for _, name, _ in PRESETS}
         levels = {k: v for k, v in levels.items() if k in current}   # drop renamed / removed presets
         LEVELS_FILE.write_text(json.dumps(dict(sorted(levels.items())), indent=2) + "\n")
@@ -903,7 +903,7 @@ def main(argv: list[str]) -> int:
     for category, name, params in PRESETS:
         params = dict(params)
         if name in levels:
-            params["master"] = levels[name]
+            params["patchLevel"] = levels[name]
         file = a.out_dir / f"{slug(name)}.json"
         keep.add(file.name)
         file.write_text(json.dumps({"format": "donald-d500-preset", "version": 1, "name": name,
