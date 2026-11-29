@@ -121,6 +121,7 @@ void DonaldD500Processor::setCurrentProgram(int index) {
     if (index < 0 || index >= static_cast<int>(factory_.size())) return;
     currentProgram_ = index;
     dd500::applyPreset(apvts_, factory_[static_cast<std::size_t>(index)].json);
+    programChanges_.sendChangeMessage();
 }
 
 const juce::String DonaldD500Processor::getProgramName(int index) {

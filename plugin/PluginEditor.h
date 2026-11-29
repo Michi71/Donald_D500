@@ -191,9 +191,11 @@ private:
     juce::Rectangle<float> nodeRects_[kNumPages];
 };
 
-class PresetBar final : public juce::Component {
+class PresetBar final : public juce::Component, private juce::ChangeListener {
 public:
     explicit PresetBar(DonaldD500Processor& proc);
+    ~PresetBar() override;
+    juce::String selectedName() const { return combo_.getText(); }
     void resized() override;
     void refresh();
     int numEntries() const noexcept { return static_cast<int>(entries_.size()); }
@@ -206,6 +208,8 @@ private:
         juce::File file;         // user preset
     };
     void step(int delta);
+    // Follows a program change that did not come from this bar (MIDI, host).
+    void changeListenerCallback(juce::ChangeBroadcaster*) override;
     void save();
     void load();
 

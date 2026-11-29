@@ -264,6 +264,11 @@ TEST_CASE("editor shows every parameter exactly once", "[plugin][editor]") {
     CHECK(twice.joinIntoString(", ") == "");
     CHECK(editor->presetBar().numEntries() >= 6);
 
+    // A program change from outside the bar (MIDI, host) shows up in it.
+    proc.setCurrentProgram(5);
+    juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
+    CHECK(editor->presetBar().selectedName() == proc.factoryPresets()[5].name);
+
     // Optional screenshots of every page, for a visual check.
     const auto dirName = juce::SystemStats::getEnvironmentVariable("DD500_SNAPSHOT_DIR", {});
     if (dirName.isNotEmpty()) {

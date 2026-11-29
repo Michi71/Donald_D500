@@ -631,6 +631,20 @@ PresetBar::PresetBar(DonaldD500Processor& proc) : proc_(proc) {
     };
     current_ = proc_.getCurrentProgram();
     refresh();
+    proc_.programChanges().addChangeListener(this);
+}
+
+PresetBar::~PresetBar() { proc_.programChanges().removeChangeListener(this); }
+
+void PresetBar::changeListenerCallback(ChangeBroadcaster*) {
+    const int program = proc_.getCurrentProgram();
+    if (current_ >= 0 && current_ < static_cast<int>(entries_.size())
+        && entries_[static_cast<std::size_t>(current_)].factoryIndex == program)
+        return;
+    // Factory presets come first in the list, in program order.
+    if (program < 0 || program >= static_cast<int>(entries_.size())) return;
+    current_ = program;
+    combo_.setSelectedId(current_ + 1, dontSendNotification);
 }
 
 void PresetBar::refresh() {

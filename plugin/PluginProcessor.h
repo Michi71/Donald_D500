@@ -45,6 +45,8 @@ public:
     int getCurrentProgram() override { return currentProgram_; }
     void setCurrentProgram(int index) override;
     const juce::String getProgramName(int index) override;
+    // Tells the editor when the program changed (from MIDI, the host or the editor itself).
+    juce::ChangeBroadcaster& programChanges() noexcept { return programChanges_; }
     void changeProgramName(int, const juce::String&) override {}
 
     void getStateInformation(juce::MemoryBlock& destData) override;
@@ -80,6 +82,7 @@ private:
     std::vector<dd500::Preset> factory_;
     int currentProgram_ = 0;
     std::atomic<int> pendingProgram_{-1};
+    juce::ChangeBroadcaster programChanges_;
     float gain_ = 1.0f;
     float lastGain_ = 1.0f;
     double sampleRate_ = 48000.0;
