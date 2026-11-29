@@ -55,6 +55,10 @@ public:
 
     const FxSpec& spec() const noexcept { return spec_; }
 
+    // The modulation wheel, for a rotary speed switched by it.
+    void set_wheel(float wheel) noexcept { chorus_.set_wheel(wheel); }
+    const Chorus& chorus() const noexcept { return chorus_; }
+
     void process(float* l, float* r, int n) noexcept {
         lofi_.process(l, r, n);
         chorus_.process(l, r, n);

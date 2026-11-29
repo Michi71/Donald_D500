@@ -335,6 +335,14 @@ TEST_CASE("editor dims what does nothing in the current context", "[plugin][edit
     CHECK_FALSE(check("toneBalance"));
     set(proc, "lofiOn", 0.0f);
     CHECK_FALSE(check("lofiBits"));
+
+    // Rotary: its rotor switch is live, the chorus rate is not.
+    set(proc, "chorusMode", 4.0f);
+    CHECK(check("rotarySpeed"));
+    CHECK_FALSE(check("chorusRate"));
+    set(proc, "chorusMode", 1.0f);
+    CHECK_FALSE(check("rotarySpeed"));
+    CHECK(check("chorusRate"));
 }
 
 #include "preset_render.h"

@@ -465,9 +465,10 @@ preset("Organs", "Drawbar Organ",
        tone("u", 3),
        pcm("u", 1, "loop_drawbar", amp=ORGAN),
        synth("u", 2, "Sine", amp=ORGAN, coarse=12, level=40, tvf_on=False),
-       # A gentle chorus: a modulated delay at 5 Hz / 1.2 ms would bend the
-       # pitch by about +-55 cents -- seasick, not a rotary speaker.
-       fx(chorus="Chorus", cmix=0.25, crate=0.7, cdepth=0.6, rev=0.15))
+       # Through the rotary speaker; the mod wheel switches slow / fast, so it
+       # gives no vibrato here.
+       fx(chorus="Rotary", cmix=0.9, cdepth=2.5, rev=0.15),
+       {"rotarySpeed": "Wheel", "wheelVibrato": 0})
 preset("Organs", "Church Organ",
        tone("u", 3),
        pcm("u", 1, "loop_church_organ", amp=dict(a=20, d=40, s=100, r=60)),

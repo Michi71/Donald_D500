@@ -318,8 +318,12 @@ void addEffects(Builder& b) {
         r.setSkewForCentre(centre);
         return r;
     };
-    b.choice("chorusMode", "Chorus Mode", {"Off", "Chorus", "Ensemble", "Dimension"}, 1,
+    b.choice("chorusMode", "Chorus Mode", {"Off", "Chorus", "Ensemble", "Dimension", "Rotary"}, 1,
              [](EngineSettings& s, float v) { s.fx.chorus.mode = static_cast<la::ChorusMode>(static_cast<int>(v)); });
+    b.choice("rotarySpeed", "Rotary Speed", {"Slow", "Fast", "Wheel"}, 2,
+             [](EngineSettings& s, float v) {
+                 s.fx.chorus.rotary_speed = static_cast<la::RotarySpeed>(static_cast<int>(v));
+             });
     b.flt("chorusRate", "Chorus Rate", skew(0.05f, 8.0f, 0.8f), 0.6f,
           [](EngineSettings& s, float v) { s.fx.chorus.rate_hz = v; }, [](float v) { return num(v, 2) + " Hz"; });
     b.flt("chorusDepth", "Chorus Depth", Range(0.0f, 8.0f), 2.5f,

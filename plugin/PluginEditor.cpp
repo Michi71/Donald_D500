@@ -744,8 +744,8 @@ Columns performancePage(AudioProcessorValueTreeState&) {
             {"Output", {}, ids("", {{"oversampling", "Oversampling"}, {"master", "Master"}}), 4, 0, nullptr},
         },
         {
-            {"Chorus", {}, ids("", {{"chorusMode", "Mode"}, {"chorusRate", "Rate"}, {"chorusDepth", "Depth"},
-                                    {"chorusMix", "Mix"}}), 5, 0, nullptr},
+            {"Chorus / Rotary", {}, ids("", {{"chorusMode", "Mode"}, {"chorusRate", "Rate"}, {"chorusDepth", "Depth"},
+                                             {"chorusMix", "Mix"}, {"rotarySpeed", "Rotor"}}), 5, 0, nullptr},
             {"Equalizer", {}, ids("", {{"eqLowGain", "Low"}, {"eqMid1Gain", "Mid 1"}, {"eqMid2Gain", "Mid 2"},
                                        {"eqHighGain", "High"}, {"eqLowFreq", "Low Freq"}, {"eqMid1Freq", "Mid 1 Freq"},
                                        {"eqMid2Freq", "Mid 2 Freq"}, {"eqHighFreq", "High Freq"}}), 4, 0, nullptr},
@@ -913,8 +913,11 @@ void DonaldD500Editor::buildRules() {
     rule("splitPoint", [value] { return roundToInt(value("keyMode")) == 2; });
     rule("toneBalance", [value] { return roundToInt(value("keyMode")) == 1; });
     rule("portaTime", [value] { return value("portamento") > 0.5f; });
-    for (const char* id : {"chorusRate", "chorusDepth", "chorusMix"})
+    for (const char* id : {"chorusDepth", "chorusMix"})
         rule(id, [value] { return roundToInt(value("chorusMode")) != 0; });
+    // Rate drives chorus, ensemble and dimension; the rotary has its own rotor speeds.
+    rule("chorusRate", [value] { const int m = roundToInt(value("chorusMode")); return m >= 1 && m <= 3; });
+    rule("rotarySpeed", [value] { return roundToInt(value("chorusMode")) == 4; });
     for (const char* id : {"lofiBits", "lofiRate", "lofiTone", "lofiMix"})
         rule(id, [value] { return value("lofiOn") > 0.5f; });
     for (const char* id : {"reverbDecay", "reverbSize", "reverbDamping", "reverbPredelay", "reverbWidth"})

@@ -49,6 +49,7 @@ public:
     // Output effects; cheap, call on every change.
     void set_fx(const FxSpec& fx) noexcept { fx_.set(fx); }
     const FxSpec& fx() const noexcept { return fx_.spec(); }
+    const FxChain& fx_chain() const noexcept { return fx_; }
 
     // The bank must outlive the engine's use of it; it is read on the audio
     // thread, so swap it only while no note is sounding (or before playing).
@@ -117,6 +118,7 @@ public:
     // Writes n samples to left and right (stereo after the effects). With
     // right == nullptr the stereo result is summed to mono in left.
     void render(float* left, float* right, int n) noexcept {
+        fx_.set_wheel(ctl_.wheel);
         for (int done = 0; done < n;) {
             const int chunk = std::min(n - done, kChunk);
             float* l = left + done;
