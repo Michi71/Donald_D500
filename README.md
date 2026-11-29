@@ -144,6 +144,25 @@ newly built executables are sometimes flagged by heuristic virus scanners;
 the attestation and checksums show whether a flagged file is the one CI built.
 Releases up to 0.5.0 have no attestations.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io),
+certificate by [SignPath Foundation](https://signpath.org) (applied for;
+until it is granted, the Windows binaries are unsigned).
+
+- Committers and reviewers: [Michi71](https://github.com/Michi71)
+- Approvers: [Michi71](https://github.com/Michi71)
+
+Only binaries built by this repository's GitHub Actions workflow
+(`.github/workflows/build.yml`) from a release tag are signed, and every
+signing request is approved by hand. Changes from people outside the team,
+such as pull requests, are reviewed before they are merged.
+
+**Privacy:** this program will not transfer any information to other
+networked systems unless specifically requested by the user or the person
+installing or operating it. Donald D500 has no network access at all: no
+updates, no telemetry, no licence checks.
+
 ## Licence
 
 GNU Affero General Public License v3.0 or later -- see [LICENSE](LICENSE).

@@ -62,3 +62,5 @@ chorus / ensemble / dimension / rotary, 4-band EQ and an FDN reverb.
   `SHA256SUMS-contents.txt` every file inside them, and
   `gh attestation verify <file> -R Michi71/Donald_D500` proves that a zip
   or an executable in it was built by this repository's CI from this tag.
+- Code signing policy:
+  https://github.com/Michi71/Donald_D500#code-signing-policy
