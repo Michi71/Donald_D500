@@ -1,10 +1,28 @@
-# Donald D500 0.5.0
+# Donald D500 0.5.1
 
 A ROM-free LA (Linear Arithmetic) synthesizer: PCM attack transients plus
 band-limited synth partials, the seven classic structures with a continuous
 ring-modulation mix, Upper and Lower tones (Whole / Dual / Split), a TVF and
 TVA per partial, 2x oversampling, and an output chain with an 80s-DAC stage,
 chorus / ensemble / dimension / rotary, 4-band EQ and an FDN reverb.
+
+## New in 0.5.1
+
+- **Verifiable downloads:** every release now carries `SHA256SUMS.txt` for
+  the zips, `SHA256SUMS-contents.txt` for every file inside them, and a
+  signed GitHub build attestation for each zip and each executable
+  (Standalone, VST3, CLAP, AU). `gh attestation verify <file> -R
+  Michi71/Donald_D500` proves that a download -- or an installed plugin --
+  was built by this repository's CI from this tag.
+- **Version info:** the binaries now carry a copyright and the project
+  website (LegalCopyright in the Windows version resource, the copyright
+  line on macOS).
+- **Windows virus-scanner warning:** some scanners based on Bitdefender's
+  engine flagged the 0.5.0 standalone .exe with a generic heuristic
+  (Gen:Variant.Giant.Lazy). Bitdefender has analysed it and confirmed the
+  file is clean; the detection is being removed from their signatures.
+- No changes to the sound, the presets or the program numbers: projects
+  and presets from 0.5.0 load and sound the same.
 
 ## New in 0.5.0
 
