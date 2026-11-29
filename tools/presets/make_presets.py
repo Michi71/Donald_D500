@@ -128,6 +128,7 @@ ROOM_CAPS = {                        # category: (max mix, max decay in s)
     "Plucks": (0.14, 2.4), "Strings": (0.14, 2.4), "Organs": (0.14, 2.4),
     "Pads": (0.20, 3.5), "Bells": (0.20, 3.5), "Splits": (0.20, 3.5),
     "Textures": (0.28, 6.0),
+    "Atmos": (0.22, 4.0), "Winds": (0.14, 2.4), "Percussion": (0.06, 1.2),
 }
 AMBIENT = {"Dark Matter", "Shimmer Air", "Clock Tower", "Church Organ", "Tubular Space"}
 
@@ -334,7 +335,7 @@ preset("Brass", "Synth Brass Stab",
        synth("u", 2, "Saw", amp=dict(a=5, d=58, s=60, r=45), cutoff=34, filt=dict(a=22, d=55, s=40, r=45),
              depth=28, fine=-10),
        fx(cmix=0.3, rev=0.2))
-preset("Brass", "Horn Section",
+preset("Brass", "Brass Choir",
        tone("u", 6),
        pcm("u", 1, "atk_brass", amp=dict(a=0, d=60, s=50, r=50)),
        pcm("u", 2, "loop_brass", amp=BRASS, level=85),
@@ -552,6 +553,193 @@ preset("Splits", "Choir + Marimba",
        fx(chorus="Ensemble", cmix=0.4, rev=0.4, decay=4.0))
 
 
+# ------------------------------------------------------------ second bank (99-sample set)
+
+DRUM = dict(a=0, d=60, s=100, r=40)   # let the drum sample decay by itself
+
+
+def drum(t: str, n: int, sample: str, level=100.0) -> dict:
+    """A drum sample that does not follow the keyboard's pitch."""
+    return pcm(t, n, sample, amp=DRUM, level=level, velo=40.0, keyfollow=0.0)
+
+
+# Atmos: an attack on the Upper, a pad on the Lower -- the classic LA layer
+preset("Atmos", "Glass Horizon",
+       {"keyMode": "Dual", "toneBalance": 50},
+       tone("u", 3), pcm("u", 1, "atk_celesta", amp=dict(a=0, d=66, s=60, r=62)),
+       synth("u", 2, "Sine", amp=dict(a=0, d=72, s=0, r=62), coarse=24, level=35, tvf_on=False),
+       tone("l", 1),
+       synth("l", 1, "Saw", amp=PAD, cutoff=44, filt=dict(a=72, d=70, s=60, r=70), depth=9, fine=-7),
+       synth("l", 2, "Saw", amp=PAD, cutoff=44, filt=dict(a=72, d=70, s=60, r=70), depth=9, fine=7),
+       fx(chorus="Ensemble", cmix=0.45, rev=0.4, decay=4.5, size=0.9))
+preset("Atmos", "Frozen Breath",
+       {"keyMode": "Dual", "toneBalance": 55},
+       tone("u", 3), pcm("u", 1, "atk_breath", amp=dict(a=0, d=58, s=40, r=60), level=80),
+       synth("u", 2, "Square", amp=SWELL, pw=80, coarse=12, cutoff=58, level=45),
+       tone("l", 6), pcm("l", 1, "loop_synth_voice", amp=PAD),
+       pcm("l", 2, "loop_choir_aah", amp=PAD, fine=8, level=80),
+       fx(chorus="Ensemble", cmix=0.5, rev=0.45, decay=5.0, size=0.9))
+preset("Atmos", "Night Ferry",
+       {"keyMode": "Dual", "toneBalance": 50},
+       tone("u", 3), pcm("u", 1, "atk_harp", amp=dict(a=0, d=66, s=70, r=62)),
+       synth("u", 2, "Sine", amp=PLUCK, coarse=12, level=35, tvf_on=False),
+       tone("l", 6), pcm("l", 1, "loop_synth_strings", amp=SWELL, level=85),
+       pcm("l", 2, "loop_seashore", amp=SWELL, level=35, keyfollow=0.0),
+       fx(chorus="Ensemble", cmix=0.4, rev=0.42, decay=4.5))
+preset("Atmos", "Crystal Canopy",
+       {"keyMode": "Dual", "toneBalance": 50},
+       tone("u", 7, ringMode="Continuous", ringMix=30),
+       pcm("u", 1, "atk_fx_crystal", amp=dict(a=0, d=66, s=70, r=64)),
+       pcm("u", 2, "atk_glockenspiel", amp=dict(a=0, d=66, s=70, r=64), coarse=-12),
+       tone("l", 6), pcm("l", 1, "loop_synth_strings", amp=PAD),
+       pcm("l", 2, "loop_voice_ooh", amp=PAD, fine=7, level=75),
+       fx(chorus="Ensemble", cmix=0.45, rev=0.45, decay=5.0, size=0.95))
+preset("Atmos", "Silk Road Dusk",
+       {"keyMode": "Dual", "toneBalance": 45},
+       tone("u", 3), pcm("u", 1, "atk_shamisen", amp=dict(a=0, d=64, s=70, r=58)),
+       synth("u", 2, "Sine", amp=PLUCK, coarse=12, level=35, tvf_on=False),
+       tone("l", 1),
+       synth("l", 1, "Saw", amp=PAD, cutoff=40, filt=dict(a=74, d=70, s=60, r=70), depth=8, fine=-6),
+       synth("l", 2, "Square", amp=PAD, pw=40, cutoff=42, fine=6),
+       fx(chorus="Ensemble", cmix=0.4, rev=0.4, decay=4.0))
+preset("Atmos", "Distant Voices",
+       {"keyMode": "Dual", "toneBalance": 50},
+       tone("u", 3), pcm("u", 1, "atk_choir", amp=dict(a=10, d=62, s=60, r=62), level=80),
+       synth("u", 2, "Saw", amp=SWELL, cutoff=40, filt=dict(a=74, d=70, s=60, r=70), depth=8, level=55),
+       tone("l", 6), pcm("l", 1, "loop_choir_aah", amp=SWELL),
+       pcm("l", 2, "loop_synth_voice", amp=SWELL, fine=-8, level=80),
+       fx(chorus="Ensemble", cmix=0.5, rev=0.45, decay=5.0, size=0.95))
+
+# Mallets and staccato textures
+preset("Bells", "Wooden Rain",
+       tone("u", 3), pcm("u", 1, "atk_marimba", amp=dict(a=0, d=58, s=80, r=50)),
+       synth("u", 2, "Square", amp=PERC, pw=70, coarse=19, cutoff=62, level=30),
+       fx(chorus="Ensemble", cmix=0.3, rev=0.3, decay=2.6))
+preset("Bells", "Kalimba Ring",
+       tone("u", 4, ringMode="Continuous", ringMix=25),
+       pcm("u", 1, "atk_kalimba", amp=dict(a=0, d=64, s=75, r=55)),
+       synth("u", 2, "Sine", amp=PLUCK, coarse=12, tvf_on=False),
+       fx(chorus="Ensemble", cmix=0.3, rev=0.32, decay=3.0))
+preset("Bells", "Glass Staccato",
+       tone("u", 3), pcm("u", 1, "atk_xylophone", amp=dict(a=0, d=55, s=70, r=45)),
+       synth("u", 2, "Sine", amp=dict(a=0, d=52, s=0, r=45), coarse=24, level=40, tvf_on=False),
+       fx(chorus="Ensemble", cmix=0.35, rev=0.28, decay=2.4))
+preset("Bells", "Tinkle Cascade",
+       tone("u", 3), pcm("u", 1, "atk_tinkle_bell", amp=dict(a=0, d=66, s=80, r=64), coarse=-24),
+       synth("u", 2, "Sine", amp=dict(a=0, d=74, s=0, r=66), coarse=12, level=40, tvf_on=False),
+       fx(chorus="Chorus", cmix=0.3, rev=0.4, decay=4.0))
+
+# Winds
+preset("Winds", "Horn Valley",
+       tone("u", 6), pcm("u", 1, "loop_french_horn", amp=BRASS),
+       pcm("u", 2, "loop_trombone", amp=BRASS, fine=6, level=70),
+       fx(chorus="Ensemble", cmix=0.25, rev=0.28, decay=2.6))
+preset("Winds", "Reed Duo",
+       tone("u", 6), pcm("u", 1, "loop_bassoon", amp=dict(a=18, d=60, s=95, r=48)),
+       pcm("u", 2, "loop_english_horn", amp=dict(a=20, d=60, s=95, r=48), coarse=12, level=70),
+       fx(chorus="Off", rev=0.25, decay=2.2))
+preset("Winds", "Ocarina Lead",
+       tone("u", 3, lfo1Delay=50),
+       pcm("u", 1, "loop_ocarina", amp=LEAD),
+       synth("u", 2, "Sine", amp=LEAD, level=40, tvf_on=False),
+       vibrato("u", 1, 11), vibrato("u", 2, 11),
+       fx(chorus="Off", rev=0.3, decay=2.6))
+preset("Winds", "Recorder Consort",
+       tone("u", 6), pcm("u", 1, "loop_recorder", amp=dict(a=14, d=60, s=95, r=46)),
+       pcm("u", 2, "loop_pan_flute", amp=dict(a=18, d=60, s=95, r=46), fine=5, level=70),
+       fx(chorus="Chorus", cmix=0.2, rev=0.28))
+preset("Winds", "Highland Drone",
+       tone("u", 6), pcm("u", 1, "loop_bagpipe", amp=ORGAN),
+       pcm("u", 2, "loop_reed_organ", amp=ORGAN, coarse=-12, level=55),
+       fx(chorus="Off", rev=0.3, decay=3.0))
+preset("Winds", "Calliope Fair",
+       tone("u", 6), pcm("u", 1, "loop_calliope", amp=ORGAN),
+       pcm("u", 2, "loop_whistle", amp=ORGAN, coarse=-12, level=40),
+       fx(chorus="Chorus", cmix=0.3, rev=0.2, lofi=(14.0, 36000.0, 12000.0)))
+
+# Keys and plucks with the new transients
+preset("Plucks", "Banjo Bright",
+       tone("u", 3), pcm("u", 1, "atk_banjo", amp=dict(a=0, d=62, s=60, r=50)),
+       synth("u", 2, "Square", amp=PLUCK, pw=60, coarse=12, cutoff=62, level=35),
+       fx(chorus="Off", rev=0.2))
+preset("Plucks", "Muted Funk Guitar",
+       tone("u", 3), pcm("u", 1, "atk_muted_guitar", amp=dict(a=0, d=55, s=60, r=40)),
+       synth("u", 2, "Saw", amp=PERC, cutoff=50, filt=PERC, depth=18, level=35),
+       fx(chorus="Chorus", cmix=0.3, rev=0.12))
+preset("Plucks", "Harmonic Glass",
+       tone("u", 3), pcm("u", 1, "atk_guitar_harmonics", amp=dict(a=0, d=66, s=80, r=62), coarse=-12),
+       synth("u", 2, "Sine", amp=dict(a=0, d=72, s=0, r=62), coarse=12, level=35, tvf_on=False),
+       fx(chorus="Ensemble", cmix=0.35, rev=0.38, decay=3.5))
+preset("Organs", "Rock Organ Rotary",
+       tone("u", 3), pcm("u", 1, "loop_rock_organ", amp=ORGAN),
+       synth("u", 2, "Sine", amp=ORGAN, coarse=12, level=30, tvf_on=False),
+       fx(chorus="Rotary", cmix=0.9, cdepth=2.5, rev=0.12),
+       {"rotarySpeed": "Wheel", "wheelVibrato": 0})
+preset("Leads", "Blues Harp",
+       tone("u", 3, lfo1Delay=55),
+       pcm("u", 1, "loop_harmonica", amp=LEAD),
+       synth("u", 2, "Saw", amp=LEAD, cutoff=50, level=30),
+       vibrato("u", 1, 10),
+       fx(chorus="Off", rev=0.2))
+
+# Bass
+preset("Bass", "Upright Bass",
+       tone("u", 6), pcm("u", 1, "atk_acoustic_bass", amp=dict(a=0, d=62, s=70, r=40)),
+       pcm("u", 2, "loop_contrabass", amp=dict(a=6, d=62, s=60, r=40), level=45),
+       fx(chorus="Off", rev=0.05))
+preset("Bass", "Pulse Bass",
+       tone("u", 3), pcm("u", 1, "atk_synth_bass", amp=dict(a=0, d=60, s=70, r=38)),
+       synth("u", 2, "Square", amp=dict(a=2, d=60, s=60, r=38), pw=25, cutoff=38,
+             filt=dict(a=2, d=52, s=25, r=38), depth=20, level=60),
+       {"polyphony": 4},
+       fx(chorus="Off", rev=0.04))
+preset("Bass", "Taiko Bass",
+       tone("u", 3), pcm("u", 1, "atk_taiko", amp=dict(a=0, d=62, s=80, r=45), keyfollow=0.5),
+       synth("u", 2, "Sine", amp=dict(a=0, d=62, s=40, r=42), coarse=-12, tvf_on=False, level=80),
+       fx(chorus="Off", rev=0.08))
+
+# Percussion: one sound per half of the keyboard, the pitch fixed
+preset("Percussion", "Kick / Snare",
+       {"keyMode": "Split", "splitPoint": 60},
+       tone("l", 6), drum("l", 1, "atk_kick"), drum("l", 2, "atk_tom", level=40),
+       tone("u", 6), drum("u", 1, "atk_snare"), drum("u", 2, "atk_clap", level=50),
+       fx(chorus="Off", rev=0.1))
+preset("Percussion", "Hats / Cymbals",
+       {"keyMode": "Split", "splitPoint": 60},
+       tone("l", 6), drum("l", 1, "atk_hihat_closed"), drum("l", 2, "atk_maracas", level=40),
+       tone("u", 6), drum("u", 1, "atk_hihat_open"), drum("u", 2, "atk_ride", level=60),
+       fx(chorus="Off", rev=0.1))
+preset("Percussion", "Latin Hands",
+       {"keyMode": "Split", "splitPoint": 60},
+       tone("l", 6), drum("l", 1, "atk_conga"), drum("l", 2, "atk_claves", level=50),
+       tone("u", 6), drum("u", 1, "atk_cowbell"), drum("u", 2, "atk_tambourine", level=60),
+       fx(chorus="Off", rev=0.12))
+preset("Percussion", "Metal Ring Kit",
+       tone("u", 7, ringMode="Continuous", ringMix=50),
+       pcm("u", 1, "atk_triangle", amp=DRUM, velo=40.0),
+       pcm("u", 2, "atk_cowbell", amp=DRUM, velo=40.0, coarse=-12),
+       fx(chorus="Off", rev=0.25, decay=2.5))
+
+# Textures
+preset("Textures", "Shoreline",
+       tone("u", 6), pcm("u", 1, "loop_seashore", amp=SWELL, keyfollow=0.25),
+       pcm("u", 2, "loop_synth_strings", amp=SWELL, level=45),
+       fx(chorus="Ensemble", cmix=0.4, rev=0.4, decay=5.0, size=0.95))
+preset("Textures", "Fret Ghosts",
+       tone("u", 3), pcm("u", 1, "atk_fret_noise", amp=dict(a=0, d=60, s=80, r=60), keyfollow=0.5),
+       synth("u", 2, "Saw", amp=SWELL, cutoff=36, filt=dict(a=76, d=70, s=60, r=70), depth=10, level=50),
+       fx(chorus="Dimension", cmix=0.5, rev=0.45, decay=5.5))
+preset("Textures", "Crystal Rain",
+       tone("u", 3, lfo3Wave="Random", lfo3Rate=62),
+       pcm("u", 1, "atk_fx_crystal", amp=dict(a=0, d=66, s=80, r=66), pitchLfo="LFO 3", pitchLfoDepth=14),
+       synth("u", 2, "Sine", amp=PLUCK, coarse=24, level=30, tvf_on=False),
+       fx(chorus="Ensemble", cmix=0.35, rev=0.45, decay=5.0, predelay=25.0))
+preset("Strings", "Synth Strings 80s",
+       tone("u", 6), pcm("u", 1, "loop_synth_strings", amp=dict(a=40, d=66, s=95, r=62)),
+       pcm("u", 2, "loop_viola", amp=dict(a=45, d=66, s=95, r=62), fine=7, level=60),
+       fx(chorus="Ensemble", cmix=0.5, rev=0.3, decay=3.0, lofi=(12.0, 30000.0, 10000.0)))
+
+
 # ------------------------------------------------------------ output
 
 
@@ -575,8 +763,12 @@ def main(argv: list[str]) -> int:
             # Raise towards the loudness target, but never past the peak
             # ceiling: percussive sounds have a high crest factor.
             current = e.get("master_db", 0.0)
-            gain = min(TARGET_RMS_DB - e["rms_db"], PEAK_CEILING_DB - e["peak_db"])
+            # The ceiling holds for the true (inter-sample) peak where the report has it.
+            peak = max(e["peak_db"], e.get("true_peak_db", e["peak_db"]))
+            gain = min(TARGET_RMS_DB - e["rms_db"], PEAK_CEILING_DB - peak)
             levels[e["name"]] = round(max(MASTER_MIN, min(MASTER_MAX, current + gain)), 1)
+        current = {name for _, name, _ in PRESETS}
+        levels = {k: v for k, v in levels.items() if k in current}   # drop renamed / removed presets
         LEVELS_FILE.write_text(json.dumps(dict(sorted(levels.items())), indent=2) + "\n")
 
     names = [name for _, name, _ in PRESETS]

@@ -359,10 +359,10 @@ TEST_CASE("every factory preset is levelled, unclipped and well-behaved", "[plug
         const auto s = dd500::render::renderChord(proc);
         INFO(name << ": rms " << s.rms_db << ", peak " << s.peak_db << ", tail " << s.tail_db);
         CHECK(s.finite);
-        CHECK(s.peak_db <= -1.0);
+        CHECK(s.true_peak_db <= -1.0);   // inter-sample peaks included
         // Quieter than the window only when the peak ceiling holds it back
         // (a dry click like Woodblock Ring has a 25 dB crest factor).
-        CHECK((s.rms_db >= -26.0 || s.peak_db >= -2.0));
+        CHECK((s.rms_db >= -26.0 || s.true_peak_db >= -2.0));
         CHECK(s.rms_db <= -16.5);
         CHECK(s.tail_db < -20.0);   // releases, does not hang
     }

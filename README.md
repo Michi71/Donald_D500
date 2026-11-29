@@ -61,14 +61,16 @@ the current context (a waveform on a PCM partial, ring mix in Classic mode,
 the filter when the TVF is off, ...) are dimmed. Upper is amber, Lower teal;
 the on-screen keyboard folds away.
 
-Phase 9 (factory bank): 66 presets in 11 categories (Keys, Bells, Pads,
-Strings, Brass, Leads, Bass, Plucks, Organs, Textures, Splits), written as
-recipes in `tools/presets/make_presets.py`. `dd500_render OUT_DIR --wav`
-plays every preset through the real processor (chord, release, tail) and
-writes a loudness report plus WAV previews; `make_presets.py --levels
-report.json` levels the bank towards -18 dBFS RMS with a -1.5 dBFS peak
-ceiling (`tools/presets/levels.json`). A test keeps every preset levelled,
-unclipped and releasing; CI checks that the JSON matches the generator.
+Phase 9 (factory bank): 98 presets in 14 categories (Keys, Bells, Pads,
+Strings, Brass, Winds, Leads, Bass, Plucks, Organs, Textures, Atmos,
+Percussion, Splits), written as recipes in `tools/presets/make_presets.py`;
+no name matches a Roland factory patch. `dd500_render OUT_DIR --wav` plays
+every preset through the real processor (chord, release, tail) and writes a
+loudness report (RMS, sample and true peak) plus WAV previews;
+`make_presets.py --levels report.json` levels the bank towards -18 dBFS RMS
+under a -1.5 dBTP true-peak ceiling (`tools/presets/levels.json`). A test
+keeps every preset levelled, below -1 dBTP and releasing; CI checks that the
+JSON matches the generator.
 
 ## Build
 

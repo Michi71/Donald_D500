@@ -41,13 +41,14 @@ int main(int argc, char** argv) {
         e->setProperty("master_db", proc.parameters().getRawParameterValue("master")->load());
         e->setProperty("rms_db", s.rms_db);
         e->setProperty("peak_db", s.peak_db);
+        e->setProperty("true_peak_db", s.true_peak_db);
         e->setProperty("tail_db", s.tail_db);
         e->setProperty("finite", s.finite);
         entries.add(juce::var(e));
-        const bool bad = !s.finite || s.peak_db > -0.3 || s.rms_db < -60.0;
+        const bool bad = !s.finite || s.true_peak_db > -1.0 || s.rms_db < -60.0;
         problems += bad ? 1 : 0;
-        std::printf("%-26s rms %6.1f  peak %6.1f  tail %6.1f dBFS%s\n", preset.name.toRawUTF8(), s.rms_db,
-                    s.peak_db, s.tail_db, bad ? "   <-- check" : "");
+        std::printf("%-26s rms %6.1f  peak %6.1f  true peak %6.1f  tail %6.1f dBFS%s\n", preset.name.toRawUTF8(),
+                    s.rms_db, s.peak_db, s.true_peak_db, s.tail_db, bad ? "   <-- check" : "");
 
         if (wav) {
             const auto file = dir.getChildFile(juce::File::createLegalFileName(preset.name) + ".wav");

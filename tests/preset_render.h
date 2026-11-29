@@ -19,8 +19,31 @@ struct Stats {
     double rms_db = -200.0;    // both channels, 20 ms .. 1.5 s (the held chord)
     double peak_db = -200.0;   // whole render
     double tail_db = -200.0;   // last 100 ms
+    double true_peak_db = -200.0;   // 4x oversampled (windowed-sinc), as in EBU R128
     bool finite = true;
 };
+
+// Peak of x after 4x band-limited interpolation: the inter-sample peaks a
+// DAC or an encoder reconstructs. Windowed sinc, 32 taps per phase.
+inline double truePeak(const float* x, int n) {
+    constexpr int kUp = 4, kHalf = 16;
+    double taps[kUp][2 * kHalf];
+    for (int ph = 0; ph < kUp; ++ph)
+        for (int k = 0; k < 2 * kHalf; ++k) {
+            const double t = (k - kHalf + 1) - static_cast<double>(ph) / kUp;   // distance in samples
+            const double sinc = t == 0.0 ? 1.0 : std::sin(3.14159265358979323846 * t) / (3.14159265358979323846 * t);
+            const double w = 0.5 + 0.5 * std::cos(3.14159265358979323846 * t / kHalf);   // Hann
+            taps[ph][k] = std::abs(t) < kHalf ? sinc * w : 0.0;
+        }
+    double peak = 0.0;
+    for (int i = kHalf; i < n - kHalf; ++i)
+        for (int ph = 0; ph < kUp; ++ph) {
+            double acc = 0.0;
+            for (int k = 0; k < 2 * kHalf; ++k) acc += taps[ph][k] * x[i - kHalf + 1 + k];
+            peak = std::max(peak, std::abs(acc));
+        }
+    return peak;
+}
 
 inline double toDb(double v) { return 20.0 * std::log10(std::max(v, 1.0e-10)); }
 
@@ -65,6 +88,7 @@ inline Stats renderChord(DonaldD500Processor& proc, double sr = 48000.0, juce::A
     s.rms_db = toDb(std::sqrt(sum / (2.0 * (offAt - from))));
     s.peak_db = toDb(peak);
     s.tail_db = toDb(std::sqrt(tail / (2.0 * (total - tailFrom))));
+    s.true_peak_db = toDb(std::max({peak, truePeak(out.getReadPointer(0), total), truePeak(out.getReadPointer(1), total)}));
     if (keep != nullptr) *keep = std::move(out);
 
     juce::MidiBuffer off;
