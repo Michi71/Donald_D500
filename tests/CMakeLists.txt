@@ -23,7 +23,7 @@ if(TARGET DonaldD500)
     add_executable(dd500_plugin_tests plugin_test.cpp)
     target_include_directories(dd500_plugin_tests PRIVATE ${PROJECT_SOURCE_DIR}/plugin)
     target_link_libraries(dd500_plugin_tests PRIVATE
-        DonaldD500 DonaldD500Samples dd500::engine
+        DonaldD500 DonaldD500Samples DonaldD500Presets dd500::engine
         juce::juce_audio_utils juce::juce_dsp
         Catch2::Catch2WithMain)
     # The plugin's JucePlugin_* defines live on its shared-code target.

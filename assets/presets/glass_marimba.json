@@ -1,0 +1,28 @@
+{
+  "format": "donald-d500-preset",
+  "version": 1,
+  "name": "Glass Marimba",
+  "category": "Keys",
+  "params": {
+    "u_structure": 3,
+    "u_p1_sample": "atk_marimba",
+    "u_p1_tvfOn": false,
+    "u_p1_tvaT2": 60,
+    "u_p1_tvaL2": 90,
+    "u_p1_tvaSus": 85,
+    "u_p2_wave": "Sine",
+    "u_p2_coarse": 24,
+    "u_p2_level": 55,
+    "u_p2_tvfOn": false,
+    "u_p2_tvaT2": 45,
+    "u_p2_tvaT3": 55,
+    "u_p2_tvaL2": 35,
+    "u_p2_tvaL3": 15,
+    "u_p2_tvaSus": 0,
+    "u_p2_tvaTimeKf": 40,
+    "chorusMode": "Ensemble",
+    "chorusMix": 0.35,
+    "reverbMix": 0.3,
+    "reverbDecay": 2.8
+  }
+}

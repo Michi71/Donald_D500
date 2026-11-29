@@ -1,0 +1,26 @@
+{
+  "format": "donald-d500-preset",
+  "version": 1,
+  "name": "Bass / Strings Split",
+  "category": "Splits",
+  "params": {
+    "keyMode": "Split",
+    "splitPoint": 55,
+    "l_structure": 3,
+    "l_p1_sample": "atk_fingered_bass",
+    "l_p1_tvfOn": false,
+    "l_p2_wave": "Saw",
+    "l_p2_cutoff": 30,
+    "l_p2_envDepth": 18,
+    "l_p2_level": 70,
+    "u_structure": 6,
+    "u_p1_sample": "loop_strings",
+    "u_p2_sample": "loop_strings_slow",
+    "u_p2_fine": 6,
+    "u_p1_tvaT1": 40,
+    "u_p2_tvaT1": 45,
+    "chorusMode": "Ensemble",
+    "reverbMix": 0.3,
+    "reverbDecay": 3.0
+  }
+}

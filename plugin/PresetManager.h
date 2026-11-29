@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Michi71
+//
+// Presets as JSON:
+//   {"format": "donald-d500-preset", "version": 1,
+//    "name": "...", "category": "...",
+//    "params": {"u_structure": 3, "u_p1_sample": "atk_marimba", "lofiOn": true, ...}}
+// Numbers are plain parameter values, choices are stored as their text (so a
+// sample keeps its name when the bank changes), booleans as true / false.
+// A preset may list only some parameters: everything else is the default.
+// The plugin state uses the same format.
+#pragma once
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+#include <vector>
+
+namespace dd500 {
+
+inline constexpr const char* kPresetFormat = "donald-d500-preset";
+inline constexpr int kPresetVersion = 1;
+
+struct Preset {
+    juce::String name;
+    juce::String category;
+    juce::var json;
+};
+
+// Every parameter of apvts, as a preset.
+juce::var capturePreset(juce::AudioProcessorValueTreeState& apvts, const juce::String& name,
+                        const juce::String& category);
+
+// Resets all parameters to their defaults, then applies json["params"].
+// Ids or choice texts that do not exist go to `problems` ("id: reason") and
+// are skipped. Returns false (and changes nothing) if json is not a preset.
+bool applyPreset(juce::AudioProcessorValueTreeState& apvts, const juce::var& json,
+                 juce::StringArray* problems = nullptr);
+
+// Factory presets compiled into the plugin: "Init" first, then by category and name.
+std::vector<Preset> factoryPresets();
+
+// ~/Music/Donald D500/Presets
+juce::File userPresetFolder();
+
+bool savePresetFile(const juce::File& file, const juce::var& json);
+juce::var loadPresetFile(const juce::File& file);
+
+}  // namespace dd500

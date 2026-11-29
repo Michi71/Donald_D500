@@ -77,6 +77,29 @@ public:
         penv_.note_off();
     }
 
+    // Live edit: ring mix, balance, level, fine tune and the partials. The
+    // structure, the LFOs, the pitch envelope and the key shift stay as they
+    // were at note-on.
+    void update(const ToneSpec& spec) noexcept {
+        if (!active_) return;
+        const int structure_now = spec_.structure;
+        const float key_shift = spec_.key_shift;
+        const auto partial_on = spec_.partial_on;
+        const auto lfo = spec_.lfo;
+        const auto penv = spec_.penv;
+        spec_ = spec;
+        spec_.structure = structure_now;
+        spec_.key_shift = key_shift;
+        spec_.partial_on = partial_on;
+        spec_.lfo = lfo;
+        spec_.penv = penv;
+        ring_mix_ = spec.ring_override ? spec.ring_mix : classic_ring_mix(structure(structure_now));
+        g1_ = curves::balance_first(spec.balance);
+        g2_ = curves::balance_second(spec.balance);
+        for (std::size_t i = 0; i < partials_.size(); ++i)
+            if (partial_on[i]) partials_[i].update(spec.partial[i]);
+    }
+
     void kill() noexcept {
         for (auto& p : partials_) p.kill();
         active_ = false;

@@ -55,8 +55,13 @@ public:
     void set_sample_bank(const SampleBank* bank) noexcept { bank_ = bank; }
     const SampleBank* sample_bank() const noexcept { return bank_; }
 
-    // Takes effect on the next note.
-    void set_patch(const PatchSpec& patch) noexcept { patch_ = patch; }
+    // New notes take the whole patch; sounding notes take its live part
+    // (levels, TVF, pulse width, modulation depths, ring mix, balances).
+    void set_patch(const PatchSpec& patch) noexcept {
+        patch_ = patch;
+        for (auto& v : voices_)
+            if (v.active()) v.update(patch_);
+    }
     const PatchSpec& patch() const noexcept { return patch_; }
 
     void set_polyphony(int voices) noexcept { polyphony_ = std::clamp(voices, 1, kMaxVoices); }
@@ -71,7 +76,9 @@ public:
                                 ? static_cast<float>(last_note_)
                                 : static_cast<float>(note);
         Voice& v = allocate(note);
-        v.note_on(patch_, note, velocity01, start, free_phase_, ++seed_ * 2654435761u, ++clock_, bank_);
+        const std::uint32_t seed = ++seed_ * 2654435761u;
+        if (v.active()) v.steal(&patch_, note, velocity01, start, free_phase_, seed, ++clock_, bank_);
+        else v.note_on(patch_, note, velocity01, start, free_phase_, seed, ++clock_, bank_);
         last_note_ = note;
     }
 

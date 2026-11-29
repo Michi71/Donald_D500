@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Michi71
+#include "PresetManager.h"
+
+#include <PresetData.h>
+
+#include <algorithm>
+
+namespace dd500 {
+
+using namespace juce;
+
+var capturePreset(AudioProcessorValueTreeState& apvts, const String& name, const String& category) {
+    auto params = std::make_unique<DynamicObject>();
+    for (auto* base : apvts.processor.getParameters()) {
+        auto* p = dynamic_cast<RangedAudioParameter*>(base);
+        if (p == nullptr) continue;
+        const Identifier id(p->getParameterID());
+        if (auto* choice = dynamic_cast<AudioParameterChoice*>(p))
+            params->setProperty(id, choice->getCurrentChoiceName());
+        else if (auto* flag = dynamic_cast<AudioParameterBool*>(p))
+            params->setProperty(id, flag->get());
+        else
+            params->setProperty(id, p->convertFrom0to1(p->getValue()));
+    }
+    auto root = std::make_unique<DynamicObject>();
+    root->setProperty("format", kPresetFormat);
+    root->setProperty("version", kPresetVersion);
+    root->setProperty("name", name);
+    root->setProperty("category", category);
+    root->setProperty("params", var(params.release()));
+    return var(root.release());
+}
+
+bool applyPreset(AudioProcessorValueTreeState& apvts, const var& json, StringArray* problems) {
+    if (json["format"].toString() != kPresetFormat || static_cast<int>(json["version"]) > kPresetVersion) {
+        if (problems != nullptr) problems->add("not a Donald D500 preset (or a newer version)");
+        return false;
+    }
+    for (auto* base : apvts.processor.getParameters())
+        if (auto* p = dynamic_cast<RangedAudioParameter*>(base)) p->setValueNotifyingHost(p->getDefaultValue());
+
+    const auto* params = json["params"].getDynamicObject();
+    if (params == nullptr) return true;
+    for (const auto& prop : params->getProperties()) {
+        const String id = prop.name.toString();
+        auto* p = apvts.getParameter(id);
+        if (p == nullptr) {
+            if (problems != nullptr) problems->add(id + ": unknown parameter");
+            continue;
+        }
+        const var& v = prop.value;
+        if (auto* choice = dynamic_cast<AudioParameterChoice*>(p); choice != nullptr && v.isString()) {
+            const int index = choice->choices.indexOf(v.toString());
+            if (index < 0) {
+                if (problems != nullptr) problems->add(id + ": no choice '" + v.toString() + "'");
+                continue;
+            }
+            p->setValueNotifyingHost(p->convertTo0to1(static_cast<float>(index)));
+        } else if (v.isBool()) {
+            p->setValueNotifyingHost(static_cast<bool>(v) ? 1.0f : 0.0f);
+        } else if (v.isDouble() || v.isInt() || v.isInt64()) {
+            p->setValueNotifyingHost(p->convertTo0to1(static_cast<float>(static_cast<double>(v))));
+        } else if (problems != nullptr) {
+            problems->add(id + ": unsupported value");
+        }
+    }
+    return true;
+}
+
+std::vector<Preset> factoryPresets() {
+    std::vector<Preset> list;
+    for (int i = 0; i < PresetData::namedResourceListSize; ++i) {
+        int size = 0;
+        const char* data = PresetData::getNamedResource(PresetData::namedResourceList[i], size);
+        const var json = JSON::parse(String::fromUTF8(data, size));
+        if (json["format"].toString() != kPresetFormat) continue;
+        list.push_back({json["name"].toString(), json["category"].toString(), json});
+    }
+    std::sort(list.begin(), list.end(), [](const Preset& a, const Preset& b) {
+        if ((a.name == "Init") != (b.name == "Init")) return a.name == "Init";
+        if (a.category != b.category) return a.category < b.category;
+        return a.name < b.name;
+    });
+    return list;
+}
+
+File userPresetFolder() {
+    return File::getSpecialLocation(File::userMusicDirectory).getChildFile("Donald D500").getChildFile("Presets");
+}
+
+bool savePresetFile(const File& file, const var& json) {
+    if (!file.getParentDirectory().createDirectory()) return false;
+    return file.replaceWithText(JSON::toString(json, false) + "\n");
+}
+
+var loadPresetFile(const File& file) {
+    return file.existsAsFile() ? JSON::parse(file.loadFileAsString()) : var();
+}
+
+}  // namespace dd500

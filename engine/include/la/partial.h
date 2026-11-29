@@ -113,8 +113,12 @@ public:
     // The cutoff coefficients are recomputed every kControlPeriod samples.
     static constexpr int kControlPeriod = 8;
 
+    // Gain changes (live level edits) glide over about 2 ms.
+    static constexpr float kGainSmoothSeconds = 0.002f;
+
     void prepare(float sample_rate) noexcept {
         sr_ = sample_rate;
+        smooth_ = 1.0f - std::exp(-1.0f / (kGainSmoothSeconds * sample_rate));
         tva_.prepare(sample_rate);
         tvf_env_.prepare(sample_rate);
         svf_.prepare(sample_rate);
@@ -133,7 +137,10 @@ public:
         clamp_route(spec_.tva_lfo);
         clamp_route(spec_.pw_lfo);
         clamp_route(spec_.tvf.lfo);
+        note_ = note;
+        velocity_ = velocity01;
         gain_ = spec.level * curves::velocity_gain(velocity01, spec.velo_sens);
+        gain_now_ = gain_;
         tva_.note_on(spec.tva, curves::time_keyfollow_scale(note, spec.tva_time_kf));
         tvf_env_.note_on(spec.tvf.env, curves::time_keyfollow_scale(note, spec.tvf.env_time_kf));
         tvf_base_ = tvf_base_octaves(spec.tvf, note, velocity01);
@@ -146,6 +153,28 @@ public:
     void note_off() noexcept {
         tva_.note_off();
         tvf_env_.note_off();
+    }
+
+    // Live edit of a sounding partial: everything except what is fixed at
+    // note-on (envelope shapes and their keyfollow, the sample, S/P type).
+    void update(const PartialSpec& s) noexcept {
+        const int sample = spec_.sample;
+        const EnvSpec tva = spec_.tva, tvf_env = spec_.tvf.env;
+        const float tva_kf = spec_.tva_time_kf, tvf_kf = spec_.tvf.env_time_kf;
+        spec_ = s;
+        spec_.sample = sample;
+        spec_.tva = tva;
+        spec_.tvf.env = tvf_env;
+        spec_.tva_time_kf = tva_kf;
+        spec_.tvf.env_time_kf = tvf_kf;
+        clamp_route(spec_.pitch_lfo);
+        clamp_route(spec_.tva_lfo);
+        clamp_route(spec_.pw_lfo);
+        clamp_route(spec_.tvf.lfo);
+        gain_ = s.level * curves::velocity_gain(velocity_, s.velo_sens);
+        tvf_base_ = tvf_base_octaves(s.tvf, note_, velocity_);
+        duty_base_ = s.duty + s.duty_velo * std::clamp(velocity_, 0.0f, 1.0f);
+        control_ = 0;   // new cutoff on the next sample
     }
     void kill() noexcept { tva_.reset(); }
 
@@ -180,7 +209,8 @@ public:
             x = svf_.lowpass(x);
         }
 
-        float g = amp * gain_;
+        gain_now_ += smooth_ * (gain_ - gain_now_);
+        float g = amp * gain_now_;
         if (spec_.tva_lfo.depth != 0.0f) g *= curves::db_to_gain(spec_.tva_lfo.depth * lfo(f, spec_.tva_lfo));
         return x * g;
     }
@@ -205,6 +235,10 @@ private:
     Svf svf_;
     float sr_ = 48000.0f;
     float gain_ = 1.0f;
+    float gain_now_ = 1.0f;
+    float smooth_ = 1.0f;
+    float note_ = 60.0f;
+    float velocity_ = 1.0f;
     float tvf_base_ = 13.0f;
     float duty_base_ = 0.5f;
     int control_ = 0;

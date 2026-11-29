@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Michi71
 //
-// The plugin shell around la::Engine. Phase 2: a handful of parameters on
-// a fixed default patch; the full parameter set and presets come in
-// phase 7.
+// The plugin shell around la::Engine: the parameter set (Parameters.h),
+// factory programs and the plugin state (PresetManager.h), samples
+// (SampleLoader.h), MIDI and the output gain.
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
-#include <array>
-#include <atomic>
+#include <vector>
 
 #include <la/engine.h>
+
+#include "Parameters.h"
+#include "PresetManager.h"
 
 class DonaldD500Processor final : public juce::AudioProcessor {
 public:
@@ -36,36 +38,40 @@ public:
         return static_cast<double>(apvts_.getRawParameterValue("reverbDecay")->load()) + 0.5;
     }
 
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram(int) override {}
-    const juce::String getProgramName(int) override { return "Init"; }
+    // Programs are the factory presets.
+    int getNumPrograms() override { return juce::jmax(1, static_cast<int>(factory_.size())); }
+    int getCurrentProgram() override { return currentProgram_; }
+    void setCurrentProgram(int index) override;
+    const juce::String getProgramName(int index) override;
     void changeProgramName(int, const juce::String&) override {}
 
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
 
     juce::AudioProcessorValueTreeState& parameters() noexcept { return apvts_; }
+    const la::SampleBank& sampleBank() const noexcept { return bank_; }
+    const std::vector<dd500::Preset>& factoryPresets() const noexcept { return factory_; }
+    // The engine settings the parameters currently describe.
+    dd500::EngineSettings currentSettings();
 
 private:
     static la::SampleBank makeBank();
     static juce::StringArray namesOf(const la::SampleBank& bank);
-    juce::AudioProcessorValueTreeState::ParameterLayout createLayout() const;
-    la::PatchSpec makePatch() const;
-    la::FxSpec makeFx() const;
     void handleMidi(const juce::MidiMessage& m);
     void applyOversampling(int factor);
+    void applySettings(const dd500::EngineSettings& s);
 
-    // Declared before apvts_: the layout lists the bank's sample names.
+    // Order matters: the parameter set lists the bank's sample names, and
+    // the APVTS takes the set's layout.
     la::SampleBank bank_;
     juce::StringArray sampleNames_;
+    dd500::ParameterSet params_;
     juce::AudioProcessorValueTreeState apvts_;
+    dd500::ParameterReader reader_;
     la::Engine engine_;
-    std::array<std::atomic<float>*, 8> watched_{};
-    std::array<float, 8> lastWatched_{};
-    static constexpr std::size_t kNumFxParams = 23;
-    std::array<std::atomic<float>*, kNumFxParams> fxParams_{};
-    std::array<float, kNumFxParams> lastFx_{};
+    std::vector<dd500::Preset> factory_;
+    int currentProgram_ = 0;
+    float gain_ = 1.0f;
     float lastGain_ = 1.0f;
     double sampleRate_ = 48000.0;
     int oversampling_ = 0;

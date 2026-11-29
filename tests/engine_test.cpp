@@ -231,3 +231,65 @@ TEST_CASE("portamento glides from the previous key", "[engine]") {
     CHECK(frequency(start, 48000.0) < 250.0);
     CHECK(frequency(settled, 48000.0) == Approx(440.0).epsilon(1e-3));
 }
+
+TEST_CASE("live edits reach a held note: TVF cutoff and level", "[engine][live]") {
+    auto p = plain_patch();
+    auto& s = p.tone[la::kUpper].partial[0];
+    s.waveform = la::Waveform::kSaw;
+    s.tvf.on = true;
+    s.tvf.cutoff_hz = 12000.0f;
+    s.tvf.keyfollow = 0.0f;
+    la::Engine e;
+    e.prepare(48000.0, 1);
+    e.set_patch(p);
+    e.note_on(45, 1.0f);
+    render(e, 4800);
+    const double open = rms(render(e, 9600));
+
+    // Close the filter below the 110 Hz fundamental while the key is held
+    // (a cutoff above it would leave most of a saw's level standing).
+    s.tvf.cutoff_hz = 30.0f;
+    e.set_patch(p);
+    render(e, 2400);
+    const double closed = rms(render(e, 9600));
+    CHECK(closed < 0.3 * open);
+
+    s.level = 0.0f;              // and fade it out
+    e.set_patch(p);
+    render(e, 2400);
+    CHECK(rms(render(e, 4800)) < 1e-4);
+    CHECK(e.active_voices() == 1);   // still held, just silent
+}
+
+TEST_CASE("a stolen voice fades instead of clicking", "[engine][steal]") {
+    la::Engine e;
+    e.prepare(48000.0, 1);
+    e.set_patch(plain_patch());
+    e.set_polyphony(1);
+    e.note_on(69, 1.0f);
+    auto before = render(e, 4801);   // mid-cycle, near a peak
+    e.note_on(81, 1.0f);             // steals the only voice
+    auto after = render(e, 9600);   // frequency() skips the first 100 ms
+    std::vector<float> x(before);
+    x.insert(x.end(), after.begin(), after.end());
+    float max_step = 0;
+    for (std::size_t i = 1; i < x.size(); ++i) max_step = std::max(max_step, std::abs(x[i] - x[i - 1]));
+    // Steepest a full-level 880 Hz sine gets at this gain.
+    const float slope = static_cast<float>(2.0 * 3.14159265 * 880.0 / 48000.0) * la::Engine::kVoiceGain;
+    CHECK(max_step < 1.5f * slope);
+    CHECK(frequency(after, 48000.0) == Approx(880.0).epsilon(2e-3));
+    CHECK(e.voice(0).note() == 81);
+}
+
+TEST_CASE("note-off during the steal fade releases the new note", "[engine][steal]") {
+    la::Engine e;
+    e.prepare(48000.0, 1);
+    e.set_patch(plain_patch());
+    e.set_polyphony(1);
+    e.note_on(60, 1.0f);
+    render(e, 480);
+    e.note_on(64, 1.0f);
+    e.note_off(64);   // before the 3 ms fade is over
+    render(e, 9600);
+    CHECK(e.active_voices() == 0);
+}

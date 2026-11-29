@@ -36,6 +36,19 @@ Chorus / Ensemble / Dimension -> 4-band parametric EQ -> 8-line FDN reverb
 with damping and pre-delay; all own designs, 23 parameters, reverb tail
 reported to the host.
 
+Phase 7 (parameters + presets): 294 automatable parameters, defined once in
+`plugin/Parameters.cpp` together with their mapping onto the engine --
+patch (key mode, split, balance, bender, portamento, vibrato), per tone
+(structure, ring mode/mix, balance, level, key shift, 3 LFOs, pitch
+envelope) and per partial (source, sample, pitch, TVF with envelope / bias /
+LFO, TVA with envelope / LFO), plus the effects. Times read in ms / s,
+frequencies in Hz. Turning a knob changes held notes too (levels, TVF, pulse
+width, modulation depths, ring mix, balances); envelope times apply per
+note. Stolen voices fade over 3 ms. Presets are JSON (`.d500`, samples stored
+by name; see `plugin/PresetManager.h`); the factory presets in
+`assets/presets/` are the host's programs, user presets live in
+`~/Music/Donald D500/Presets`, and the plugin state uses the same format.
+
 ## Build
 
 ```bash

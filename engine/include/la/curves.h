@@ -98,6 +98,13 @@ inline float time_keyfollow_scale(float note, float kf) noexcept {
     return std::exp2(-std::clamp(kf, 0.0f, 1.0f) * (note - 60.0f) * (1.0f / 12.0f));
 }
 
+// Level, panel 0..100 -> linear gain (x/100)^2: -6 dB at about 71, -12 dB
+// at 50, silence at 0 -- closer to how loudness feels than a linear fader.
+inline float level_gain(float panel) noexcept {
+    const float x = std::clamp(panel, 0.0f, 100.0f) * 0.01f;
+    return x * x;
+}
+
 // TVF cutoff, panel 0..100 -> 20 Hz .. 20 kHz, geometric (one octave
 // every 10 steps).
 inline constexpr float kCutoffMinHz = 20.0f;

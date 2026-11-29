@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Michi71
 //
 // Plugin-level checks: the processor as a host would see it.
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -54,7 +55,7 @@ TEST_CASE("processor loads the factory samples and plays every structure", "[plu
     proc.setPlayConfigDetails(0, 2, 48000.0, 512);
     proc.prepareToPlay(48000.0, 512);
 
-    auto* pcm1 = dynamic_cast<juce::AudioParameterChoice*>(proc.parameters().getParameter("pcm1"));
+    auto* pcm1 = dynamic_cast<juce::AudioParameterChoice*>(proc.parameters().getParameter("u_p1_sample"));
     REQUIRE(pcm1 != nullptr);
     CHECK(pcm1->choices.size() >= 47);
     CHECK(pcm1->choices.contains("atk_marimba"));
@@ -64,7 +65,7 @@ TEST_CASE("processor loads the factory samples and plays every structure", "[plu
 
     for (int structure = 1; structure <= 7; ++structure) {
         INFO("structure " << structure);
-        set(proc, "structure", static_cast<float>(structure));
+        set(proc, "u_structure", static_cast<float>(structure));
         CHECK(render_rms(proc, 60, 40) > 1.0e-3);
         juce::MidiBuffer off;
         off.addEvent(juce::MidiMessage::allSoundOff(1), 0);
@@ -111,14 +112,116 @@ TEST_CASE("effect parameters exist and reach the engine", "[plugin][fx]") {
     CHECK(energy > 0.01);
 }
 
-TEST_CASE("state round-trips through the host", "[plugin]") {
+TEST_CASE("state round-trips through the host, samples by name", "[plugin][state]") {
     JuceInit juce;
     DonaldD500Processor a, b;
-    set(a, "structure", 5.0f);
-    set(a, "pcm2", 3.0f);
+    set(a, "u_structure", 5.0f);
+    set(a, "l_p2_cutoff", 33.3f);
+    set(a, "lofiOn", 1.0f);
+    auto* sample = dynamic_cast<juce::AudioParameterChoice*>(a.parameters().getParameter("u_p2_sample"));
+    REQUIRE(sample != nullptr);
+    sample->setValueNotifyingHost(sample->convertTo0to1(static_cast<float>(sample->choices.indexOf("loop_flute"))));
+
     juce::MemoryBlock state;
     a.getStateInformation(state);
+    CHECK(state.toString().contains("\"loop_flute\""));   // stored by name, not index
     b.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
-    CHECK(static_cast<int>(b.parameters().getRawParameterValue("structure")->load()) == 5);
-    CHECK(static_cast<int>(b.parameters().getRawParameterValue("pcm2")->load()) == 3);
+    CHECK(static_cast<int>(b.parameters().getRawParameterValue("u_structure")->load()) == 5);
+    CHECK(b.parameters().getRawParameterValue("l_p2_cutoff")->load() == Catch::Approx(33.3f).margin(0.05f));
+    CHECK(b.parameters().getRawParameterValue("lofiOn")->load() > 0.5f);
+    auto* bs = dynamic_cast<juce::AudioParameterChoice*>(b.parameters().getParameter("u_p2_sample"));
+    CHECK(bs->getCurrentChoiceName() == "loop_flute");
+}
+
+TEST_CASE("parameter table: complete, unique, mapped onto the engine", "[plugin][params]") {
+    JuceInit juce;
+    DonaldD500Processor proc;
+    const auto& all = proc.getParameters();
+    CHECK(all.size() > 250);
+    juce::StringArray ids;
+    for (auto* base : all)
+        if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(base)) ids.add(p->getParameterID());
+    juce::StringArray unique(ids);
+    unique.removeDuplicates(false);
+    CHECK(unique.size() == ids.size());
+
+    set(proc, "u_p1_cutoff", 50.0f);
+    set(proc, "l_p2_tvaT2", 75.0f);
+    set(proc, "u_lfo2Rate", 20.0f);
+    set(proc, "keyMode", 2.0f);
+    set(proc, "splitPoint", 48.0f);
+    set(proc, "u_ringMode", 1.0f);
+    set(proc, "u_ringMix", 30.0f);
+    set(proc, "reverbDecay", 6.0f);
+    const auto s = proc.currentSettings();
+    namespace c = la::curves;
+    CHECK(s.patch.tone[la::kUpper].partial[0].tvf.cutoff_hz == Catch::Approx(c::cutoff_hz(50.0f)));
+    CHECK(s.patch.tone[la::kLower].partial[1].tva.time[1] == Catch::Approx(c::env_time_seconds(75.0f)));
+    CHECK(s.patch.tone[la::kUpper].lfo[1].rate_hz == Catch::Approx(c::lfo_rate_hz(20.0f)));
+    CHECK(s.patch.key_mode == la::KeyMode::kSplit);
+    CHECK(s.patch.split_point == 48);
+    CHECK(s.patch.tone[la::kUpper].ring_override);
+    CHECK(s.patch.tone[la::kUpper].ring_mix == Catch::Approx(0.3f));
+    CHECK(s.fx.reverb.decay_s == Catch::Approx(6.0f).margin(0.01));
+
+    // Display text speaks the unit.
+    auto* t = proc.parameters().getParameter("u_p1_tvaT2");
+    CHECK(t->getCurrentValueAsText().containsAnyOf("ms"));
+}
+
+TEST_CASE("factory presets load cleanly and all sound", "[plugin][presets]") {
+    JuceInit juce;
+    DonaldD500Processor proc;
+    proc.setPlayConfigDetails(0, 2, 48000.0, 512);
+    proc.prepareToPlay(48000.0, 512);
+    const auto& presets = proc.factoryPresets();
+    REQUIRE(presets.size() >= 6);
+    CHECK(presets.front().name == "Init");
+    CHECK(proc.getNumPrograms() == static_cast<int>(presets.size()));
+    for (std::size_t i = 0; i < presets.size(); ++i) {
+        INFO("preset " << presets[i].name);
+        juce::StringArray problems;
+        CHECK(dd500::applyPreset(proc.parameters(), presets[i].json, &problems));
+        CHECK(problems.joinIntoString("; ") == "");
+        proc.setCurrentProgram(static_cast<int>(i));
+        CHECK(render_rms(proc, 60, 30) > 1.0e-3);
+        juce::MidiBuffer off;
+        off.addEvent(juce::MidiMessage::allSoundOff(1), 0);
+        juce::AudioBuffer<float> buf(2, 512);
+        proc.processBlock(buf, off);
+    }
+}
+
+TEST_CASE("presets: capture / apply round trip, defaults for missing ids", "[plugin][presets]") {
+    JuceInit juce;
+    DonaldD500Processor a, b;
+    set(a, "u_p2_coarse", 12.0f);
+    set(a, "chorusMode", 3.0f);
+    const auto json = dd500::capturePreset(a.parameters(), "Test", "Unit");
+    CHECK(json["name"].toString() == "Test");
+    CHECK(json["params"]["chorusMode"].toString() == "Dimension");
+
+    set(b, "reverbMix", 0.9f);   // must go back to its default
+    CHECK(dd500::applyPreset(b.parameters(), json));
+    CHECK(static_cast<int>(b.parameters().getRawParameterValue("u_p2_coarse")->load()) == 12);
+    CHECK(static_cast<int>(b.parameters().getRawParameterValue("chorusMode")->load()) == 3);
+
+    // A sparse preset: only one value, everything else default.
+    auto sparse = juce::JSON::parse(R"({"format":"donald-d500-preset","version":1,"name":"x",
+        "params":{"u_structure":4, "nope":1, "u_p1_sample":"no_such_sample"}})");
+    juce::StringArray problems;
+    CHECK(dd500::applyPreset(b.parameters(), sparse, &problems));
+    CHECK(static_cast<int>(b.parameters().getRawParameterValue("u_structure")->load()) == 4);
+    CHECK(static_cast<int>(b.parameters().getRawParameterValue("u_p2_coarse")->load()) == 0);
+    CHECK(problems.size() == 2);
+
+    // Not a preset: refused, nothing changes.
+    CHECK_FALSE(dd500::applyPreset(b.parameters(), juce::JSON::parse(R"({"format":"other"})")));
+    CHECK(static_cast<int>(b.parameters().getRawParameterValue("u_structure")->load()) == 4);
+
+    // Files.
+    const auto file = juce::File::createTempFile(".d500");
+    CHECK(dd500::savePresetFile(file, json));
+    CHECK(dd500::loadPresetFile(file)["params"]["chorusMode"].toString() == "Dimension");
+    file.deleteFile();
 }

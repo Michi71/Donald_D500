@@ -1,0 +1,31 @@
+{
+  "format": "donald-d500-preset",
+  "version": 1,
+  "name": "Ring Bells",
+  "category": "Bells",
+  "params": {
+    "u_structure": 2,
+    "u_balance": 50,
+    "u_p1_wave": "Sine",
+    "u_p1_tvfOn": false,
+    "u_p1_tvaT2": 70,
+    "u_p1_tvaT3": 72,
+    "u_p1_tvaL2": 45,
+    "u_p1_tvaL3": 20,
+    "u_p1_tvaSus": 0,
+    "u_p1_tvaT5": 70,
+    "u_p2_wave": "Sine",
+    "u_p2_coarse": 19,
+    "u_p2_fine": 14,
+    "u_p2_tvfOn": false,
+    "u_p2_tvaT2": 55,
+    "u_p2_tvaL2": 40,
+    "u_p2_tvaSus": 0,
+    "u_p2_tvaT5": 60,
+    "chorusMode": "Chorus",
+    "chorusMix": 0.3,
+    "reverbMix": 0.38,
+    "reverbDecay": 4.5,
+    "reverbSize": 0.85
+  }
+}
