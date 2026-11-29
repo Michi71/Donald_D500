@@ -52,6 +52,7 @@ juce_add_plugin("${PROJECT_NAME}"
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     VST3_CATEGORIES Instrument Synth
     AU_MAIN_TYPE kAudioUnitType_MusicDevice
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon/donald_d500_icon.png"
     PRODUCT_NAME "${PRODUCT_NAME}")
 
 clap_juce_extensions_plugin(TARGET "${PROJECT_NAME}"
