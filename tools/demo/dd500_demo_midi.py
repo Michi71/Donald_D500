@@ -162,21 +162,26 @@ def st_stabs(s: Song, t0: float, L: float, o: dict) -> None:
 
 
 def st_lead(s: Song, t0: float, L: float, o: dict) -> None:
-    """A melody; the wheel swells for vibrato."""
-    motif = o.get("motif", [(0, 1.0), (2, 0.5), (4, 0.5), (7, 1.5), (5, 0.5), (4, 1.0), (2, 1.0), (0, 2.0)])
+    """A phrase, its answer, then a long held note that fills the section;
+    the wheel swells on the held note, so the vibrato is heard."""
+    motif = o.get("motif", [(0, 1.0), (2, 0.5), (4, 0.5), (7, 1.5), (5, 0.5), (4, 1.0), (2, 1.0)])
+    answer = o.get("answer", [(4, 1.0), (5, 0.5), (7, 0.5), (9, 1.0), (7, 0.5), (5, 0.5), (4, 1.0), (2, 1.0)])
     base, vel, oct_ = o.get("base", 0), o.get("vel", 92), o.get("oct", 0)
-    t = t0
-    for degree, beats in motif:
+
+    def pitch(degree: int) -> int:
         idx = base + degree
-        n = A_MINOR[idx % len(A_MINOR)] + 12 * (idx // len(A_MINOR) + oct_)
+        return A_MINOR[idx % len(A_MINOR)] + 12 * (idx // len(A_MINOR) + oct_)
+
+    t = t0
+    for degree, beats in motif + answer:
         dur = beats * BEAT
-        s.note(t, dur * (1.04 if o.get("legato") else 0.9), n, vel)
+        s.note(t, dur * (1.04 if o.get("legato") else 0.9), pitch(degree), vel)
         t += dur
-        if t > t0 + L - 1.6:
-            break
+    held_end = t0 + L - 1.2
+    s.note(t, held_end - t, pitch(0), vel)
     if o.get("wheel"):
-        s.ramp(t0 + 0.4 * L, t0 + 0.75 * L, 1, 0, 110, 16)
-        s.ramp(t0 + 0.8 * L, t0 + L - 1.4, 1, 110, 0, 8)
+        s.ramp(t + 0.5, t + 0.5 + 0.5 * (held_end - t), 1, 0, 100, 16)
+        s.ramp(held_end - 0.6, held_end, 1, 100, 0, 6)
 
 
 def st_organ(s: Song, t0: float, L: float, o: dict) -> None:
@@ -222,7 +227,7 @@ def st_drums(s: Song, t0: float, L: float, o: dict) -> None:
     low, high, vel = o.get("low", 48), o.get("high", 72), o.get("vel", 110)
     low_beats, high_beats = o.get("low_beats", [0, 1.5, 2]), o.get("high_beats", [1, 3])
     bar = 4 * BEAT
-    bars = int((L - 1.0) // bar)
+    bars = int((L - 0.6) // bar)
     for b in range(bars):
         for beat in low_beats:
             s.note(t0 + b * bar + beat * BEAT, 0.2, low, vel)
