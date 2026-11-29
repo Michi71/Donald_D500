@@ -293,3 +293,25 @@ TEST_CASE("note-off during the steal fade releases the new note", "[engine][stea
     render(e, 9600);
     CHECK(e.active_voices() == 0);
 }
+
+TEST_CASE("output DC blocker removes the DC of ring modulation, keeps the tone", "[engine][dc]") {
+    // Ring of two sines at the same pitch: sin * sin = (1 - cos 2wt) / 2,
+    // half of it DC.
+    auto p = plain_patch();
+    auto& t = p.tone[la::kUpper];
+    t.structure = 2;   // S x S
+    t.partial_on = {true, true};
+    t.partial[1] = t.partial[0];
+    la::Engine e;
+    e.prepare(48000.0, 2);
+    e.set_patch(p);
+    e.note_on(57, 1.0f);
+    render(e, 48000);                      // let the blocker settle
+    const auto x = render(e, 48000);
+    double mean = 0;
+    for (float v : x) mean += v;
+    mean /= static_cast<double>(x.size());
+    CHECK(std::abs(mean) < 1e-4);          // the ring's DC (about 0.03 here) is gone
+    CHECK(rms(x) > 0.05);                   // the tones are still there
+    CHECK(frequency(x, 48000.0) == Approx(220.0).epsilon(2e-3));
+}

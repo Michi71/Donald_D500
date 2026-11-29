@@ -141,9 +141,11 @@ TEST_CASE("one-shot sample ends, the partial falls silent", "[sample][engine]") 
     la::SampleBank bank;
     bank.add(sine_sample(441.0, 44100.0, 4410));   // 100 ms
     const auto x = play(bank, pcm_patch(6, 0), 69, 48000);
-    double tail = 0;
-    for (std::size_t i = 9600; i < x.size(); ++i) tail += std::abs(x[i]);
-    CHECK(tail == 0.0);
+    // After the sample ends only the output DC blocker's own decay is left:
+    // far below -80 dBFS.
+    float tail = 0.0f;
+    for (std::size_t i = 9600; i < x.size(); ++i) tail = std::max(tail, std::abs(x[i]));
+    CHECK(tail < 1e-4f);
     double head = 0;
     for (std::size_t i = 0; i < 4000; ++i) head += std::abs(x[i]);
     CHECK(head > 100.0);
@@ -166,4 +168,77 @@ TEST_CASE("structure 3 puts the sample on P1 and the oscillator on P2", "[sample
     p.tone[la::kUpper].partial_on = {false, true};
     const auto synth = play(bank, p, 69, 48000);
     CHECK(frequency(synth, 48000.0, 4800) == Approx(440.0).epsilon(1e-3));
+}
+
+namespace {
+double mean(const std::vector<float>& x, std::size_t a, std::size_t b) {
+    double s = 0;
+    for (std::size_t i = a; i < b; ++i) s += x[i];
+    return s / static_cast<double>(b - a);
+}
+}  // namespace
+
+TEST_CASE("DC offset is removed from looped samples, the seam stays clean", "[sample][dc]") {
+    // The same loop with and without an added DC of 0.05 (-20 dB under the
+    // tone) must come out of the bank identical: only the offset is removed.
+    auto clean = sine_sample(441.0, 44100.0, 6000, 1000, 5333);
+    for (auto& v : clean.data) v *= 0.5f;
+    auto smp = clean;
+    for (auto& v : smp.data) v += 0.05f;
+    la::SampleBank bank;
+    bank.add(clean);
+    bank.add(smp);
+    const auto& a = bank.get(0)->data;
+    const auto& d = bank.get(1)->data;
+    float max_diff = 0.0f;
+    for (std::size_t i = 0; i < d.size(); ++i) max_diff = std::max(max_diff, std::abs(d[i] - a[i]));
+    CHECK(max_diff < 1e-4f);
+    CHECK(std::abs(mean(d, 1000, 5333)) < 0.01);
+    // Played through the seam: still no step beyond the sine's own slope.
+    la::PcmPlayer p;
+    p.start(bank.get(1));
+    float prev = p.next(1.0), max_step = 0.0f;
+    for (int i = 0; i < 44100; ++i) {
+        const float v = p.next(1.0);
+        max_step = std::max(max_step, std::abs(v - prev));
+        prev = v;
+    }
+    CHECK(max_step < 1.2f * 0.5f * static_cast<float>(2.0 * kPiD * 441.0 / 44100.0));
+}
+
+TEST_CASE("DC is removed from one-shots without a step at the end", "[sample][dc]") {
+    // A decaying tone with DC that is faded out with it: the tail must still
+    // end at zero (a constant subtraction would leave a step there).
+    auto smp = sine_sample(220.0, 44100.0, 22050);
+    for (std::size_t i = 0; i < smp.data.size(); ++i) {
+        const float env = std::exp(-3.0f * static_cast<float>(i) / 22050.0f);
+        smp.data[i] = env * (0.5f * smp.data[i] + 0.05f);
+    }
+    const double rms_before = [&] {
+        double s = 0;
+        for (float v : smp.data) s += static_cast<double>(v) * v;
+        return std::sqrt(s / static_cast<double>(smp.data.size()));
+    }();
+    la::SampleBank bank;
+    bank.add(smp);
+    const auto& d = bank.get(0)->data;
+    CHECK(std::abs(mean(d, 0, 22050)) < 0.002);
+    CHECK(std::abs(d[22049]) < 0.01);                  // ends near zero, no step
+    // The tone itself (220 Hz) is kept: overall level down only by the DC share.
+    double s = 0;
+    for (std::size_t i = 0; i < 22050; ++i) s += static_cast<double>(d[i]) * d[i];
+    const double rms_after = std::sqrt(s / 22050.0);
+    CHECK(rms_after < rms_before);
+    CHECK(rms_after > 0.9 * rms_before * std::sqrt(0.125 / (0.125 + 0.0025)));
+}
+
+TEST_CASE("a sample without DC passes through essentially unchanged", "[sample][dc]") {
+    auto smp = sine_sample(441.0, 44100.0, 4400, 400, 4400);   // whole periods
+    const auto original = smp.data;
+    la::SampleBank bank;
+    bank.add(smp);
+    const auto& d = bank.get(0)->data;
+    float max_diff = 0.0f;
+    for (std::size_t i = 0; i < 400; ++i) max_diff = std::max(max_diff, std::abs(d[i] - original[i]));
+    CHECK(max_diff < 1e-3f);
 }

@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 
 #include "la/fx.h"
@@ -22,6 +23,10 @@ class Engine {
 public:
     // Each voice can sum four partials; this keeps a full chord in range.
     static constexpr float kVoiceGain = 0.25f;
+    // DC blocker after the voice sum: ring modulation of partials that share
+    // a frequency makes a true DC component, and hardware outputs are AC
+    // coupled. A one-pole high-pass, far below anything audible.
+    static constexpr double kDcBlockHz = 5.0;
 
     // oversampling 1 or 2: the voices (oscillators, ring, TVF, TVA) run at
     // oversampling x sample_rate; the voice sum is decimated once.
@@ -36,6 +41,8 @@ public:
         }
         decimator_.reset();
         fx_.prepare(sr_);
+        dc_r_ = static_cast<float>(std::exp(-2.0 * 3.14159265358979323846 * kDcBlockHz / sample_rate));
+        dc_x1_ = dc_y1_ = 0.0f;
         free_phase_ = {};
     }
 
@@ -154,7 +161,12 @@ private:
         for (auto& v : voices_)
             if (v.active()) v.render_add(buf, m, ctl_);
         if (os_ == 2) decimator_.process(buf, out, n);
-        for (int i = 0; i < n; ++i) out[i] *= kVoiceGain;
+        for (int i = 0; i < n; ++i) {
+            const float x = out[i] * kVoiceGain;
+            dc_y1_ = x - dc_x1_ + dc_r_ * dc_y1_;
+            dc_x1_ = x;
+            out[i] = dc_y1_;
+        }
     }
 
     // A key already sounding takes its own voice back; then a free voice;
@@ -193,6 +205,7 @@ private:
     std::array<float, 2 * kChunk> scratch_{};
     HalfbandDecimator decimator_;
     FxChain fx_;
+    float dc_r_ = 0.9993f, dc_x1_ = 0.0f, dc_y1_ = 0.0f;
     std::array<float, kChunk> mono_r_{};
     int os_ = 2;
     PatchSpec patch_{};

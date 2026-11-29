@@ -4,9 +4,11 @@
 // PCM samples for the P partials: a bank that owns the audio, prepared
 // once off the audio thread, and a player that reads it at any pitch.
 //
-// Preparation bakes an equal-power crossfade into the end of every loop
-// and appends guard samples, so the player never branches on the loop
-// seam: the four-point Hermite interpolator reads straight through it.
+// Preparation removes the DC offset many SoundFont recordings carry (it
+// would add up across a chord and cost headroom), bakes an equal-power
+// crossfade into the end of every loop and appends guard samples, so the
+// player never branches on the loop seam: the four-point Hermite
+// interpolator reads straight through it.
 #pragma once
 
 #include <algorithm>
@@ -36,6 +38,29 @@ class SampleBank {
 public:
     static constexpr int kGuard = 4;
     static constexpr double kMaxCrossfadeSeconds = 0.02;
+    static constexpr double kDcCutoffHz = 5.0;   // one-shots: zero-phase high-pass
+
+    // Loops: subtract the mean of the loop -- exact, and the seam stays as it
+    // was. One-shots: a zero-phase (forward-backward) one-pole high-pass, so
+    // a decaying tail still ends at zero instead of at a constant step.
+    static void remove_dc(Sample& s) {
+        const int n = static_cast<int>(s.data.size());
+        if (n == 0) return;
+        if (s.looped() && s.loop_end <= n) {
+            double sum = 0.0;
+            for (int i = s.loop_start; i < s.loop_end; ++i) sum += s.data[static_cast<std::size_t>(i)];
+            const auto mean = static_cast<float>(sum / (s.loop_end - s.loop_start));
+            for (auto& v : s.data) v -= mean;
+            return;
+        }
+        const double a = 1.0 - std::exp(-2.0 * 3.14159265358979323846 * kDcCutoffHz / s.rate);
+        std::vector<double> low(s.data.size());
+        double z = s.data.front();
+        for (std::size_t i = 0; i < s.data.size(); ++i) low[i] = z += a * (s.data[i] - z);
+        z = low.back();
+        for (std::size_t i = s.data.size(); i-- > 0;) low[i] = z += a * (low[i] - z);
+        for (std::size_t i = 0; i < s.data.size(); ++i) s.data[i] = static_cast<float>(s.data[i] - low[i]);
+    }
 
     // Prepares and stores s; returns its index. Not real-time safe.
     int add(Sample s) {
@@ -57,6 +82,7 @@ public:
     }
 
     static void prepare(Sample& s) {
+        remove_dc(s);
         const int n = static_cast<int>(s.data.size());
         if (s.looped() && s.loop_end <= n) {
             const int ls = s.loop_start, le = s.loop_end;
