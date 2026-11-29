@@ -396,3 +396,18 @@ TEST_CASE("Editor snapshot", "[.snapshot]") {
     snapshot(*editor, file.getParentDirectory(), file.getFileNameWithoutExtension());
     CHECK(file.existsAsFile());
 }
+
+TEST_CASE("MIDI program change selects a factory preset on the message thread", "[plugin][presets]") {
+    JuceInit juce;
+    DonaldD500Processor proc;
+    proc.setPlayConfigDetails(0, 2, 48000.0, 512);
+    proc.prepareToPlay(48000.0, 512);
+    const int target = 5;
+    juce::MidiBuffer midi;
+    midi.addEvent(juce::MidiMessage::programChange(1, target), 0);
+    juce::AudioBuffer<float> buf(2, 512);
+    proc.processBlock(buf, midi);
+    CHECK(proc.getCurrentProgram() == 0);   // not in the audio callback ...
+    juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
+    CHECK(proc.getCurrentProgram() == target);   // ... but right after it
+}

@@ -12,3 +12,4 @@ __pycache__/
 Builds/*
 !Builds/.gitkeep
 .env
+demo-render/

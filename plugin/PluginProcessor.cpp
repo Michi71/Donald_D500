@@ -78,6 +78,15 @@ void DonaldD500Processor::handleMidi(const juce::MidiMessage& m) {
     else if (m.isChannelPressure()) engine_.set_aftertouch(static_cast<float>(m.getChannelPressureValue()) / 127.0f);
     else if (m.isAllNotesOff()) engine_.all_notes_off();
     else if (m.isAllSoundOff()) engine_.all_sound_off();
+    else if (m.isProgramChange()) {
+        pendingProgram_.store(m.getProgramChangeNumber());
+        triggerAsyncUpdate();
+    }
+}
+
+void DonaldD500Processor::handleAsyncUpdate() {
+    const int program = pendingProgram_.exchange(-1);
+    if (program >= 0) setCurrentProgram(program);
 }
 
 void DonaldD500Processor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {

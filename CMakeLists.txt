@@ -125,4 +125,12 @@ target_include_directories(dd500_render PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/plu
 target_compile_definitions(dd500_render PRIVATE $<TARGET_PROPERTY:${PROJECT_NAME},COMPILE_DEFINITIONS>)
 target_link_libraries(dd500_render PRIVATE SharedCode)
 
+# dd500_play: plays a MIDI file (tools/demo) through the processor and checks
+# every section between its markers.
+add_executable(dd500_play tools/render/play_midi.cpp)
+target_compile_features(dd500_play PRIVATE cxx_std_20)
+target_include_directories(dd500_play PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/plugin")
+target_compile_definitions(dd500_play PRIVATE $<TARGET_PROPERTY:${PROJECT_NAME},COMPILE_DEFINITIONS>)
+target_link_libraries(dd500_play PRIVATE SharedCode)
+
 include(GitHubENV)

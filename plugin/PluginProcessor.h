@@ -9,6 +9,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_basics/juce_audio_basics.h>
 
+#include <atomic>
 #include <vector>
 
 #include <la/engine.h>
@@ -16,7 +17,7 @@
 #include "Parameters.h"
 #include "PresetManager.h"
 
-class DonaldD500Processor final : public juce::AudioProcessor {
+class DonaldD500Processor final : public juce::AudioProcessor, private juce::AsyncUpdater {
 public:
     DonaldD500Processor();
     ~DonaldD500Processor() override = default;
@@ -61,6 +62,9 @@ private:
     static la::SampleBank makeBank();
     static juce::StringArray namesOf(const la::SampleBank& bank);
     void handleMidi(const juce::MidiMessage& m);
+    // MIDI program change: loading a preset touches every parameter, so it
+    // happens on the message thread, not in the audio callback.
+    void handleAsyncUpdate() override;
     void applyOversampling(int factor);
     void applySettings(const dd500::EngineSettings& s);
 
@@ -75,6 +79,7 @@ private:
     juce::MidiKeyboardState keyboardState_;
     std::vector<dd500::Preset> factory_;
     int currentProgram_ = 0;
+    std::atomic<int> pendingProgram_{-1};
     float gain_ = 1.0f;
     float lastGain_ = 1.0f;
     double sampleRate_ = 48000.0;

@@ -43,6 +43,12 @@ jobs:
           python3 -I tools/presets/make_presets.py assets/presets
           git diff --exit-code assets/presets
 
+      - name: Demo MIDI matches its generator
+        # Program numbers follow the order of the bank, so a new preset can shift them.
+        run: |
+          python3 -I tools/demo/dd500_demo_midi.py tools/demo/DonaldD500-Demo.mid
+          git diff --exit-code tools/demo
+
   build:
     name: ${{ matrix.name }}
     needs: checks
@@ -105,6 +111,11 @@ jobs:
       - name: Test
         working-directory: ${{ env.BUILD_DIR }}
         run: ctest --output-on-failure
+
+      - name: Demo walkthrough
+        # Every section on the preset its marker names, no clipping, no hanging notes.
+        if: runner.os == 'Linux'
+        run: ${{ env.BUILD_DIR }}/dd500_play tools/demo/DonaldD500-Demo.mid demo-render
 
       - name: Read in .env from CMake
         run: |
