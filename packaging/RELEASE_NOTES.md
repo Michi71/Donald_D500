@@ -1,4 +1,4 @@
-# Donald D500 0.4.0
+# Donald D500 0.5.0
 
 A ROM-free LA (Linear Arithmetic) synthesizer: PCM attack transients plus
 band-limited synth partials, the seven classic structures with a continuous
@@ -6,20 +6,33 @@ ring-modulation mix, Upper and Lower tones (Whole / Dual / Split), a TVF and
 TVA per partial, 2x oversampling, and an output chain with an 80s-DAC stage,
 chorus / ensemble / dimension / rotary, 4-band EQ and an FDN reverb.
 
-## New in 0.4.0
+## New in 0.5.0
 
-- **Real plucked basses:** six new factory samples -- fingered, picked,
-  fretless, slap, pop and upright bass as long one-shots (1.6-2 s, cut at
-  A1 / E1), so the whole pluck and decay of the string is heard instead of
-  a 0.2 s snippet. 105 samples; new samples are appended, so existing
-  projects keep their sample assignments.
-- **101 factory presets:** Fingered LA Bass, Slap Synth Bass, Upright Bass
-  and both bass splits use the new samples, with the synth partial only
-  adding colour; new are Picked LA Bass, Fretless Glide and Pop Bass. MIDI
-  program numbers after the Bass category move up by three.
-- **Reproducible random LFOs:** a random LFO now starts over when the
-  plugin is prepared, so a preset sounds the same whatever was played
-  before it. Wind Chimes and Crystal Rain are re-levelled.
+- **Transpose and Tune** in the title bar, for playing in a band: Transpose
+  shifts the keys by up to an octave (the split stays on the keys, held
+  notes keep their pitch), Tune moves the whole instrument in cents. Both
+  are yours: presets and program changes leave them alone, your host
+  project keeps them.
+- **Delay:** a stereo echo between EQ and reverb -- free time or synced to
+  the host tempo (1/4 to 1/16, dotted, triplet), damped feedback,
+  ping-pong. Wooden Rain and a reworked Starlit Layer use it.
+- **Safety limiter** after Master (on by default): even the hardest playing
+  stays below -1 dBFS; below that it changes nothing. The reported latency
+  grows by 1.5 ms (72 samples at 48 kHz) and no longer changes.
+- **Patch Level:** every preset now carries its own level; Master is yours
+  and starts at 0 dB. Projects from earlier versions keep their Master
+  value and sound the same.
+- **Levelling by loudness:** the bank is levelled to -17 LUFS with a phrase
+  that suits each preset (a chord, a line for basses and leads, a groove
+  for the kits). Basses, leads and drums are no longer 4-8 dB quieter than
+  the pads.
+- **Fixed MIDI program numbers:** they stay what they are in this release
+  for good (tools/presets/programs.json); new presets are added at the
+  end. The numbers are the same as in 0.4.0.
+- **Bank select:** CC 0 = 1 (or CC 32 = 1) plus program change loads your
+  user presets, in file-name order.
+- New checks: a similarity test against near-duplicate presets, and a test
+  that the factory presets stay below -0.3 dBTP played as hard as they get.
 
 ## Notes
 
