@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Michi71
+add_executable(la_engine_tests
+    structure_test.cpp
+    curves_test.cpp
+    envelope_test.cpp
+    lfo_test.cpp
+    engine_test.cpp)
+target_link_libraries(la_engine_tests PRIVATE dd500::engine Catch2::Catch2WithMain)
+target_compile_options(la_engine_tests PRIVATE
+    $<$<CXX_COMPILER_ID:MSVC>:/W4>
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>)
+
+include(${Catch2_SOURCE_DIR}/extras/Catch.cmake)
+catch_discover_tests(la_engine_tests)

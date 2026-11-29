@@ -1,0 +1,229 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Michi71
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <cmath>
+#include <vector>
+
+#include <la/engine.h>
+
+using Catch::Approx;
+
+namespace {
+
+// One sustained sine partial on the Upper tone, nothing else.
+la::PatchSpec plain_patch() {
+    la::PatchSpec p;
+    for (auto& t : p.tone) {
+        t.partial_on = {true, false};
+        t.structure = 1;
+        auto& e = t.partial[0].tva;
+        e.time = {0.0f, 0.0f, 0.0f, 0.0f, 0.05f};
+        e.level = {1, 1, 1};
+        e.sustain = 1.0f;
+        t.partial[0].velo_sens = 0.0f;
+    }
+    p.wheel_vibrato_cents = 0.0f;
+    return p;
+}
+
+std::vector<float> render(la::Engine& e, int n) {
+    std::vector<float> buf(static_cast<std::size_t>(n));
+    e.render(buf.data(), nullptr, n);
+    return buf;
+}
+
+double frequency(const std::vector<float>& x, double sr) {
+    int crossings = 0;
+    std::size_t first = 0, last = 0;
+    for (std::size_t i = 1; i < x.size(); ++i)
+        if (x[i - 1] < 0.0f && x[i] >= 0.0f) {
+            if (crossings == 0) first = i;
+            last = i;
+            ++crossings;
+        }
+    return crossings > 1 ? (crossings - 1) * sr / static_cast<double>(last - first) : 0.0;
+}
+
+double rms(const std::vector<float>& x) {
+    double s = 0;
+    for (float v : x) s += static_cast<double>(v) * v;
+    return std::sqrt(s / static_cast<double>(x.size()));
+}
+
+}  // namespace
+
+TEST_CASE("A4 plays 440 Hz at any sample rate", "[engine]") {
+    for (double sr : {44100.0, 48000.0, 96000.0}) {
+        la::Engine e;
+        e.prepare(sr);
+        e.set_patch(plain_patch());
+        e.note_on(69, 1.0f);
+        const auto x = render(e, static_cast<int>(sr));
+        CHECK(frequency(x, sr) == Approx(440.0).epsilon(1e-3));
+        CHECK(rms(x) == Approx(la::Engine::kVoiceGain / std::sqrt(2.0)).epsilon(1e-2));
+    }
+}
+
+TEST_CASE("pitch bend and coarse tune move the pitch", "[engine]") {
+    la::Engine e;
+    e.prepare(48000.0);
+    auto p = plain_patch();
+    p.tone[la::kUpper].partial[0].coarse = 12.0f;
+    e.set_patch(p);
+    e.set_pitch_bend(1.0f);   // +2 semitones
+    e.note_on(57, 1.0f);      // A3 + 12 + 2 = B4
+    const auto x = render(e, 48000);
+    CHECK(frequency(x, 48000.0) == Approx(440.0 * std::pow(2.0, 2.0 / 12.0)).epsilon(1e-3));
+}
+
+TEST_CASE("note-off releases and frees the voice", "[engine]") {
+    la::Engine e;
+    e.prepare(48000.0);
+    e.set_patch(plain_patch());
+    e.note_on(60, 1.0f);
+    render(e, 480);
+    CHECK(e.active_voices() == 1);
+    e.note_off(60);
+    render(e, 4800);   // release is 50 ms
+    CHECK(e.active_voices() == 0);
+}
+
+TEST_CASE("sustain pedal holds released keys", "[engine]") {
+    la::Engine e;
+    e.prepare(48000.0);
+    e.set_patch(plain_patch());
+    e.set_sustain(true);
+    e.note_on(60, 1.0f);
+    e.note_off(60);
+    render(e, 9600);
+    CHECK(e.active_voices() == 1);
+    e.set_sustain(false);
+    render(e, 4800);
+    CHECK(e.active_voices() == 0);
+}
+
+TEST_CASE("polyphony limit steals the oldest voice", "[engine]") {
+    la::Engine e;
+    e.prepare(48000.0);
+    e.set_patch(plain_patch());
+    e.set_polyphony(4);
+    for (int n = 60; n < 66; ++n) e.note_on(n, 1.0f);
+    CHECK(e.active_voices() == 4);
+    bool has60 = false, has65 = false;
+    for (int i = 0; i < 4; ++i) {
+        has60 |= e.voice(i).note() == 60;
+        has65 |= e.voice(i).note() == 65;
+    }
+    CHECK_FALSE(has60);
+    CHECK(has65);
+}
+
+TEST_CASE("repeating a key reuses its voice", "[engine]") {
+    la::Engine e;
+    e.prepare(48000.0);
+    e.set_patch(plain_patch());
+    e.note_on(60, 1.0f);
+    e.note_on(60, 1.0f);
+    CHECK(e.active_voices() == 1);
+}
+
+TEST_CASE("ring structure: P2 alone is never heard", "[engine][structure]") {
+    auto p = plain_patch();
+    auto& t = p.tone[la::kUpper];
+    t.partial_on = {true, true};
+    t.partial[1] = t.partial[0];
+    t.partial[1].coarse = 7.0f;
+    t.partial[0].level = 0.0f;   // P1 silent
+
+    la::Engine e;
+    e.prepare(48000.0);
+    t.structure = 2;             // S + ring
+    e.set_patch(p);
+    e.note_on(60, 1.0f);
+    CHECK(rms(render(e, 4800)) == Approx(0.0).margin(1e-9));
+
+    e.all_sound_off();
+    p.tone[la::kUpper].structure = 1;   // S + S
+    e.set_patch(p);
+    e.note_on(60, 1.0f);
+    CHECK(rms(render(e, 4800)) > 0.1);
+}
+
+TEST_CASE("continuous ring mix blends between mix and ring", "[engine][structure]") {
+    auto p = plain_patch();
+    auto& t = p.tone[la::kUpper];
+    t.partial_on = {true, true};
+    t.partial[1] = t.partial[0];
+    t.partial[1].coarse = 7.0f;
+    t.ring_override = true;
+
+    double level[3];
+    const float mixes[3] = {0.0f, 0.5f, 1.0f};
+    for (int i = 0; i < 3; ++i) {
+        t.ring_mix = mixes[i];
+        la::Engine e;
+        e.prepare(48000.0);
+        e.set_patch(p);
+        e.note_on(60, 1.0f);
+        level[i] = rms(render(e, 48000));
+    }
+    // P1, P2 and the ring product (sum and difference tones) are mutually
+    // orthogonal, so the power is 1/2 + (1-m)^2/2 + m^2/4 for unit sines.
+    for (int i = 0; i < 3; ++i) {
+        const double m = mixes[i];
+        const double expected = la::Engine::kVoiceGain
+                                * std::sqrt(0.5 + 0.5 * (1 - m) * (1 - m) + 0.25 * m * m);
+        CHECK(level[i] == Approx(expected).epsilon(1e-2));
+    }
+}
+
+TEST_CASE("split mode: lower below the split point, upper from it", "[engine][keymode]") {
+    auto p = plain_patch();
+    p.key_mode = la::KeyMode::kSplit;
+    p.split_point = 60;
+    la::Engine e;
+    e.prepare(48000.0);
+    e.set_patch(p);
+    e.note_on(59, 1.0f);
+    e.note_on(60, 1.0f);
+    for (int i = 0; i < 2; ++i) {
+        const auto& v = e.voice(i);
+        if (v.note() == 59) {
+            CHECK(v.tone_active(la::kLower));
+            CHECK_FALSE(v.tone_active(la::kUpper));
+        } else {
+            CHECK(v.tone_active(la::kUpper));
+            CHECK_FALSE(v.tone_active(la::kLower));
+        }
+    }
+}
+
+TEST_CASE("dual mode layers both tones", "[engine][keymode]") {
+    auto p = plain_patch();
+    p.key_mode = la::KeyMode::kDual;
+    la::Engine e;
+    e.prepare(48000.0);
+    e.set_patch(p);
+    e.note_on(64, 1.0f);
+    CHECK(e.voice(0).tone_active(la::kUpper));
+    CHECK(e.voice(0).tone_active(la::kLower));
+}
+
+TEST_CASE("portamento glides from the previous key", "[engine]") {
+    auto p = plain_patch();
+    p.portamento = true;
+    p.porta_time_s = 0.5f;
+    la::Engine e;
+    e.prepare(48000.0);
+    e.set_patch(p);
+    e.note_on(57, 1.0f);   // 220 Hz
+    render(e, 480);
+    e.note_off(57);
+    e.note_on(69, 1.0f);   // glide to 440 Hz over 0.5 s
+    const auto start = render(e, 2400);
+    const auto settled = [&] { render(e, 24000); return render(e, 24000); }();
+    CHECK(frequency(start, 48000.0) < 250.0);
+    CHECK(frequency(settled, 48000.0) == Approx(440.0).epsilon(1e-3));
+}
