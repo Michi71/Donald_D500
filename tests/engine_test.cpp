@@ -315,3 +315,31 @@ TEST_CASE("output DC blocker removes the DC of ring modulation, keeps the tone",
     CHECK(rms(x) > 0.05);                   // the tones are still there
     CHECK(frequency(x, 48000.0) == Approx(220.0).epsilon(2e-3));
 }
+
+TEST_CASE("prepare restarts the random LFO: a render does not depend on what played before",
+          "[engine][lfo]") {
+    // Random pitch LFO; earlier notes must not change how the same note
+    // sounds after prepare() (the level of a preset was measured differently
+    // depending on which presets had been rendered before it).
+    auto p = plain_patch();
+    auto& t = p.tone[la::kUpper];
+    t.lfo[2].wave = la::LfoWave::kRandom;
+    t.lfo[2].rate_hz = 12.0f;
+    t.partial[0].pitch_lfo = {2, 300.0f};
+
+    la::Engine e;
+    auto take = [&] {
+        e.prepare(48000.0, 2);
+        e.set_patch(p);
+        e.note_on(60, 1.0f);
+        return render(e, 24000);
+    };
+    const auto first = take();
+    for (int n = 0; n < 7; ++n) e.note_on(48 + n, 1.0f);   // other notes in between
+    render(e, 4800);
+    const auto second = take();
+    REQUIRE(first.size() == second.size());
+    double diff = 0.0;
+    for (std::size_t i = 0; i < first.size(); ++i) diff = std::max(diff, static_cast<double>(std::abs(first[i] - second[i])));
+    CHECK(diff < 1e-6);
+}

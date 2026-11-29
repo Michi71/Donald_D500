@@ -44,6 +44,10 @@ public:
         dc_r_ = static_cast<float>(std::exp(-2.0 * 3.14159265358979323846 * kDcBlockHz / sample_rate));
         dc_x1_ = dc_y1_ = 0.0f;
         free_phase_ = {};
+        // Random LFOs are seeded from the note count: start it over, so a
+        // render does not depend on what was played before.
+        seed_ = 0;
+        clock_ = 0;
     }
 
     int oversampling() const noexcept { return os_; }
