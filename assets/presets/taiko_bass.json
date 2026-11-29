@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Taiko Bass",
   "category": "Bass",
+  "program": 16,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_taiko",
@@ -49,6 +50,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 2.7
+    "master": 7.3
   }
 }

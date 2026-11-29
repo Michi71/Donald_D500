@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Pizz Ensemble",
   "category": "Strings",
+  "program": 83,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_pizzicato",
@@ -48,6 +49,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 8.8
+    "master": 7.7
   }
 }

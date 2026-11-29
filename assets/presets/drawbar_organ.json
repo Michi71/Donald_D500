@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Drawbar Organ",
   "category": "Organs",
+  "program": 51,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "loop_drawbar",

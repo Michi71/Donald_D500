@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Cello / Violin Split",
   "category": "Strings",
+  "program": 79,
   "params": {
     "keyMode": "Split",
     "splitPoint": 57,
@@ -81,6 +82,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 2.5
+    "master": 1.7
   }
 }

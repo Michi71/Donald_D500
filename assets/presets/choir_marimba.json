@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Choir + Marimba",
   "category": "Splits",
+  "program": 77,
   "params": {
     "keyMode": "Dual",
     "toneBalance": 50,
@@ -83,6 +84,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 4.1
+    "master": 4.2
   }
 }

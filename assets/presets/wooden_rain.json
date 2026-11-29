@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Wooden Rain",
   "category": "Bells",
+  "program": 29,
   "params": {
     "u_structure": 4,
     "u_ringMode": "Continuous",
@@ -61,6 +62,12 @@
     "reverbSize": 0.5,
     "reverbDamping": 3500.0,
     "reverbPredelay": 15.0,
+    "delayOn": true,
+    "delaySync": "1/8 dotted",
+    "delayFeedback": 0.4,
+    "delayDamping": 3500.0,
+    "delayMix": 0.22,
+    "delayPingPong": true,
     "master": 8.1
   }
 }

@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Church Organ",
   "category": "Organs",
+  "program": 50,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "loop_church_organ",
@@ -48,6 +49,6 @@
     "reverbSize": 1.0,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": -1.5
+    "master": -2.6
   }
 }

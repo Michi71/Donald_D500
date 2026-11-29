@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Digital Pluck",
   "category": "Plucks",
+  "program": 67,
   "params": {
     "u_structure": 1,
     "u_p1_wave": "Saw",

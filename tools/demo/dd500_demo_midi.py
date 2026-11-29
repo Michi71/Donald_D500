@@ -9,8 +9,8 @@ over a synthesized body, layered Upper / Lower tones, ring modulation, filter
 envelopes, splits, the mod wheel on vibrato and on the rotary speaker, and
 the drum kit. Every section starts with a marker "<preset> -- <why>".
 
-Program numbers follow the plugin's own order (Init first, then category and
-name -- PresetManager::factoryPresets), read from assets/presets/*.json.
+Program numbers are the presets' fixed numbers ("program" in
+assets/presets/*.json, see tools/presets/programs.json).
 Written at a fixed 120 BPM / 480 ppq (960 ticks per second), composed in
 seconds.
 
@@ -31,13 +31,12 @@ PRESETS = Path(__file__).resolve().parents[2] / "assets" / "presets"
 
 
 def program_numbers() -> dict[str, int]:
-    """Preset name -> program number, in the plugin's order."""
-    items = []
+    """Preset name -> its fixed program number (written by make_presets.py)."""
+    out = {}
     for f in PRESETS.glob("*.json"):
         j = json.loads(f.read_text())
-        items.append((j["name"] != "Init", j.get("category", ""), j["name"]))
-    items.sort()
-    return {name: i for i, (_, _, name) in enumerate(items)}
+        out[j["name"]] = j["program"]
+    return out
 
 
 # ---------------------------------------------------------------- harmony ----

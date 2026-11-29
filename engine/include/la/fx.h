@@ -9,6 +9,7 @@
 #include <cmath>
 
 #include "la/chorus.h"
+#include "la/echo.h"
 #include "la/eq.h"
 #include "la/lofi.h"
 #include "la/reverb.h"
@@ -19,6 +20,7 @@ struct FxSpec {
     LofiSpec lofi{};
     ChorusSpec chorus{};
     EqSpec eq{};
+    EchoSpec echo{};
     ReverbSpec reverb{};
 };
 
@@ -29,6 +31,7 @@ public:
     void prepare(float sample_rate) {
         if (std::abs(sample_rate - prepared_rate_) > 0.5f) {
             chorus_.prepare(sample_rate);
+            echo_.prepare(sample_rate);
             reverb_.prepare(sample_rate);
             prepared_rate_ = sample_rate;
         }
@@ -42,6 +45,7 @@ public:
         lofi_.reset();
         chorus_.reset();
         eq_.reset();
+        echo_.reset();
         reverb_.reset();
     }
 
@@ -50,6 +54,7 @@ public:
         lofi_.set(spec.lofi);
         chorus_.set(spec.chorus);
         eq_.set(spec.eq);
+        echo_.set(spec.echo);
         reverb_.set(spec.reverb);
     }
 
@@ -57,12 +62,15 @@ public:
 
     // The modulation wheel, for a rotary speed switched by it.
     void set_wheel(float wheel) noexcept { chorus_.set_wheel(wheel); }
+    // The host tempo, for an echo synced to it (0 = unknown).
+    void set_tempo(double bpm) noexcept { echo_.set_tempo(bpm); }
     const Chorus& chorus() const noexcept { return chorus_; }
 
     void process(float* l, float* r, int n) noexcept {
         lofi_.process(l, r, n);
         chorus_.process(l, r, n);
         eq_.process(l, r, n);
+        echo_.process(l, r, n);
         reverb_.process(l, r, n);
     }
 
@@ -72,6 +80,7 @@ private:
     Lofi lofi_;
     Chorus chorus_;
     Equalizer eq_;
+    Echo echo_;
     Reverb reverb_;
 };
 

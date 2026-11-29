@@ -5,6 +5,7 @@
 #include <PresetData.h>
 
 #include <algorithm>
+#include <limits>
 
 namespace dd500 {
 
@@ -75,13 +76,20 @@ std::vector<Preset> factoryPresets() {
         const char* data = PresetData::getNamedResource(PresetData::namedResourceList[i], size);
         const var json = JSON::parse(String::fromUTF8(data, size));
         if (json["format"].toString() != kPresetFormat) continue;
-        list.push_back({json["name"].toString(), json["category"].toString(), json});
+        const var program = json["program"];
+        list.push_back({json["name"].toString(), json["category"].toString(), json,
+                        program.isVoid() ? std::numeric_limits<int>::max() : static_cast<int>(program)});
     }
+    // Program numbers are fixed so songs keep selecting the same sound; the
+    // generator gives every factory preset one, contiguous from 0 (Init).
     std::sort(list.begin(), list.end(), [](const Preset& a, const Preset& b) {
-        if ((a.name == "Init") != (b.name == "Init")) return a.name == "Init";
-        if (a.category != b.category) return a.category < b.category;
+        if (a.program != b.program) return a.program < b.program;
         return a.name < b.name;
     });
+    for (std::size_t i = 0; i < list.size(); ++i) {
+        jassert(list[i].program == static_cast<int>(i));   // programs.json: contiguous, no gaps
+        list[i].program = static_cast<int>(i);
+    }
     return list;
 }
 

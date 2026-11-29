@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Woodblock Ring",
   "category": "Textures",
+  "program": 94,
   "params": {
     "u_structure": 4,
     "u_ringMode": "Continuous",

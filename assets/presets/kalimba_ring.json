@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Kalimba Ring",
   "category": "Bells",
+  "program": 23,
   "params": {
     "u_structure": 4,
     "u_ringMode": "Continuous",
@@ -50,6 +51,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 6.2
+    "master": 5.3
   }
 }

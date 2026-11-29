@@ -3,6 +3,7 @@
   "version": 1,
   "name": "DAC Choir",
   "category": "Textures",
+  "program": 89,
   "params": {
     "u_structure": 6,
     "u_p1_sample": "loop_choir_aah",
@@ -50,6 +51,6 @@
     "lofiBits": 8.0,
     "lofiRate": 16000.0,
     "lofiTone": 7000.0,
-    "master": 6.2
+    "master": 5.0
   }
 }

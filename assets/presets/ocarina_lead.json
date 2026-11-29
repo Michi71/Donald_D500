@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Ocarina Lead",
   "category": "Winds",
+  "program": 98,
   "params": {
     "u_structure": 3,
     "u_lfo1Delay": 50,
@@ -53,6 +54,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 0.6
+    "master": 0.3
   }
 }

@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Crystal Vibes",
   "category": "Bells",
+  "program": 18,
   "params": {
     "u_structure": 3,
     "u_lfo2Rate": 60,

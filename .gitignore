@@ -13,3 +13,4 @@ Builds/*
 !Builds/.gitkeep
 .env
 demo-render/
+bank-render/

@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Sitar Drone",
   "category": "Plucks",
+  "program": 73,
   "params": {
     "u_structure": 3,
     "u_lfo2Rate": 30,

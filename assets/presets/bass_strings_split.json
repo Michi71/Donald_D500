@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Bass / Strings Split",
   "category": "Splits",
+  "program": 76,
   "params": {
     "keyMode": "Split",
     "splitPoint": 55,
@@ -93,6 +94,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 6.5
+    "master": 5.9
   }
 }

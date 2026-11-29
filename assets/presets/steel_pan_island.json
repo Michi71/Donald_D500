@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Steel Pan Island",
   "category": "Bells",
+  "program": 26,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_steel_drum",
@@ -48,6 +49,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 8.9
+    "master": 7.9
   }
 }

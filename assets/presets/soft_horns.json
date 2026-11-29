@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Soft Horns",
   "category": "Brass",
+  "program": 33,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "loop_brass",
@@ -58,6 +59,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 6.0
+    "master": 4.6
   }
 }

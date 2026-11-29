@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Breath Pad",
   "category": "Pads",
+  "program": 55,
   "params": {
     "keyMode": "Dual",
     "toneBalance": 55,
@@ -93,6 +94,6 @@
     "reverbSize": 0.9,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": -4.0
+    "master": -4.2
   }
 }

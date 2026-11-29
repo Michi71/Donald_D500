@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Flute Lead",
   "category": "Leads",
+  "program": 43,
   "params": {
     "u_structure": 3,
     "u_lfo1Delay": 50,
@@ -51,6 +52,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": -0.7
+    "master": 2.6
   }
 }

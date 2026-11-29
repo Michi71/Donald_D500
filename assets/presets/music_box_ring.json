@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Music Box Ring",
   "category": "Bells",
+  "program": 24,
   "params": {
     "u_structure": 7,
     "u_ringMode": "Continuous",
@@ -48,6 +49,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 5.9
+    "master": 5.8
   }
 }

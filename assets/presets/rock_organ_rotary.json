@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Rock Organ Rotary",
   "category": "Organs",
+  "program": 53,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "loop_rock_organ",
@@ -50,6 +51,6 @@
     "reverbPredelay": 15.0,
     "rotarySpeed": "Wheel",
     "wheelVibrato": 0,
-    "master": 3.4
+    "master": 2.7
   }
 }

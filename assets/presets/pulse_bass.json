@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Pulse Bass",
   "category": "Bass",
+  "program": 11,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_synth_bass",
@@ -60,6 +61,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 1.4
+    "master": 3.2
   }
 }

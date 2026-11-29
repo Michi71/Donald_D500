@@ -1,13 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Michi71
 //
-// Renders a preset the way the loudness check hears it: a C major chord
-// (C3 E3 G3 C4, velocity 0.8) held for 1.5 s, then released, 3 s in all,
-// through the real processor. Shared by dd500_render and the tests.
+// Renders a preset the way the loudness check hears it, through the real
+// processor, with a phrase that suits the preset (velocity 0.8):
+//   Chord  -- C3 E3 G3 C4 held for 1.5 s, then released; 3 s in all
+//   Line   -- eight single notes, 0.3 s each on a 0.375 s grid (basses in the
+//             second octave, leads around C4); 4 s in all
+//   Hits   -- eight hits alternating between the two halves of the keyboard
+//             (percussion kits); 4 s in all
+// and measures its integrated loudness (ITU-R BS.1770 / EBU R128: K-weighted,
+// 400 ms blocks, absolute and relative gate), true peak and tail. Shared by
+// dd500_render and the tests.
 #pragma once
 
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -15,10 +23,27 @@
 
 namespace dd500::render {
 
+enum class Phrase { Chord, Line, Hits };
+
+inline const char* phraseName(Phrase p) {
+    return p == Phrase::Chord ? "chord" : p == Phrase::Line ? "line" : "hits";
+}
+
+// Percussion kits are hit, basses, leads and mono presets play lines,
+// everything else a chord.
+inline Phrase phraseFor(const Preset& preset) {
+    if (preset.category == "Percussion") return Phrase::Hits;
+    const auto params = preset.json["params"];
+    const bool mono = static_cast<int>(params.getProperty("polyphony", 16)) == 1;
+    if (preset.category == "Bass" || preset.category == "Leads" || mono) return Phrase::Line;
+    return Phrase::Chord;
+}
+
 struct Stats {
-    double rms_db = -200.0;    // both channels, 20 ms .. 1.5 s (the held chord)
-    double peak_db = -200.0;   // whole render
-    double tail_db = -200.0;   // last 100 ms
+    double lufs = -200.0;        // integrated loudness, LUFS (both channels)
+    double rms_db = -200.0;      // plain RMS while notes are held
+    double peak_db = -200.0;     // whole render
+    double tail_db = -200.0;     // last 100 ms
     double true_peak_db = -200.0;   // 4x oversampled (windowed-sinc), as in EBU R128
     bool finite = true;
 };
@@ -47,11 +72,84 @@ inline double truePeak(const float* x, int n) {
 
 inline double toDb(double v) { return 20.0 * std::log10(std::max(v, 1.0e-10)); }
 
-inline Stats renderChord(DonaldD500Processor& proc, double sr = 48000.0, juce::AudioBuffer<float>* keep = nullptr) {
+// ITU-R BS.1770-4 integrated loudness of a stereo buffer at 48 kHz (the
+// K-weighting coefficients below are the standard's 48 kHz ones).
+inline double integratedLoudness(const juce::AudioBuffer<float>& audio, double sr) {
+    jassert(std::abs(sr - 48000.0) < 1.0);
+    juce::ignoreUnused(sr);
+    const int n = audio.getNumSamples();
+    std::vector<double> power(static_cast<std::size_t>(n), 0.0);
+    for (int ch = 0; ch < audio.getNumChannels(); ++ch) {
+        const float* x = audio.getReadPointer(ch);
+        // Stage 1: high shelf (+4 dB above ~1.5 kHz); stage 2: high-pass (~38 Hz).
+        double s1[2] = {}, s2[2] = {};
+        for (int i = 0; i < n; ++i) {
+            const double in = x[i];
+            const double y1 = 1.53512485958697 * in + s1[0];
+            s1[0] = -2.69169618940638 * in - (-1.69065929318241) * y1 + s1[1];
+            s1[1] = 1.19839281085285 * in - 0.73248077421585 * y1;
+            const double y2 = y1 + s2[0];
+            s2[0] = -2.0 * y1 - (-1.99004745483398) * y2 + s2[1];
+            s2[1] = y1 - 0.99007225036621 * y2;
+            power[static_cast<std::size_t>(i)] += y2 * y2;
+        }
+    }
+    const int block = static_cast<int>(0.4 * 48000.0), hop = block / 4;
+    std::vector<double> blocks;
+    for (int start = 0; start + block <= n; start += hop) {
+        double sum = 0.0;
+        for (int i = start; i < start + block; ++i) sum += power[static_cast<std::size_t>(i)];
+        blocks.push_back(sum / block);
+    }
+    auto gatedMean = [&](double threshold) {
+        double sum = 0.0;
+        int count = 0;
+        for (double z : blocks)
+            if (-0.691 + 10.0 * std::log10(std::max(z, 1e-20)) > threshold) {
+                sum += z;
+                ++count;
+            }
+        return count > 0 ? sum / count : 0.0;
+    };
+    const double ungated = gatedMean(-70.0);
+    if (ungated <= 0.0) return -200.0;
+    const double relative = -0.691 + 10.0 * std::log10(ungated) - 10.0;
+    const double z = gatedMean(relative);
+    return z > 0.0 ? -0.691 + 10.0 * std::log10(z) : -200.0;
+}
+
+struct Note {
+    int note, on, off;   // samples
+};
+
+inline std::vector<Note> phraseNotes(Phrase phrase, const Preset& preset, double sr) {
+    std::vector<Note> notes;
+    auto at = [sr](double s) { return static_cast<int>(sr * s); };
+    switch (phrase) {
+        case Phrase::Chord:
+            for (int n : {48, 52, 55, 60}) notes.push_back({n, 0, at(1.5)});
+            break;
+        case Phrase::Line: {
+            const int base = preset.category == "Bass" ? 0 : 24;
+            const int line[] = {40, 45, 43, 38, 40, 47, 45, 40};
+            for (int k = 0; k < 8; ++k) notes.push_back({line[k] + base, at(0.375 * k), at(0.375 * k + 0.3)});
+            break;
+        }
+        case Phrase::Hits:
+            for (int k = 0; k < 8; ++k) notes.push_back({k % 2 == 0 ? 36 : 84, at(0.375 * k), at(0.375 * k + 0.2)});
+            break;
+    }
+    return notes;
+}
+
+inline Stats renderPreset(DonaldD500Processor& proc, const Preset& preset, double sr = 48000.0,
+                          juce::AudioBuffer<float>* keep = nullptr) {
     constexpr int kBlock = 512;
-    const int total = static_cast<int>(sr * 3.0);
-    const int offAt = static_cast<int>(sr * 1.5);
-    const int notes[] = {48, 52, 55, 60};
+    const Phrase phrase = phraseFor(preset);
+    const auto notes = phraseNotes(phrase, preset, sr);
+    const int total = static_cast<int>(sr * (phrase == Phrase::Chord ? 3.0 : 4.0));
+    int lastOff = 0;
+    for (const auto& n : notes) lastOff = std::max(lastOff, n.off);
 
     proc.setPlayConfigDetails(0, 2, sr, kBlock);
     proc.prepareToPlay(sr, kBlock);   // clean engine and effects
@@ -61,10 +159,10 @@ inline Stats renderChord(DonaldD500Processor& proc, double sr = 48000.0, juce::A
     for (int pos = 0; pos < total; pos += kBlock) {
         const int n = std::min(kBlock, total - pos);
         juce::MidiBuffer midi;
-        if (pos == 0)
-            for (int note : notes) midi.addEvent(juce::MidiMessage::noteOn(1, note, 0.8f), 0);
-        if (offAt >= pos && offAt < pos + n)
-            for (int note : notes) midi.addEvent(juce::MidiMessage::noteOff(1, note), offAt - pos);
+        for (const auto& note : notes) {
+            if (note.on >= pos && note.on < pos + n) midi.addEvent(juce::MidiMessage::noteOn(1, note.note, 0.8f), note.on - pos);
+            if (note.off >= pos && note.off < pos + n) midi.addEvent(juce::MidiMessage::noteOff(1, note.note), note.off - pos);
+        }
         buf.setSize(2, n, false, false, true);
         buf.clear();
         proc.processBlock(buf, midi);
@@ -81,14 +179,15 @@ inline Stats renderChord(DonaldD500Processor& proc, double sr = 48000.0, juce::A
             const double v = x[i];
             s.finite = s.finite && std::isfinite(v);
             peak = std::max(peak, std::abs(v));
-            if (i >= from && i < offAt) sum += v * v;
+            if (i >= from && i < lastOff) sum += v * v;
             if (i >= tailFrom) tail += v * v;
         }
     }
-    s.rms_db = toDb(std::sqrt(sum / (2.0 * (offAt - from))));
+    s.rms_db = toDb(std::sqrt(sum / (2.0 * (lastOff - from))));
     s.peak_db = toDb(peak);
     s.tail_db = toDb(std::sqrt(tail / (2.0 * (total - tailFrom))));
     s.true_peak_db = toDb(std::max({peak, truePeak(out.getReadPointer(0), total), truePeak(out.getReadPointer(1), total)}));
+    s.lufs = s.finite ? integratedLoudness(out, sr) : -200.0;
     if (keep != nullptr) *keep = std::move(out);
 
     juce::MidiBuffer off;

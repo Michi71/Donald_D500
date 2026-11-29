@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Synth Strings 80s",
   "category": "Strings",
+  "program": 84,
   "params": {
     "u_structure": 6,
     "u_p1_sample": "loop_synth_strings",
@@ -50,6 +51,6 @@
     "lofiBits": 12.0,
     "lofiRate": 30000.0,
     "lofiTone": 10000.0,
-    "master": 5.1
+    "master": 4.3
   }
 }

@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Glass Marimba",
   "category": "Bells",
+  "program": 19,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_marimba",
@@ -49,6 +50,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 7.9
+    "master": 7.1
   }
 }

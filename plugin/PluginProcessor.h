@@ -47,6 +47,17 @@ public:
     const juce::String getProgramName(int index) override;
     // Tells the editor when the program changed (from MIDI, the host or the editor itself).
     juce::ChangeBroadcaster& programChanges() noexcept { return programChanges_; }
+
+    // User presets: bank 1 of MIDI bank select (CC 0), in file-name order.
+    // Message thread only.
+    juce::File userPresetDirectory() const { return userPresetDir_; }
+    void setUserPresetDirectory(const juce::File& dir) { userPresetDir_ = dir; }
+    juce::Array<juce::File> userPresetFiles() const;
+    bool loadUserPreset(const juce::File& file, juce::StringArray* problems = nullptr);
+    // The user preset last loaded, or none while a factory program is active.
+    juce::File currentUserPreset() const { return currentUserPreset_; }
+
+    static constexpr int kFactoryBank = 0, kUserBank = 1;
     void changeProgramName(int, const juce::String&) override {}
 
     void getStateInformation(juce::MemoryBlock& destData) override;
@@ -81,7 +92,10 @@ private:
     juce::MidiKeyboardState keyboardState_;
     std::vector<dd500::Preset> factory_;
     int currentProgram_ = 0;
-    std::atomic<int> pendingProgram_{-1};
+    std::atomic<int> pendingProgram_{-1};   // bank * 128 + program, -1 = none
+    int bank_msb_ = kFactoryBank;           // audio thread
+    juce::File userPresetDir_ = dd500::userPresetFolder();
+    juce::File currentUserPreset_;
     juce::ChangeBroadcaster programChanges_;
     float gain_ = 1.0f;
     float lastGain_ = 1.0f;

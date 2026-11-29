@@ -13,6 +13,9 @@ include(CPM)
 include(PamplejuceMacOS)
 # the libc++ of current SDKs no longer supports the template's 10.14
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version" FORCE)
+
+# compile_commands.json in the build folder, for clangd (see .clangd).
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 include(JUCEDefaults)
 
 set(PROJECT_NAME "DonaldD500")

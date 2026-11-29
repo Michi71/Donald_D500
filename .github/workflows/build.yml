@@ -34,14 +34,36 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # tags, for the program-number check
       - name: Provenance (no ROM data, every sample licensed)
         run: tools/check_provenance.sh
       - name: Sample extractor tests
         run: python3 -I -m unittest discover -s tools/extract
+      - name: Preset generator tests
+        run: python3 -I -m unittest discover -s tools/presets
+
+      - name: Program numbers are stable since the last release
+        # A song that selects a preset by program change must keep getting it.
+        # Releases before 0.5.0 have no programs.json: their numbering is
+        # derived from their presets by the old rule (category, then name).
+        run: |
+          prev=$(git describe --tags --abbrev=0 --match 'v*' HEAD^ || true)
+          if [ -z "$prev" ]; then echo "no earlier release"; exit 0; fi
+          echo "comparing with $prev"
+          if git cat-file -e "$prev:tools/presets/programs.json"; then
+            git show "$prev:tools/presets/programs.json" > "$RUNNER_TEMP/programs.json"
+            python3 -I tools/presets/make_presets.py --check-programs "$RUNNER_TEMP/programs.json"
+          else
+            mkdir -p "$RUNNER_TEMP/prev"
+            git archive "$prev" assets/presets | tar -x -C "$RUNNER_TEMP/prev"
+            python3 -I tools/presets/make_presets.py --check-programs "$RUNNER_TEMP/prev/assets/presets"
+          fi
+
       - name: Factory presets match their generator
         run: |
           python3 -I tools/presets/make_presets.py assets/presets
-          git diff --exit-code assets/presets
+          git diff --exit-code assets/presets tools/presets/programs.json
 
       - name: Demo MIDI matches its generator
         # Program numbers follow the order of the bank, so a new preset can shift them.
@@ -116,6 +138,14 @@ jobs:
         # Every section on the preset its marker names, no clipping, no hanging notes.
         if: runner.os == 'Linux'
         run: ${{ env.BUILD_DIR }}/dd500_play tools/demo/DonaldD500-Demo.mid demo-render
+
+      - name: Presets do not sound alike
+        # Renders the bank and compares every pair (tools/presets/similarity.py).
+        if: runner.os == 'Linux'
+        run: |
+          python3 -m pip install --quiet numpy
+          ${{ env.BUILD_DIR }}/dd500_render bank-render --wav
+          python3 -I tools/presets/similarity.py bank-render
 
       - name: Read in .env from CMake
         run: |

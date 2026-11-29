@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Mono Saw Lead",
   "category": "Leads",
+  "program": 44,
   "params": {
     "u_structure": 1,
     "u_p1_wave": "Saw",
@@ -73,6 +74,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 1.3
+    "master": -0.2
   }
 }

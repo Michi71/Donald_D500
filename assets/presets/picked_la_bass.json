@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Picked LA Bass",
   "category": "Bass",
+  "program": 9,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_bass_picked",
@@ -60,6 +61,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 10.5
+    "master": 9.8
   }
 }

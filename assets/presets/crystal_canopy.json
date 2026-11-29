@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Crystal Canopy",
   "category": "Atmos",
+  "program": 1,
   "params": {
     "keyMode": "Dual",
     "toneBalance": 50,
@@ -83,6 +84,6 @@
     "reverbSize": 0.95,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": -0.6
+    "master": -0.8
   }
 }

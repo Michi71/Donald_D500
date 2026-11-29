@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Trumpet Lead",
   "category": "Brass",
+  "program": 35,
   "params": {
     "u_structure": 3,
     "u_lfo1Delay": 55,
@@ -65,6 +66,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 2.7
+    "master": 2.4
   }
 }

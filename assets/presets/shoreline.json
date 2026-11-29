@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Shoreline",
   "category": "Textures",
+  "program": 91,
   "params": {
     "u_structure": 6,
     "u_p1_sample": "loop_seashore",
@@ -47,6 +48,6 @@
     "reverbSize": 0.95,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 8.0
+    "master": 5.7
   }
 }

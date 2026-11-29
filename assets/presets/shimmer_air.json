@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Shimmer Air",
   "category": "Pads",
+  "program": 58,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_pan_flute",
@@ -49,6 +50,6 @@
     "reverbSize": 1.0,
     "reverbDamping": 5500.0,
     "reverbPredelay": 40.0,
-    "master": 8.6
+    "master": 8.4
   }
 }

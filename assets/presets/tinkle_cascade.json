@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Tinkle Cascade",
   "category": "Bells",
+  "program": 27,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_tinkle_bell",
@@ -48,6 +49,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 3.6
+    "master": 5.8
   }
 }

@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Silk Road Dusk",
   "category": "Atmos",
+  "program": 6,
   "params": {
     "keyMode": "Dual",
     "toneBalance": 45,
@@ -98,6 +99,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": -1.4
+    "master": -1.7
   }
 }

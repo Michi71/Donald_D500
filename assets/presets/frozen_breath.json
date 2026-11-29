@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Frozen Breath",
   "category": "Atmos",
+  "program": 3,
   "params": {
     "keyMode": "Dual",
     "toneBalance": 55,
@@ -84,6 +85,6 @@
     "reverbSize": 0.9,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 5.3
+    "master": 4.8
   }
 }

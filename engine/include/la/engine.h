@@ -59,6 +59,7 @@ public:
 
     // Output effects; cheap, call on every change.
     void set_fx(const FxSpec& fx) noexcept { fx_.set(fx); }
+    void set_tempo(double bpm) noexcept { fx_.set_tempo(bpm); }
     const FxSpec& fx() const noexcept { return fx_.spec(); }
     const FxChain& fx_chain() const noexcept { return fx_; }
 

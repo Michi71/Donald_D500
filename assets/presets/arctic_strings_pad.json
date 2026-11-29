@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Arctic Strings Pad",
   "category": "Pads",
+  "program": 54,
   "params": {
     "u_structure": 6,
     "u_p1_sample": "loop_strings_slow",
@@ -46,6 +47,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5000.0,
     "reverbPredelay": 15.0,
-    "master": 8.1
+    "master": 6.7
   }
 }

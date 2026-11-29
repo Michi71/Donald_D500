@@ -43,6 +43,10 @@ class Builder {
 public:
     explicit Builder(ParameterSet& set) : set_(set) {}
 
+    // The plugin version a parameter first appeared in (JUCE's version hint;
+    // AU hosts need it to grow for parameters added later).
+    void since(int version) noexcept { version_ = version; }
+
     void flt(const String& id, const String& name, Range r, float def, Apply a, Text text = nullptr,
              const String& label = {}) {
         auto attr = AudioParameterFloatAttributes().withLabel(label);
@@ -52,22 +56,22 @@ public:
             text = [decimals, unit](float v) { return num(v, decimals) + unit; };
         }
         attr = attr.withStringFromValueFunction([text](float v, int) { return text(v); });
-        add(std::make_unique<AudioParameterFloat>(ParameterID{id, 1}, name, r, def, attr), std::move(a));
+        add(std::make_unique<AudioParameterFloat>(ParameterID{id, version_}, name, r, def, attr), std::move(a));
     }
 
     void integer(const String& id, const String& name, int lo, int hi, int def, Apply a,
                  std::function<String(int)> text = nullptr) {
         auto attr = AudioParameterIntAttributes();
         if (text) attr = attr.withStringFromValueFunction([text](int v, int) { return text(v); });
-        add(std::make_unique<AudioParameterInt>(ParameterID{id, 1}, name, lo, hi, def, attr), std::move(a));
+        add(std::make_unique<AudioParameterInt>(ParameterID{id, version_}, name, lo, hi, def, attr), std::move(a));
     }
 
     void choice(const String& id, const String& name, const StringArray& items, int def, Apply a) {
-        add(std::make_unique<AudioParameterChoice>(ParameterID{id, 1}, name, items, def), std::move(a));
+        add(std::make_unique<AudioParameterChoice>(ParameterID{id, version_}, name, items, def), std::move(a));
     }
 
     void boolean(const String& id, const String& name, bool def, Apply a) {
-        add(std::make_unique<AudioParameterBool>(ParameterID{id, 1}, name, def), std::move(a));
+        add(std::make_unique<AudioParameterBool>(ParameterID{id, version_}, name, def), std::move(a));
     }
 
 private:
@@ -77,6 +81,7 @@ private:
     }
 
     ParameterSet& set_;
+    int version_ = 1;
 };
 
 // Init-patch values per partial.
@@ -370,6 +375,25 @@ void addEffects(Builder& b) {
           [](EngineSettings& s, float v) { s.fx.lofi.tone_hz = v; }, [](float v) { return hertz(v); });
     b.flt("lofiMix", "DAC Mix", Range(0.0f, 1.0f), 1.0f,
           [](EngineSettings& s, float v) { s.fx.lofi.mix = v; }, percent);
+
+    // Echo, new in 0.5.0: appended, so existing automation keeps its indices.
+    b.since(2);
+    b.boolean("delayOn", "Delay", false, [](EngineSettings& s, float v) { s.fx.echo.on = v > 0.5f; });
+    b.choice("delaySync", "Delay Sync", {"Free", "1/4", "1/8", "1/8 dotted", "1/16", "1/4 triplet"}, 0,
+             [](EngineSettings& s, float v) {
+                 constexpr float beats[] = {0.0f, 1.0f, 0.5f, 0.75f, 0.25f, 2.0f / 3.0f};
+                 s.fx.echo.sync_beats = beats[juce::jlimit(0, 5, static_cast<int>(v))];
+             });
+    b.flt("delayTime", "Delay Time", skew(10.0f, 2000.0f, 350.0f), 375.0f,
+          [](EngineSettings& s, float v) { s.fx.echo.time_ms = v; }, nullptr, "ms");
+    b.flt("delayFeedback", "Delay Feedback", Range(0.0f, 0.95f), 0.35f,
+          [](EngineSettings& s, float v) { s.fx.echo.feedback = v; }, percent);
+    b.flt("delayDamping", "Delay Damping", skew(500.0f, 20000.0f, 5000.0f), 6000.0f,
+          [](EngineSettings& s, float v) { s.fx.echo.damping_hz = v; }, [](float v) { return hertz(v); });
+    b.flt("delayMix", "Delay Mix", Range(0.0f, 1.0f), 0.25f,
+          [](EngineSettings& s, float v) { s.fx.echo.mix = v; }, percent);
+    b.boolean("delayPingPong", "Delay Ping-Pong", false,
+              [](EngineSettings& s, float v) { s.fx.echo.ping_pong = v > 0.5f; });
 }
 
 }  // namespace

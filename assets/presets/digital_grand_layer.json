@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Digital Grand Layer",
   "category": "Keys",
+  "program": 37,
   "params": {
     "keyMode": "Dual",
     "toneBalance": 64,
@@ -107,6 +108,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 9.1
+    "master": 9.2
   }
 }

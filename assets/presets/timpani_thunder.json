@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Timpani Thunder",
   "category": "Textures",
+  "program": 92,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_timpani",
@@ -48,6 +49,6 @@
     "reverbSize": 1.0,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 8.2
+    "master": 8.7
   }
 }

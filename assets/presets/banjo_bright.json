@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Banjo Bright",
   "category": "Plucks",
+  "program": 66,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_banjo",

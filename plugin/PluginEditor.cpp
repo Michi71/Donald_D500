@@ -629,21 +629,40 @@ PresetBar::PresetBar(DonaldD500Processor& proc) : proc_(proc) {
         auto folder = userSampleFolder();
         if (folder.createDirectory()) folder.startAsProcess();
     };
-    current_ = proc_.getCurrentProgram();
     refresh();
+    current_ = entryForProgram(proc_.getCurrentProgram());
+    for (std::size_t i = 0; i < entries_.size(); ++i)   // a user preset loaded last wins
+        if (proc_.currentUserPreset() != File() && entries_[i].file == proc_.currentUserPreset())
+            current_ = static_cast<int>(i);
+    combo_.setSelectedId(current_ + 1, dontSendNotification);
     proc_.programChanges().addChangeListener(this);
 }
 
 PresetBar::~PresetBar() { proc_.programChanges().removeChangeListener(this); }
 
+int PresetBar::entryForProgram(int program) const {
+    for (std::size_t i = 0; i < entries_.size(); ++i)
+        if (entries_[i].factoryIndex == program) return static_cast<int>(i);
+    return -1;
+}
+
 void PresetBar::changeListenerCallback(ChangeBroadcaster*) {
+    const auto user = proc_.currentUserPreset();
+    if (user != File()) {
+        for (std::size_t i = 0; i < entries_.size(); ++i)
+            if (entries_[i].file == user) {
+                current_ = static_cast<int>(i);
+                combo_.setSelectedId(current_ + 1, dontSendNotification);
+            }
+        return;
+    }
     const int program = proc_.getCurrentProgram();
     if (current_ >= 0 && current_ < static_cast<int>(entries_.size())
         && entries_[static_cast<std::size_t>(current_)].factoryIndex == program)
         return;
-    // Factory presets come first in the list, in program order.
-    if (program < 0 || program >= static_cast<int>(entries_.size())) return;
-    current_ = program;
+    const int entry = entryForProgram(program);
+    if (entry < 0) return;
+    current_ = entry;
     combo_.setSelectedId(current_ + 1, dontSendNotification);
 }
 
@@ -652,9 +671,13 @@ void PresetBar::refresh() {
     const auto& factory = proc_.factoryPresets();
     for (std::size_t i = 0; i < factory.size(); ++i)
         entries_.push_back({factory[i].name, factory[i].category, static_cast<int>(i), {}});
-    auto files = userPresetFolder().findChildFiles(File::findFiles, false, "*.d500");
-    files.sort();
-    for (const auto& f : files) entries_.push_back({f.getFileNameWithoutExtension(), "User", -1, f});
+    // The menu groups by category and name; program numbers stay fixed apart from it.
+    std::stable_sort(entries_.begin(), entries_.end(), [](const Entry& a, const Entry& b) {
+        if ((a.category == "Init") != (b.category == "Init")) return a.category == "Init";
+        if (a.category != b.category) return a.category < b.category;
+        return a.name < b.name;
+    });
+    for (const auto& f : proc_.userPresetFiles()) entries_.push_back({f.getFileNameWithoutExtension(), "User", -1, f});
 
     combo_.clear(dontSendNotification);
     String lastCategory;
@@ -672,7 +695,7 @@ void PresetBar::select(int index) {
     if (index < 0 || index >= static_cast<int>(entries_.size())) return;
     const auto& e = entries_[static_cast<std::size_t>(index)];
     if (e.factoryIndex >= 0) proc_.setCurrentProgram(e.factoryIndex);
-    else applyPreset(proc_.parameters(), loadPresetFile(e.file));
+    else proc_.loadUserPreset(e.file);
     current_ = index;
     combo_.setSelectedId(index + 1, dontSendNotification);
 }
@@ -683,7 +706,7 @@ void PresetBar::step(int delta) {
 }
 
 void PresetBar::save() {
-    const auto folder = userPresetFolder();
+    const auto folder = proc_.userPresetDirectory();
     folder.createDirectory();
     chooser_ = std::make_unique<FileChooser>("Save preset", folder.getChildFile("My Sound.d500"), "*.d500");
     chooser_->launchAsync(FileBrowserComponent::saveMode | FileBrowserComponent::canSelectFiles
@@ -704,13 +727,13 @@ void PresetBar::save() {
 }
 
 void PresetBar::load() {
-    chooser_ = std::make_unique<FileChooser>("Load preset", userPresetFolder(), "*.d500;*.json");
+    chooser_ = std::make_unique<FileChooser>("Load preset", proc_.userPresetDirectory(), "*.d500;*.json");
     chooser_->launchAsync(FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles,
                           [this](const FileChooser& fc) {
                               const auto file = fc.getResult();
                               if (!file.existsAsFile()) return;
                               StringArray problems;
-                              if (applyPreset(proc_.parameters(), loadPresetFile(file), &problems))
+                              if (proc_.loadUserPreset(file, &problems))
                                   combo_.setText(file.getFileNameWithoutExtension(), dontSendNotification);
                               if (!problems.isEmpty())
                                   AlertWindow::showMessageBoxAsync(MessageBoxIconType::WarningIcon, "Preset",
@@ -769,7 +792,10 @@ Columns performancePage(AudioProcessorValueTreeState&) {
                                            {"lofiMix", "Mix"}}), 4, 0, nullptr},
             {"Reverb", {}, ids("", {{"reverbMix", "Mix"}, {"reverbDecay", "Decay"}, {"reverbSize", "Size"},
                                     {"reverbDamping", "Damping"}, {"reverbPredelay", "Predelay"},
-                                    {"reverbWidth", "Width"}}), 3, 0, nullptr},
+                                    {"reverbWidth", "Width"}}), 6, 0, nullptr},
+            {"Delay", "delayOn", ids("", {{"delaySync", "Sync"}, {"delayTime", "Time"}, {"delayFeedback", "Feedback"},
+                                          {"delayDamping", "Damping"}, {"delayMix", "Mix"},
+                                          {"delayPingPong", "Ping-Pong"}}), 3, 0, nullptr},
         },
     };
 }
@@ -934,6 +960,10 @@ void DonaldD500Editor::buildRules() {
     rule("rotarySpeed", [value] { return roundToInt(value("chorusMode")) == 4; });
     for (const char* id : {"lofiBits", "lofiRate", "lofiTone", "lofiMix"})
         rule(id, [value] { return value("lofiOn") > 0.5f; });
+    for (const char* id : {"delaySync", "delayFeedback", "delayDamping", "delayMix", "delayPingPong"})
+        rule(id, [value] { return value("delayOn") > 0.5f; });
+    // The time knob only counts when the echo is on and not synced to the host.
+    rule("delayTime", [value] { return value("delayOn") > 0.5f && roundToInt(value("delaySync")) == 0; });
     for (const char* id : {"reverbDecay", "reverbSize", "reverbDamping", "reverbPredelay", "reverbWidth"})
         rule(id, [value] { return value("reverbMix") > 0.0005f; });
 

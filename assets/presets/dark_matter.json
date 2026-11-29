@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Dark Matter",
   "category": "Pads",
+  "program": 56,
   "params": {
     "u_structure": 2,
     "u_ringMode": "Continuous",
@@ -62,6 +63,6 @@
     "reverbSize": 1.0,
     "reverbDamping": 4000.0,
     "reverbPredelay": 15.0,
-    "master": -4.7
+    "master": -4.6
   }
 }

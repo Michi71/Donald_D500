@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Square Lead",
   "category": "Leads",
+  "program": 47,
   "params": {
     "u_structure": 1,
     "u_lfo1Delay": 50,
@@ -70,6 +71,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 1.8
+    "master": -0.5
   }
 }

@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Glocken Halo",
   "category": "Bells",
+  "program": 21,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_glockenspiel",
@@ -58,6 +59,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 4.4
+    "master": 4.3
   }
 }

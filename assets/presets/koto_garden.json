@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Koto Garden",
   "category": "Plucks",
+  "program": 70,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_koto",

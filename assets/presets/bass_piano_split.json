@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Bass / Piano Split",
   "category": "Splits",
+  "program": 75,
   "params": {
     "keyMode": "Split",
     "splitPoint": 53,

@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Calliope Fair",
   "category": "Winds",
+  "program": 95,
   "params": {
     "u_structure": 6,
     "u_p1_sample": "loop_calliope",
@@ -50,6 +51,6 @@
     "lofiBits": 14.0,
     "lofiRate": 36000.0,
     "lofiTone": 12000.0,
-    "master": 8.4
+    "master": 8.6
   }
 }

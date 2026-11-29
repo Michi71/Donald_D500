@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Distant Voices",
   "category": "Atmos",
+  "program": 2,
   "params": {
     "keyMode": "Dual",
     "toneBalance": 50,
@@ -93,6 +94,6 @@
     "reverbSize": 0.95,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 6.4
+    "master": 5.3
   }
 }

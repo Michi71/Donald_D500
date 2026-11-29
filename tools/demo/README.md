@@ -19,8 +19,7 @@ python3 tools/demo/dd500_demo_midi.py tools/demo/DonaldD500-Demo.mid
 
 The setlist, the phrases (pad, arpeggio, bells, stabs, lead, organ, bass,
 split, drums) and the options per section are in `dd500_demo_midi.py`.
-Program numbers are read from `assets/presets` in the plugin's own order
-(Init first, then category and name), so adding a preset can shift them;
+Program numbers are the presets' fixed numbers (`tools/presets/programs.json`);
 CI regenerates the file and fails if it differs.
 
 ## Checking

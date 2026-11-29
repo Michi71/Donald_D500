@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Harmonic Glass",
   "category": "Plucks",
+  "program": 68,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_guitar_harmonics",
@@ -48,6 +49,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 4.7
+    "master": 3.2
   }
 }

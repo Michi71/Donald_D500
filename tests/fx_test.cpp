@@ -383,3 +383,157 @@ TEST_CASE("rotary: the engine's mod wheel switches the rotor", "[fx][rotary][eng
     for (int b = 0; b < 20; ++b) e.render(l.data(), r.data(), 4800);
     CHECK(e.fx_chain().chorus().horn_hz() > 6.0f);
 }
+
+namespace {
+
+// Impulse through an echo; returns the left and right outputs.
+std::pair<std::vector<float>, std::vector<float>> echo_impulse(const la::EchoSpec& spec, int n, double bpm = 0.0) {
+    la::Echo e;
+    e.prepare(kSR);
+    e.set(spec);
+    e.set_tempo(bpm);
+    e.reset();
+    std::vector<float> l(static_cast<std::size_t>(n), 0.0f), r = l;
+    l[0] = r[0] = 1.0f;
+    e.process(l.data(), r.data(), n);
+    return {l, r};
+}
+
+int loudest(const std::vector<float>& x, int from, int to) {
+    int at = from;
+    for (int i = from; i < to; ++i)
+        if (std::abs(x[static_cast<std::size_t>(i)]) > std::abs(x[static_cast<std::size_t>(at)])) at = i;
+    return at;
+}
+
+}  // namespace
+
+TEST_CASE("echo: off is exact", "[fx][echo]") {
+    la::Echo e;
+    e.prepare(kSR);
+    e.set({});   // on = false
+    auto l = sine(440.0, 4800), r = sine(660.0, 4800);
+    const auto il = l, ir = r;
+    e.process(l.data(), r.data(), 4800);
+    CHECK(l == il);
+    CHECK(r == ir);
+}
+
+TEST_CASE("echo: repeats at the set time, each one quieter by the feedback", "[fx][echo]") {
+    la::EchoSpec s;
+    s.on = true;
+    s.time_ms = 100.0f;
+    s.feedback = 0.5f;
+    s.damping_hz = 20000.0f;
+    s.mix = 0.5f;   // wet and dry both at full level
+    const auto [l, r] = echo_impulse(s, 24000);
+    CHECK(l[0] == Approx(1.0f));                       // dry stays
+    const int first = loudest(l, 100, 7200), second = loudest(l, 7200, 12000);
+    CHECK(std::abs(first - 4800) <= 2);
+    CHECK(std::abs(second - 9600) <= 2);
+    const double ratio = std::abs(l[static_cast<std::size_t>(second)]) / std::abs(l[static_cast<std::size_t>(first)]);
+    CHECK(ratio == Approx(0.5).margin(0.08));          // feedback (the damping takes a little)
+    CHECK(r[static_cast<std::size_t>(first)] == Approx(l[static_cast<std::size_t>(first)]));   // straight: both sides
+}
+
+TEST_CASE("echo: synced to the host tempo", "[fx][echo]") {
+    la::EchoSpec s;
+    s.on = true;
+    s.time_ms = 100.0f;      // ignored while a tempo is known
+    s.sync_beats = 0.5f;     // an eighth note
+    s.feedback = 0.0f;
+    s.mix = 0.5f;
+    const auto [l, r] = echo_impulse(s, 24000, 120.0);
+    CHECK(std::abs(loudest(l, 100, 24000) - 12000) <= 2);   // 250 ms at 120 BPM
+    const auto [l2, r2] = echo_impulse(s, 24000, 0.0);      // no tempo: the time in ms
+    CHECK(std::abs(loudest(l2, 100, 24000) - 4800) <= 2);
+}
+
+TEST_CASE("echo: ping-pong alternates the sides", "[fx][echo]") {
+    la::EchoSpec s;
+    s.on = true;
+    s.time_ms = 100.0f;
+    s.feedback = 0.6f;
+    s.damping_hz = 20000.0f;
+    s.mix = 0.5f;
+    s.ping_pong = true;
+    const auto [l, r] = echo_impulse(s, 24000);
+    auto at = [](const std::vector<float>& x, int i) { return std::abs(x[static_cast<std::size_t>(i)]); };
+    const int first = loudest(l, 100, 7200);
+    CHECK(std::abs(first - 4800) <= 2);
+    CHECK(at(r, first) < 1e-3);                          // first repeat: left only
+    const int second = loudest(r, 7200, 12000);
+    CHECK(std::abs(second - 9600) <= 2);
+    CHECK(at(l, second) < 1e-3);                         // second: right only
+}
+
+TEST_CASE("echo: high feedback stays bounded", "[fx][echo]") {
+    la::EchoSpec s;
+    s.on = true;
+    s.time_ms = 20.0f;
+    s.feedback = 0.95f;
+    s.mix = 1.0f;
+    la::Echo e;
+    e.prepare(kSR);
+    e.set(s);
+    auto l = sine(220.0, 96000), r = l;
+    e.process(l.data(), r.data(), 96000);
+    float peak = 0.0f;
+    for (float v : l) peak = std::max(peak, std::abs(v));
+    CHECK(std::isfinite(peak));
+    CHECK(peak < 20.0f);   // 1 / (1 - 0.95) is the ceiling for a coherent input
+}
+
+TEST_CASE("echo: a big time change bends the repeats, never plays them backwards", "[fx][echo]") {
+    // Sine into a 500 ms echo, then the time jumps to 50 ms. The read head may
+    // move at most half a sample per sample: the echo's pitch bends by at most
+    // a factor of 1.5 (a fifth) and never reverses.
+    la::EchoSpec s;
+    s.on = true;
+    s.time_ms = 500.0f;
+    s.feedback = 0.0f;
+    s.mix = 1.0f;   // wet only (dry 0 above a mix of 0.5)
+    la::Echo e;
+    e.prepare(kSR);
+    e.set(s);
+    auto l = sine(1000.0, 48000), r = l;
+    e.process(l.data(), r.data(), 48000);
+    s.time_ms = 50.0f;
+    e.set(s);
+    auto l2 = sine(1000.0, 24000), r2 = l2;
+    e.process(l2.data(), r2.data(), 24000);
+    // Zero crossings in the first 100 ms after the jump: the echo of a 1 kHz
+    // sine read at speed 1.5 (delay shrinking by 0.5 per sample) has about
+    // 150 periods; a backwards or faster read would have far more.
+    int crossings = 0;
+    for (std::size_t i = 1; i < 4800; ++i) crossings += (l2[i - 1] < 0.0f) != (l2[i] < 0.0f) ? 1 : 0;
+    CHECK(crossings / 2 <= 160);
+    CHECK(crossings / 2 >= 140);
+}
+
+TEST_CASE("echo: switched off, the repeats ring out, then it bypasses exactly", "[fx][echo]") {
+    la::EchoSpec s;
+    s.on = true;
+    s.time_ms = 200.0f;
+    s.feedback = 0.5f;
+    s.mix = 0.5f;
+    la::Echo e;
+    e.prepare(kSR);
+    e.set(s);
+    std::vector<float> l(4800, 0.0f), r = l;
+    l[0] = r[0] = 1.0f;
+    e.process(l.data(), r.data(), 4800);   // 100 ms: the impulse is in the line
+    s.on = false;
+    e.set(s);
+    // Repeats every 200 ms, each half as loud: below -100 dBFS after ~3.4 s.
+    std::vector<float> l2(240000, 0.0f), r2 = l2;
+    e.process(l2.data(), r2.data(), 240000);
+    float first = 0.0f;
+    for (std::size_t i = 4000; i < 6000; ++i) first = std::max(first, std::abs(l2[i]));
+    CHECK(first > 0.4f);                     // the repeat at 200 ms still sounds
+    CHECK_FALSE(e.tailing());                // rung out within 5 s
+    auto l3 = sine(440.0, 4800), r3 = l3;
+    const auto in = l3;
+    e.process(l3.data(), r3.data(), 4800);
+    CHECK(l3 == in);                         // and bypasses exactly again
+}

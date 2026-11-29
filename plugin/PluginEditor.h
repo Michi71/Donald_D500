@@ -210,6 +210,7 @@ private:
     void step(int delta);
     // Follows a program change that did not come from this bar (MIDI, host).
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
+    int entryForProgram(int program) const;   // -1 if none
     void save();
     void load();
 

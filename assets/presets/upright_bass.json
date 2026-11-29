@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Upright Bass",
   "category": "Bass",
+  "program": 17,
   "params": {
     "u_structure": 6,
     "u_p1_sample": "atk_bass_upright",
@@ -46,6 +47,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 7.4
+    "master": 8.1
   }
 }

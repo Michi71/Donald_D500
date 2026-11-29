@@ -78,15 +78,36 @@ void DonaldD500Processor::handleMidi(const juce::MidiMessage& m) {
     else if (m.isChannelPressure()) engine_.set_aftertouch(static_cast<float>(m.getChannelPressureValue()) / 127.0f);
     else if (m.isAllNotesOff()) engine_.all_notes_off();
     else if (m.isAllSoundOff()) engine_.all_sound_off();
+    else if (m.isControllerOfType(0)) bank_msb_ = m.getControllerValue();   // bank select
     else if (m.isProgramChange()) {
-        pendingProgram_.store(m.getProgramChangeNumber());
+        pendingProgram_.store(bank_msb_ * 128 + m.getProgramChangeNumber());
         triggerAsyncUpdate();
     }
 }
 
 void DonaldD500Processor::handleAsyncUpdate() {
-    const int program = pendingProgram_.exchange(-1);
-    if (program >= 0) setCurrentProgram(program);
+    const int pending = pendingProgram_.exchange(-1);
+    if (pending < 0) return;
+    const int bank = pending / 128, program = pending % 128;
+    if (bank == kFactoryBank) {
+        setCurrentProgram(program);
+    } else if (bank == kUserBank) {
+        const auto files = userPresetFiles();
+        if (program < files.size()) loadUserPreset(files[program]);
+    }
+}
+
+juce::Array<juce::File> DonaldD500Processor::userPresetFiles() const {
+    auto files = userPresetDir_.findChildFiles(juce::File::findFiles, false, "*.d500");
+    files.sort();
+    return files;
+}
+
+bool DonaldD500Processor::loadUserPreset(const juce::File& file, juce::StringArray* problems) {
+    if (!dd500::applyPreset(apvts_, dd500::loadPresetFile(file), problems)) return false;
+    currentUserPreset_ = file;
+    programChanges_.sendChangeMessage();
+    return true;
 }
 
 void DonaldD500Processor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
@@ -95,6 +116,11 @@ void DonaldD500Processor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     // A few hundred atomic loads; the settings are rebuilt (on the stack,
     // without allocation) only when something moved.
     if (reader_.poll()) applySettings(reader_.read());
+    double bpm = 0.0;
+    if (auto* head = getPlayHead())
+        if (const auto pos = head->getPosition())
+            if (const auto tempo = pos->getBpm()) bpm = *tempo;
+    engine_.set_tempo(bpm);
 
     const int numSamples = buffer.getNumSamples();
     keyboardState_.processNextMidiBuffer(midi, 0, numSamples, true);
@@ -120,6 +146,7 @@ void DonaldD500Processor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
 void DonaldD500Processor::setCurrentProgram(int index) {
     if (index < 0 || index >= static_cast<int>(factory_.size())) return;
     currentProgram_ = index;
+    currentUserPreset_ = juce::File();
     dd500::applyPreset(apvts_, factory_[static_cast<std::size_t>(index)].json);
     programChanges_.sendChangeMessage();
 }
@@ -146,6 +173,7 @@ void DonaldD500Processor::setStateInformation(const void* data, int sizeInBytes)
     const auto json = juce::JSON::parse(juce::String::fromUTF8(static_cast<const char*>(data), sizeInBytes));
     juce::StringArray problems;
     dd500::applyPreset(apvts_, json, &problems);
+    currentUserPreset_ = juce::File();   // the host's state, not a preset file
     for (const auto& p : problems) {
         DBG("state: " << p);
         juce::ignoreUnused(p);

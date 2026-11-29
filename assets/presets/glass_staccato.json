@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Glass Staccato",
   "category": "Bells",
+  "program": 20,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_xylophone",

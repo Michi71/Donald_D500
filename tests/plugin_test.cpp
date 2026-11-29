@@ -180,6 +180,8 @@ TEST_CASE("factory presets load cleanly and all sound", "[plugin][presets]") {
     CHECK(proc.getNumPrograms() == static_cast<int>(presets.size()));
     for (std::size_t i = 0; i < presets.size(); ++i) {
         INFO("preset " << presets[i].name);
+        // Fixed program numbers (tools/presets/programs.json), contiguous from 0.
+        CHECK(static_cast<int>(presets[i].json["program"]) == static_cast<int>(i));
         juce::StringArray problems;
         CHECK(dd500::applyPreset(proc.parameters(), presets[i].json, &problems));
         CHECK(problems.joinIntoString("; ") == "");
@@ -264,6 +266,8 @@ TEST_CASE("editor shows every parameter exactly once", "[plugin][editor]") {
     CHECK(twice.joinIntoString(", ") == "");
     CHECK(editor->presetBar().numEntries() >= 6);
 
+    // The menu groups by category, independent of the program numbers.
+    CHECK(editor->presetBar().selectedName() == "Init");
     // A program change from outside the bar (MIDI, host) shows up in it.
     proc.setCurrentProgram(5);
     juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
@@ -353,22 +357,25 @@ TEST_CASE("editor dims what does nothing in the current context", "[plugin][edit
 #include "preset_render.h"
 
 // The bank is levelled by tools/presets/make_presets.py --levels: towards
-// -18 dBFS RMS on a held chord, never past a -1.5 dBFS peak. Percussive
-// presets end up quieter by RMS because their peaks limit them first.
+// -17 LUFS integrated loudness on the phrase that suits the preset (chord,
+// line or hits; see preset_render.h), never past -1.5 dBTP. A preset may be
+// quieter only when the true-peak ceiling holds it back.
 TEST_CASE("every factory preset is levelled, unclipped and well-behaved", "[plugin][presets][loudness]") {
     JuceInit juce;
     DonaldD500Processor proc;
     for (int i = 0; i < proc.getNumPrograms(); ++i) {
         proc.setCurrentProgram(i);
         const auto& name = proc.factoryPresets()[static_cast<std::size_t>(i)].name;
-        const auto s = dd500::render::renderChord(proc);
-        INFO(name << ": rms " << s.rms_db << ", peak " << s.peak_db << ", tail " << s.tail_db);
+        const auto& preset = proc.factoryPresets()[static_cast<std::size_t>(i)];
+        const auto s = dd500::render::renderPreset(proc, preset);
+        INFO(name << ": " << s.lufs << " LUFS, true peak " << s.true_peak_db << ", tail " << s.tail_db);
         CHECK(s.finite);
         CHECK(s.true_peak_db <= -1.0);   // inter-sample peaks included
-        // Quieter than the window only when the peak ceiling holds it back
-        // (a dry click like Woodblock Ring has a 25 dB crest factor).
-        CHECK((s.rms_db >= -26.0 || s.true_peak_db >= -2.0));
-        CHECK(s.rms_db <= -16.5);
+        // Quieter only when held back by the true-peak ceiling or by the
+        // master's +12 dB maximum (sparse drum hits measure low in LUFS).
+        const float master = proc.parameters().getRawParameterValue("master")->load();
+        CHECK((s.lufs >= -18.0 || s.true_peak_db >= -2.0 || master >= 11.9f));
+        CHECK(s.lufs <= -16.0);
         CHECK(s.tail_db < -20.0);   // releases, does not hang
     }
 }
@@ -415,4 +422,46 @@ TEST_CASE("MIDI program change selects a factory preset on the message thread", 
     CHECK(proc.getCurrentProgram() == 0);   // not in the audio callback ...
     juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
     CHECK(proc.getCurrentProgram() == target);   // ... but right after it
+}
+
+TEST_CASE("bank select 1 + program change loads a user preset, bank 0 a factory one", "[plugin][presets]") {
+    JuceInit juce;
+    juce::TemporaryFile tmp;
+    const auto dir = tmp.getFile();
+    REQUIRE(dir.createDirectory());
+    DonaldD500Processor proc;
+    proc.setUserPresetDirectory(dir);
+    proc.setPlayConfigDetails(0, 2, 48000.0, 512);
+    proc.prepareToPlay(48000.0, 512);
+
+    // Two user presets that differ in the master level; file-name order is program order.
+    auto* master = proc.parameters().getParameter("master");
+    for (auto [name, db] : {std::pair{"A Quiet", -12.0f}, std::pair{"B Loud", 3.0f}}) {
+        master->setValueNotifyingHost(master->convertTo0to1(db));
+        REQUIRE(dd500::savePresetFile(dir.getChildFile(juce::String(name) + ".d500"),
+                                      dd500::capturePreset(proc.parameters(), name, "User")));
+    }
+    REQUIRE(proc.userPresetFiles().size() == 2);
+
+    auto send = [&](int bank, int program) {
+        juce::MidiBuffer midi;
+        midi.addEvent(juce::MidiMessage::controllerEvent(1, 0, bank), 0);
+        midi.addEvent(juce::MidiMessage::programChange(1, program), 1);
+        juce::AudioBuffer<float> buf(2, 512);
+        proc.processBlock(buf, midi);
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
+    };
+    proc.setCurrentProgram(3);
+    send(DonaldD500Processor::kUserBank, 0);
+    CHECK(proc.currentUserPreset().getFileNameWithoutExtension() == "A Quiet");
+    CHECK(proc.parameters().getRawParameterValue("master")->load() == Catch::Approx(-12.0f));
+    send(DonaldD500Processor::kUserBank, 1);
+    CHECK(proc.currentUserPreset().getFileNameWithoutExtension() == "B Loud");
+    CHECK(proc.parameters().getRawParameterValue("master")->load() == Catch::Approx(3.0f));
+    send(DonaldD500Processor::kUserBank, 7);   // no such user preset: nothing changes
+    CHECK(proc.currentUserPreset().getFileNameWithoutExtension() == "B Loud");
+    send(DonaldD500Processor::kFactoryBank, 5);
+    CHECK(proc.getCurrentProgram() == 5);
+    CHECK(proc.currentUserPreset() == juce::File());
+    dir.deleteRecursively();
 }

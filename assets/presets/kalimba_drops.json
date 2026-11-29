@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Kalimba Drops",
   "category": "Bells",
+  "program": 22,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_kalimba",

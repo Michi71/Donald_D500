@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Saw Bass",
   "category": "Bass",
+  "program": 13,
   "params": {
     "u_structure": 1,
     "u_p1_wave": "Saw",
@@ -61,6 +62,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": -2.4
+    "master": 4.0
   }
 }

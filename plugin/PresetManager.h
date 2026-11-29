@@ -24,6 +24,7 @@ struct Preset {
     juce::String name;
     juce::String category;
     juce::var json;
+    int program = -1;   // fixed MIDI program number (tools/presets/programs.json)
 };
 
 // Every parameter of apvts, as a preset.
@@ -37,6 +38,7 @@ bool applyPreset(juce::AudioProcessorValueTreeState& apvts, const juce::var& jso
                  juce::StringArray* problems = nullptr);
 
 // Factory presets compiled into the plugin: "Init" first, then by category and name.
+// Factory presets in program order: index == program number.
 std::vector<Preset> factoryPresets();
 
 // ~/Music/Donald D500/Presets

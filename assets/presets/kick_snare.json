@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Kick / Snare",
   "category": "Percussion",
+  "program": 63,
   "params": {
     "keyMode": "Split",
     "splitPoint": 60,
@@ -85,6 +86,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 7.0
+    "master": 12.0
   }
 }

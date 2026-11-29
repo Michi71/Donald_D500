@@ -68,7 +68,7 @@ continuously between mix and ring.
 - **PCM partial:** one of 105 factory samples (68 attacks including a drum kit and six long plucked basses, 37 loops; MIT, from MuseScore_General.sf2) or your own.
 - **Per partial:** pitch (coarse, fine, keyfollow, pitch envelope, bender, vibrato), a TVF lowpass with its own five-time envelope, keyfollow, bias, velocity and LFO, and a TVA with a five-time envelope, velocity and tremolo.
 - **Per tone:** three LFOs (triangle, saw, square, random; delay and fade-in; key or free sync) and a pitch envelope.
-- **Effects:** 80s DAC (rate and bit reduction), chorus / ensemble / dimension / rotary speaker, a 4-band EQ and an FDN reverb.
+- **Effects:** 80s DAC (rate and bit reduction), chorus / ensemble / dimension / rotary speaker, a 4-band EQ, a stereo delay (free or synced to the host tempo, ping-pong) and an FDN reverb.
 - **101 factory presets** in 14 categories: Keys, Bells, Pads, Strings, Brass, Winds, Leads, Bass, Plucks, Organs, Textures, Atmos, Percussion and Splits.
 
 ## Usage
@@ -80,7 +80,7 @@ continuously between mix and ring.
 - **Presets:** previous / next, the menu (grouped by category), **Save** and **Load**. User presets are `~/Music/Donald D500/Presets/<name>.d500` (JSON; samples are stored by name). The host's program list holds the factory presets; the plugin state uses the same format.
 - **Own samples:** **Samples** opens `~/Music/Donald D500/Samples`. WAV, AIFF and FLAC files there are loaded when the plugin starts (mono-mixed, up to 30 s). The root key comes from the file's metadata, or from a note name at the end of the file name (`Bell_C5.wav`), or defaults to C4; loops from the metadata.
 - **Keys:** the on-screen keyboard spans the window and can be folded away.
-- **MIDI:** program change (selects a factory preset), pitch bend (range per patch), mod wheel (vibrato, or the rotor speed when the rotary is set to Wheel), channel aftertouch (vibrato), sustain pedal, all notes off / all sound off.
+- **MIDI:** program change (selects a factory preset; the numbers are fixed, see `tools/presets/programs.json`, and new presets get new numbers at the end), bank select CC 0 (bank 0 = factory, bank 1 = your user presets in file-name order), pitch bend (range per patch), mod wheel (vibrato, or the rotor speed when the rotary is set to Wheel), channel aftertouch (vibrato), sustain pedal, all notes off / all sound off.
 - **Turning a knob** changes held notes too (levels, filter, pulse width, modulation depths, ring mix, balances); envelope times, LFO rates and the structure apply to the next note.
 
 ## How it works
@@ -90,9 +90,9 @@ continuously between mix and ring.
 - **Filter:** a zero-delay-feedback state-variable lowpass (TPT, after A. Simper), stable under audio-rate modulation, its cutoff modulated in octaves.
 - **Samples:** loaded off the audio thread; DC is removed (loops by their mean, one-shots by a zero-phase 5 Hz high-pass), an equal-power crossfade is baked into every loop, and a four-point Hermite interpolator reads them at any pitch. A 5 Hz DC blocker after the voice sum catches the DC that ring modulation makes.
 - **Voices:** a stolen voice fades over 3 ms instead of clicking; live edits of held notes are smoothed over 2 ms.
-- **Effects:** the reverb is an 8-line feedback delay network with a Hadamard matrix, its decay within 1 % of the set T60, its mix send-style (the dry signal stays full up to 0.5). The rotary speaker splits at 800 Hz into horn and drum, each with Doppler, amplitude modulation and its own spin-up time.
+- **Effects:** the reverb is an 8-line feedback delay network with a Hadamard matrix, its decay within 1 % of the set T60, its mix send-style (the dry signal stays full up to 0.5). The rotary speaker splits at 800 Hz into horn and drum, each with Doppler, amplitude modulation and its own spin-up time. The delay damps every repeat with a low-pass in its feedback path and glides instead of clicking when its time changes.
 - **Parameters:** 295 automatable parameters, each defined once together with its mapping onto the engine (`plugin/Parameters.cpp`), read on the audio thread without allocation.
-- **Factory bank:** presets are recipes in `tools/presets/make_presets.py`. `dd500_render OUT_DIR --wav` plays every preset through the real processor and writes a loudness report (RMS, sample peak, 4x-oversampled true peak) and WAV previews; `make_presets.py --levels report.json` levels the bank towards -18 dBFS RMS under a -1.5 dBTP ceiling. A test keeps every preset levelled, below -1 dBTP and releasing.
+- **Factory bank:** presets are recipes in `tools/presets/make_presets.py`. `dd500_render OUT_DIR --wav` plays every preset through the real processor with a phrase that suits it -- a held chord, a line of single notes for basses, leads and mono presets, alternating hits for the percussion kits -- and writes a loudness report (BS.1770 integrated loudness, RMS, 4x-oversampled true peak) and WAV previews; `make_presets.py --levels report.json` levels the bank towards -17 LUFS under a -1.5 dBTP ceiling. A test keeps every preset levelled, below -1 dBTP and releasing. `tools/presets/similarity.py RENDER_DIR` compares every pair of presets by spectrum, envelope and how the sound evolves, and fails on near-duplicates; CI runs it.
 - **Demo walkthrough:** [tools/demo](tools/demo/README.md) holds a five-minute MIDI tour of 26 presets with a marker per section; `dd500_play` plays it through the processor and checks that every section lands on its preset, sounds, does not clip and releases.
 - **Samples:** `tools/extract/sf2_extract.py` (standard library only) cuts attacks and loops out of SoundFonts, folds the SoundFont's own tuning into the root key, and writes 24-bit WAVs plus a manifest with the licence and source of every sample.
 

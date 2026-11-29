@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Glass EP",
   "category": "Keys",
+  "program": 38,
   "params": {
     "u_structure": 2,
     "u_ringMode": "Continuous",
@@ -52,6 +53,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 4.3
+    "master": 4.7
   }
 }

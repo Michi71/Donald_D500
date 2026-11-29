@@ -13,6 +13,18 @@ panel values (0..100 / -50..+50) the plugin stores.
   make_presets.py OUT_DIR --levels REPORT     first re-level from a loudness
                                               report (dd500_render) and update
                                               levels.json
+  make_presets.py --check-programs OLD        fail unless every program number
+                                              of an earlier release is kept; OLD
+                                              is its programs.json, or (releases
+                                              before 0.5.0) its assets/presets
+                                              folder, numbered by the old rule
+
+Program numbers are fixed: tools/presets/programs.json lists the presets in
+program order, a new preset is appended, and a preset that is in the list
+may not disappear -- a song that selects it by program change would get a
+different sound. A preset may be renamed: rename it in programs.json, too,
+and record the old name in tools/presets/renames.json ({"old": "new"}), so
+the release check knows the number still selects the same sound.
 
 Panel reminders: time 0..100 = 0, 1 ms .. 20 s geometric (50 ~ 140 ms,
 70 ~ 1 s, 80 ~ 2.8 s); cutoff 0..100 = 20 Hz .. 20 kHz (one octave per
@@ -28,7 +40,12 @@ import sys
 from pathlib import Path
 
 LEVELS_FILE = Path(__file__).resolve().parent / "levels.json"
-TARGET_RMS_DB = -18.0
+PROGRAMS_FILE = Path(__file__).resolve().parent / "programs.json"
+RENAMES_FILE = Path(__file__).resolve().parent / "renames.json"
+# Integrated loudness (BS.1770) of the phrase dd500_render plays for the
+# preset -- a chord, a line of single notes or alternating hits -- so a
+# pluck is judged by how loud it sounds, not by the RMS of its decay.
+TARGET_LUFS = -17.0
 PEAK_CEILING_DB = -1.5
 MASTER_MIN, MASTER_MAX = -24.0, 12.0
 
@@ -249,15 +266,19 @@ preset("Pads", "Warm Analog Pad",
        synth("u", 2, "Saw", amp=PAD, cutoff=44, reso=15, filt=dict(a=70, d=72, s=60, r=70), depth=10, fine=8),
        fx(chorus="Ensemble", cmix=0.5, rev=0.35, decay=4.0))
 preset("Pads", "Starlit Layer",
-       {"keyMode": "Dual", "toneBalance": 50},
-       tone("u", 3),
-       pcm("u", 1, "atk_celesta", amp=dict(a=0, d=66, s=60, r=60)),
-       synth("u", 2, "Sine", amp=dict(a=0, d=74, s=0, r=66), coarse=12, level=45, tvf_on=False),
-       tone("l", 1, lfo2Rate=40),
-       synth("l", 1, "Saw", amp=PAD, cutoff=48, filt=dict(a=72, d=70, s=65, r=70), depth=8, fine=-6),
-       synth("l", 2, "Square", amp=PAD, pw=35, cutoff=50, filt=dict(a=72, d=70, s=65, r=70), depth=8, fine=6,
-             pwLfo="LFO 2", pwLfoDepth=18),
-       fx(chorus="Ensemble", cmix=0.5, rev=0.45, decay=5.0, size=0.9))
+       # Twinkling: a music box ring-modulated with a sine a twelfth up, ping-
+       # pong echoes, over a soft pulse pad that breathes with slow PWM.
+       {"keyMode": "Dual", "toneBalance": 45},
+       tone("u", 4, ringMode="Continuous", ringMix=35),
+       pcm("u", 1, "atk_music_box", amp=dict(a=0, d=68, s=50, r=62)),
+       synth("u", 2, "Sine", amp=dict(a=0, d=70, s=0, r=62), coarse=19, level=60, tvf_on=False),
+       tone("l", 1, lfo2Rate=30),
+       synth("l", 1, "Square", amp=PAD, pw=50, cutoff=40, filt=dict(a=75, d=70, s=55, r=70), depth=6, fine=-5,
+             pwLfo="LFO 2", pwLfoDepth=30),
+       synth("l", 2, "Sine", amp=PAD, coarse=-12, level=55, tvf_on=False),
+       fx(chorus="Chorus", cmix=0.35, rev=0.45, decay=5.0, size=0.9,
+          delayOn=True, delaySync="1/8 dotted", delayFeedback=0.45, delayDamping=4500.0, delayMix=0.25,
+          delayPingPong=True))
 preset("Pads", "Glass Choir Pad",
        tone("u", 6),
        pcm("u", 1, "loop_choir_aah", amp=PAD),
@@ -619,7 +640,9 @@ preset("Bells", "Wooden Rain",
        pcm("u", 1, "atk_marimba", amp=dict(a=0, d=50, s=0, r=42), coarse=-12, cutoff=52),
        synth("u", 2, "Square", amp=dict(a=0, d=46, s=0, r=40), coarse=7, cutoff=40, reso=30,
              filt=dict(a=0, d=44, s=0, r=35), depth=16, level=65),
-       fx(chorus="Off", rev=0.22, decay=1.6, size=0.5, damp=3500.0))
+       fx(chorus="Off", rev=0.22, decay=1.6, size=0.5, damp=3500.0,
+          delayOn=True, delaySync="1/8 dotted", delayFeedback=0.4, delayDamping=3500.0, delayMix=0.22,
+          delayPingPong=True))
 preset("Bells", "Kalimba Ring",
        tone("u", 4, ringMode="Continuous", ringMix=25),
        pcm("u", 1, "atk_kalimba", amp=dict(a=0, d=64, s=75, r=55)),
@@ -774,11 +797,88 @@ def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
 
 
+class ProgramError(Exception):
+    pass
+
+
+def assign_programs(names: list[str], fixed: list[str]) -> list[str]:
+    """Program order: the fixed list, then new presets in recipe order.
+    A fixed preset that no longer exists is an error -- its number is taken."""
+    twice = sorted({n for n in fixed if fixed.count(n) > 1})
+    if twice:
+        raise ProgramError(f"programs.json lists presets twice: {twice}")
+    present = set(names)
+    gone = [n for n in fixed if n not in present]
+    if gone:
+        raise ProgramError(f"presets with a fixed program number are missing: {gone}; "
+                           "removing or renaming one changes what songs select (edit programs.json "
+                           "deliberately if that is intended)")
+    known = set(fixed)
+    return list(fixed) + [n for n in names if n not in known]
+
+
+def check_programs(old: list[str], new: list[str], renames: dict[str, str] | None = None) -> list[str]:
+    """Problems if `new` does not keep every number of `old` (a recorded
+    rename old -> new counts as the same preset)."""
+    renames = renames or {}
+    problems = []
+    for i, o in enumerate(old):
+        now = new[i] if i < len(new) else None
+        if now != renames.get(o, o):
+            problems.append(f"program {i}: was {o!r}, is {now!r}")
+    return problems
+
+
+def legacy_order(preset_dir: Path) -> list[str]:
+    """Program order of releases before fixed numbers: Init, then category, then name."""
+    items = []
+    for f in preset_dir.glob("*.json"):
+        j = json.loads(f.read_text())
+        items.append((j["name"] != "Init", j.get("category", ""), j["name"]))
+    if not items:
+        raise ProgramError(f"no presets in {preset_dir}")
+    return [name for *_, name in sorted(items)]
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("out_dir", type=Path)
+    ap.add_argument("out_dir", type=Path, nargs="?")
     ap.add_argument("--levels", type=Path, help="loudness report from dd500_render")
+    ap.add_argument("--check-programs", type=Path, metavar="OLD",
+                    help="programs.json or assets/presets folder of an earlier release")
     a = ap.parse_args(argv)
+
+    if a.check_programs:
+        if a.out_dir is not None or a.levels:
+            ap.error("--check-programs takes no OUT_DIR or --levels")
+        try:
+            old = legacy_order(a.check_programs) if a.check_programs.is_dir() else json.loads(a.check_programs.read_text())
+        except (OSError, ValueError, ProgramError) as e:
+            print(f"error: cannot read {a.check_programs}: {e}", file=sys.stderr)
+            return 2
+        renames = json.loads(RENAMES_FILE.read_text()) if RENAMES_FILE.exists() else {}
+        problems = check_programs(old, json.loads(PROGRAMS_FILE.read_text()), renames)
+        for p in problems:
+            print(f"error: {p}", file=sys.stderr)
+        print("program numbers: " + ("changed" if problems else "stable"))
+        return 1 if problems else 0
+    if a.out_dir is None:
+        ap.error("OUT_DIR is required")
+
+    names = [name for _, name, _ in PRESETS]
+    if len(names) != len(set(names)):
+        print("error: duplicate preset names", file=sys.stderr)
+        return 1
+
+    fixed: list[str] = json.loads(PROGRAMS_FILE.read_text()) if PROGRAMS_FILE.exists() else []
+    try:
+        order = assign_programs(names, fixed)
+    except ProgramError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    if order != fixed:
+        PROGRAMS_FILE.write_text(json.dumps(order, indent=2) + "\n")
+    program = {name: i for i, name in enumerate(order)}
 
     levels: dict[str, float] = json.loads(LEVELS_FILE.read_text()) if LEVELS_FILE.exists() else {}
     if a.levels:
@@ -787,21 +887,16 @@ def main(argv: list[str]) -> int:
             if e["name"] == "Init":
                 continue
             # The report was rendered with the master the presets had then.
-            # Raise towards the loudness target, but never past the peak
+            # Move towards the loudness target, but never past the true-peak
             # ceiling: percussive sounds have a high crest factor.
             current = e.get("master_db", 0.0)
             # The ceiling holds for the true (inter-sample) peak where the report has it.
             peak = max(e["peak_db"], e.get("true_peak_db", e["peak_db"]))
-            gain = min(TARGET_RMS_DB - e["rms_db"], PEAK_CEILING_DB - peak)
+            gain = min(TARGET_LUFS - e["lufs"], PEAK_CEILING_DB - peak)
             levels[e["name"]] = round(max(MASTER_MIN, min(MASTER_MAX, current + gain)), 1)
         current = {name for _, name, _ in PRESETS}
         levels = {k: v for k, v in levels.items() if k in current}   # drop renamed / removed presets
         LEVELS_FILE.write_text(json.dumps(dict(sorted(levels.items())), indent=2) + "\n")
-
-    names = [name for _, name, _ in PRESETS]
-    if len(names) != len(set(names)):
-        print("error: duplicate preset names", file=sys.stderr)
-        return 1
 
     a.out_dir.mkdir(parents=True, exist_ok=True)
     keep = set()
@@ -812,7 +907,8 @@ def main(argv: list[str]) -> int:
         file = a.out_dir / f"{slug(name)}.json"
         keep.add(file.name)
         file.write_text(json.dumps({"format": "donald-d500-preset", "version": 1, "name": name,
-                                    "category": category, "params": params}, indent=2) + "\n")
+                                    "category": category, "program": program[name], "params": params},
+                                   indent=2) + "\n")
     for p in sorted(a.out_dir.glob("*.json")):
         if p.name not in keep:
             print(f"note: {p.name} is not generated by this script", file=sys.stderr)

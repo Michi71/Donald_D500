@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Orchestra Hit 80s",
   "category": "Strings",
+  "program": 82,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_orchestra_hit",
@@ -62,6 +63,6 @@
     "lofiBits": 10.0,
     "lofiRate": 22000.0,
     "lofiTone": 9000.0,
-    "master": 6.9
+    "master": 6.8
   }
 }

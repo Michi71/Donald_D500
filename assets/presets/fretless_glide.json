@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Fretless Glide",
   "category": "Bass",
+  "program": 8,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_bass_fretless",

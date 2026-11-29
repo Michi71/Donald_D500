@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Glass Choir Pad",
   "category": "Pads",
+  "program": 57,
   "params": {
     "u_structure": 6,
     "u_p1_sample": "loop_choir_aah",
@@ -46,6 +47,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 6.3
+    "master": 5.6
   }
 }

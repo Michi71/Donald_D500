@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Slap Synth Bass",
   "category": "Bass",
+  "program": 14,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_bass_slap",
@@ -59,6 +60,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 3.9
+    "master": 11.2
   }
 }

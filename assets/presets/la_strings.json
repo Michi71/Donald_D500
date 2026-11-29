@@ -3,6 +3,7 @@
   "version": 1,
   "name": "LA Strings",
   "category": "Strings",
+  "program": 81,
   "params": {
     "u_structure": 3,
     "u_p1_sample": "atk_strings_bow",
@@ -58,6 +59,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": -0.0
+    "master": -0.6
   }
 }

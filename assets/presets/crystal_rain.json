@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Crystal Rain",
   "category": "Textures",
+  "program": 88,
   "params": {
     "u_structure": 3,
     "u_lfo3Wave": "Random",
@@ -52,6 +53,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 25.0,
-    "master": 2.1
+    "master": 1.3
   }
 }

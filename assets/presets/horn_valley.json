@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Horn Valley",
   "category": "Winds",
+  "program": 97,
   "params": {
     "u_structure": 6,
     "u_p1_sample": "loop_french_horn",
@@ -46,6 +47,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 3.5
+    "master": 2.5
   }
 }
