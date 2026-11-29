@@ -890,7 +890,8 @@ def main(argv: list[str]) -> int:
             # Move towards the loudness target, but never past the true-peak
             # ceiling: percussive sounds have a high crest factor.
             current = e.get("patch_level_db", 0.0)
-            # The ceiling holds for the true (inter-sample) peak where the report has it.
+            # The ceiling holds for the true (inter-sample) peak of typical
+            # playing; harder playing is caught by the safety limiter.
             peak = max(e["peak_db"], e.get("true_peak_db", e["peak_db"]))
             gain = min(TARGET_LUFS - e["lufs"], PEAK_CEILING_DB - peak)
             levels[e["name"]] = round(max(LEVEL_MIN, min(LEVEL_MAX, current + gain)), 1)

@@ -45,14 +45,15 @@ int main(int argc, char** argv) {
         e->setProperty("rms_db", s.rms_db);
         e->setProperty("peak_db", s.peak_db);
         e->setProperty("true_peak_db", s.true_peak_db);
+        e->setProperty("hard_true_peak_db", s.hard_true_peak_db);
         e->setProperty("tail_db", s.tail_db);
         e->setProperty("finite", s.finite);
         entries.add(juce::var(e));
-        const bool bad = !s.finite || s.true_peak_db > -1.0 || s.lufs < -60.0;
+        const bool bad = !s.finite || s.true_peak_db > -1.0 || s.hard_true_peak_db > -0.3 || s.lufs < -60.0;
         problems += bad ? 1 : 0;
-        std::printf("%-26s %-5s %6.1f LUFS  rms %6.1f  true peak %6.1f  tail %6.1f dBFS%s\n", preset.name.toRawUTF8(),
-                    dd500::render::phraseName(dd500::render::phraseFor(preset)), s.lufs, s.rms_db, s.true_peak_db,
-                    s.tail_db, bad ? "   <-- check" : "");
+        std::printf("%-26s %-5s %6.1f LUFS  rms %6.1f  true peak %6.1f (hard %6.1f)  tail %6.1f dBFS%s\n",
+                    preset.name.toRawUTF8(), dd500::render::phraseName(dd500::render::phraseFor(preset)), s.lufs,
+                    s.rms_db, s.true_peak_db, s.hard_true_peak_db, s.tail_db, bad ? "   <-- check" : "");
 
         if (wav) {
             const auto file = dir.getChildFile(juce::File::createLegalFileName(preset.name) + ".wav");

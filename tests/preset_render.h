@@ -9,8 +9,12 @@
 //   Hits   -- a groove on the two halves of the keyboard (percussion kits):
 //             hits alone and together, accents at full velocity; 4 s in all
 // and measures its integrated loudness (ITU-R BS.1770 / EBU R128: K-weighted,
-// 400 ms blocks, absolute and relative gate), true peak and tail. Shared by
-// dd500_render and the tests.
+// 400 ms blocks, absolute and relative gate), true peak and tail. A second,
+// "hard" take -- every note at full velocity, the chord struck on one
+// sample -- gives the true peak the preset reaches when played as hard as it
+// gets, through the safety limiter. The typical take is measured without
+// the limiter, so the level it sets is honest. Shared by dd500_render and
+// the tests.
 #pragma once
 
 #include <algorithm>
@@ -45,6 +49,7 @@ struct Stats {
     double peak_db = -200.0;     // whole render
     double tail_db = -200.0;     // last 100 ms
     double true_peak_db = -200.0;   // 4x oversampled (windowed-sinc), as in EBU R128
+    double hard_true_peak_db = -200.0;   // the same, played as hard as it gets
     bool finite = true;
 };
 
@@ -123,7 +128,8 @@ struct Note {
     float velocity = 0.8f;
 };
 
-inline std::vector<Note> phraseNotes(Phrase phrase, const Preset& preset, double sr) {
+// hard: full velocity everywhere and the chord struck on one sample.
+inline std::vector<Note> phraseNotes(Phrase phrase, const Preset& preset, double sr, bool hard = false) {
     std::vector<Note> notes;
     auto at = [sr](double s) { return static_cast<int>(sr * s); };
     switch (phrase) {
@@ -131,7 +137,7 @@ inline std::vector<Note> phraseNotes(Phrase phrase, const Preset& preset, double
             // Spread by 12 ms like a played chord; struck on one sample, the
             // attacks of plucked sounds would add up as no player hears them.
             int k = 0;
-            for (int n : {48, 52, 55, 60}) notes.push_back({n, at(0.012 * k++), at(1.5)});
+            for (int n : {48, 52, 55, 60}) notes.push_back({n, hard ? 0 : at(0.012 * k++), at(1.5)});
             break;
         }
         case Phrase::Line: {
@@ -157,18 +163,15 @@ inline std::vector<Note> phraseNotes(Phrase phrase, const Preset& preset, double
             break;
         }
     }
+    if (hard)
+        for (auto& n : notes) n.velocity = 1.0f;
     return notes;
 }
 
-inline Stats renderPreset(DonaldD500Processor& proc, const Preset& preset, double sr = 48000.0,
-                          juce::AudioBuffer<float>* keep = nullptr) {
+// Plays notes through the processor from a clean state; total samples.
+inline juce::AudioBuffer<float> playNotes(DonaldD500Processor& proc, const std::vector<Note>& notes, int total,
+                                          double sr) {
     constexpr int kBlock = 512;
-    const Phrase phrase = phraseFor(preset);
-    const auto notes = phraseNotes(phrase, preset, sr);
-    const int total = static_cast<int>(sr * (phrase == Phrase::Chord ? 3.0 : 4.0));
-    int lastOff = 0;
-    for (const auto& n : notes) lastOff = std::max(lastOff, n.off);
-
     proc.setPlayConfigDetails(0, 2, sr, kBlock);
     proc.prepareToPlay(sr, kBlock);   // clean engine and effects
     juce::AudioBuffer<float> out(2, total);
@@ -187,6 +190,37 @@ inline Stats renderPreset(DonaldD500Processor& proc, const Preset& preset, doubl
         proc.processBlock(buf, midi);
         for (int ch = 0; ch < 2; ++ch) out.copyFrom(ch, pos, buf, ch, 0, n);
     }
+    juce::MidiBuffer off;
+    off.addEvent(juce::MidiMessage::allSoundOff(1), 0);
+    buf.setSize(2, kBlock, false, false, true);
+    proc.processBlock(buf, off);
+    return out;
+}
+
+inline double bufferTruePeakDb(const juce::AudioBuffer<float>& b) {
+    double peak = 0.0;
+    for (int ch = 0; ch < b.getNumChannels(); ++ch) {
+        const float* x = b.getReadPointer(ch);
+        for (int i = 0; i < b.getNumSamples(); ++i) peak = std::max(peak, static_cast<double>(std::abs(x[i])));
+        peak = std::max(peak, truePeak(x, b.getNumSamples()));
+    }
+    return toDb(peak);
+}
+
+inline Stats renderPreset(DonaldD500Processor& proc, const Preset& preset, double sr = 48000.0,
+                          juce::AudioBuffer<float>* keep = nullptr) {
+    const Phrase phrase = phraseFor(preset);
+    const auto notes = phraseNotes(phrase, preset, sr);
+    const int total = static_cast<int>(sr * (phrase == Phrase::Chord ? 3.0 : 4.0));
+    int lastOff = 0;
+    for (const auto& n : notes) lastOff = std::max(lastOff, n.off);
+    // The typical take without the safety limiter, so a preset levelled too
+    // hot shows; the hard take with it, as a player would hear it.
+    auto* limiter = proc.parameters().getParameter("limiterOn");
+    const float limiterWas = limiter->getValue();
+    limiter->setValueNotifyingHost(0.0f);
+    auto out = playNotes(proc, notes, total, sr);
+    limiter->setValueNotifyingHost(1.0f);
 
     Stats s;
     double sum = 0.0, peak = 0.0, tail = 0.0;
@@ -205,14 +239,11 @@ inline Stats renderPreset(DonaldD500Processor& proc, const Preset& preset, doubl
     s.rms_db = toDb(std::sqrt(sum / (2.0 * (lastOff - from))));
     s.peak_db = toDb(peak);
     s.tail_db = toDb(std::sqrt(tail / (2.0 * (total - tailFrom))));
-    s.true_peak_db = toDb(std::max({peak, truePeak(out.getReadPointer(0), total), truePeak(out.getReadPointer(1), total)}));
+    s.true_peak_db = bufferTruePeakDb(out);
     s.lufs = s.finite ? integratedLoudness(out, sr) : -200.0;
+    s.hard_true_peak_db = bufferTruePeakDb(playNotes(proc, phraseNotes(phrase, preset, sr, true), total, sr));
+    limiter->setValueNotifyingHost(limiterWas);
     if (keep != nullptr) *keep = std::move(out);
-
-    juce::MidiBuffer off;
-    off.addEvent(juce::MidiMessage::allSoundOff(1), 0);
-    buf.setSize(2, kBlock, false, false, true);
-    proc.processBlock(buf, off);
     return s;
 }
 

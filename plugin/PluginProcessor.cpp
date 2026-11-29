@@ -44,7 +44,9 @@ dd500::EngineSettings DonaldD500Processor::currentSettings() {
 void DonaldD500Processor::applyOversampling(int factor) {
     engine_.prepare(sampleRate_, factor);
     oversampling_ = factor;
-    setLatencySamples(static_cast<int>(std::lround(engine_.latency_samples())));
+    // The oversampling filter's delay plus the limiter's lookahead (always
+    // there, so switching the limiter never changes the latency).
+    setLatencySamples(static_cast<int>(std::lround(engine_.latency_samples())) + limiter_.latency());
 }
 
 void DonaldD500Processor::applySettings(const dd500::EngineSettings& s) {
@@ -53,10 +55,12 @@ void DonaldD500Processor::applySettings(const dd500::EngineSettings& s) {
     engine_.set_patch(s.patch);
     engine_.set_fx(s.fx);
     gain_ = juce::Decibels::decibelsToGain(s.master_db + s.patch_level_db);
+    limiter_.set_on(s.limiter_on);
 }
 
 void DonaldD500Processor::prepareToPlay(double sampleRate, int) {
     sampleRate_ = sampleRate;
+    limiter_.prepare(static_cast<float>(sampleRate));   // before the latency is reported
     const auto s = currentSettings();
     applyOversampling(s.oversampling);
     applySettings(s);
@@ -79,14 +83,14 @@ void DonaldD500Processor::handleMidi(const juce::MidiMessage& m) {
     else if (m.isChannelPressure()) engine_.set_aftertouch(static_cast<float>(m.getChannelPressureValue()) / 127.0f);
     else if (m.isAllNotesOff()) engine_.all_notes_off();
     else if (m.isAllSoundOff()) engine_.all_sound_off();
-    else if (m.isControllerOfType(0)) bank_msb_ = m.getControllerValue();    // bank select MSB
-    else if (m.isControllerOfType(32)) bank_lsb_ = m.getControllerValue();   // bank select LSB
-    else if (m.isProgramChange()) {
-        // Bank 1 is the user bank whichever byte carries it: MSB 1 / LSB 0
-        // or MSB 0 / LSB 1. Every other bank number is ignored.
-        const int bank = bank_msb_ * 128 + bank_lsb_;
-        const int which = bank == 0 ? kFactoryBank : (bank == 1 || bank == 128) ? kUserBank : -1;
-        if (which >= 0) pendingProgram_.store(which * 128 + m.getProgramChangeNumber());
+    else if (m.isControllerOfType(0)) {   // bank select MSB; a new MSB starts the LSB over
+        bank_msb_ = m.getControllerValue();
+        bank_lsb_ = 0;
+    } else if (m.isControllerOfType(32)) {
+        bank_lsb_ = m.getControllerValue();   // bank select LSB
+    } else if (m.isProgramChange()) {
+        if (const int which = bankFor(bank_msb_, bank_lsb_); which >= 0)
+            pendingProgram_.store(which * 128 + m.getProgramChangeNumber());
     }
 }
 
@@ -146,6 +150,8 @@ void DonaldD500Processor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     for (int ch = 2; ch < buffer.getNumChannels(); ++ch) buffer.clear(ch, 0, numSamples);
     buffer.applyGainRamp(0, numSamples, lastGain_, gain_);
     lastGain_ = gain_;
+    limiter_.process(buffer.getWritePointer(0), buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr,
+                     numSamples);
 }
 
 void DonaldD500Processor::setCurrentProgram(int index) {

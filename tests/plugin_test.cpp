@@ -61,7 +61,7 @@ TEST_CASE("processor loads the factory samples and plays every structure", "[plu
     CHECK(pcm1->choices.contains("atk_marimba"));
     CHECK(pcm1->choices.contains("loop_flute"));
     CHECK(pcm1->getCurrentChoiceName() == "atk_marimba");
-    CHECK(proc.getLatencySamples() == 24);
+    CHECK(proc.getLatencySamples() == 24 + 72);   // halfband 23.5 rounded, limiter lookahead 1.5 ms
 
     for (int structure = 1; structure <= 7; ++structure) {
         INFO("structure " << structure);
@@ -370,7 +370,8 @@ TEST_CASE("every factory preset is levelled, unclipped and well-behaved", "[plug
         const auto s = dd500::render::renderPreset(proc, preset);
         INFO(name << ": " << s.lufs << " LUFS, true peak " << s.true_peak_db << ", tail " << s.tail_db);
         CHECK(s.finite);
-        CHECK(s.true_peak_db <= -1.0);   // inter-sample peaks included
+        CHECK(s.true_peak_db <= -1.0);        // typical playing: under the limiter's ceiling
+        CHECK(s.hard_true_peak_db <= -0.3);   // played as hard as it gets: the limiter holds it
         // Quieter only when the true-peak ceiling holds it back. Init keeps
         // the neutral defaults and is not levelled.
         if (name != "Init") CHECK((s.lufs >= -18.0 || s.true_peak_db >= -2.0));
@@ -464,27 +465,35 @@ TEST_CASE("bank select 1 + program change loads a user preset, bank 0 a factory 
     CHECK(proc.getCurrentProgram() == 5);
     CHECK(proc.currentUserPreset() == juce::File());
 
-    // The other convention: the user bank in the LSB (CC 32), MSB 0.
-    {
+    // Raw bank bytes, waiting for the timer until the expected preset is
+    // loaded (or 2 s have passed) instead of a fixed time.
+    auto sendRaw = [&](std::initializer_list<std::pair<int, int>> ccs, int program, const juce::String& expect,
+                       int waitMs = 2000) {
         juce::MidiBuffer midi;
-        midi.addEvent(juce::MidiMessage::controllerEvent(1, 0, 0), 0);
-        midi.addEvent(juce::MidiMessage::controllerEvent(1, 32, 1), 0);
-        midi.addEvent(juce::MidiMessage::programChange(1, 0), 1);
+        for (auto [cc, value] : ccs) midi.addEvent(juce::MidiMessage::controllerEvent(1, cc, value), 0);
+        midi.addEvent(juce::MidiMessage::programChange(1, program), 1);
         juce::AudioBuffer<float> buf(2, 512);
         proc.processBlock(buf, midi);
-        juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
-    }
-    CHECK(proc.currentUserPreset().getFileNameWithoutExtension() == "A Quiet");
-    // An unknown bank (MSB 5) is ignored.
-    {
-        juce::MidiBuffer midi;
-        midi.addEvent(juce::MidiMessage::controllerEvent(1, 0, 5), 0);
-        midi.addEvent(juce::MidiMessage::controllerEvent(1, 32, 0), 0);
-        midi.addEvent(juce::MidiMessage::programChange(1, 9), 1);
-        juce::AudioBuffer<float> buf(2, 512);
-        proc.processBlock(buf, midi);
-        juce::MessageManager::getInstance()->runDispatchLoopUntil(50);
-    }
-    CHECK(proc.currentUserPreset().getFileNameWithoutExtension() == "A Quiet");
+        const auto deadline = juce::Time::getMillisecondCounter() + static_cast<juce::uint32>(waitMs);
+        while (proc.currentUserPreset().getFileNameWithoutExtension() != expect
+               && juce::Time::getMillisecondCounter() < deadline)
+            juce::MessageManager::getInstance()->runDispatchLoopUntil(10);
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(30);   // and nothing else arrives
+        return proc.currentUserPreset().getFileNameWithoutExtension();
+    };
+    CHECK(sendRaw({{0, 0}, {32, 1}}, 0, "A Quiet") == "A Quiet");    // LSB convention
+    CHECK(sendRaw({{0, 1}, {32, 1}}, 1, "B Loud") == "B Loud");      // both bytes say 1
+    CHECK(sendRaw({{32, 1}}, 0, "A Quiet") == "A Quiet");            // LSB alone after MSB 1
+    CHECK(sendRaw({{0, 1}}, 1, "B Loud") == "B Loud");               // a new MSB clears a stale LSB
+    // Ignored banks (the positive cases above prove delivery within 20 ms;
+    // 200 ms is ten timer ticks).
+    CHECK(sendRaw({{0, 0}, {32, 5}}, 0, "A Quiet", 200) == "B Loud");   // bank 5
+    CHECK(sendRaw({{0, 2}}, 0, "A Quiet", 200) == "B Loud");            // bank 256
+
+    CHECK(DonaldD500Processor::bankFor(0, 0) == DonaldD500Processor::kFactoryBank);
+    for (auto [msb, lsb] : {std::pair{1, 0}, std::pair{0, 1}, std::pair{1, 1}})
+        CHECK(DonaldD500Processor::bankFor(msb, lsb) == DonaldD500Processor::kUserBank);
+    for (auto [msb, lsb] : {std::pair{0, 5}, std::pair{5, 0}, std::pair{2, 0}, std::pair{1, 2}})
+        CHECK(DonaldD500Processor::bankFor(msb, lsb) == -1);
     dir.deleteRecursively();
 }

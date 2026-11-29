@@ -28,6 +28,7 @@ struct EngineSettings {
     int oversampling = 2;
     float master_db = 0.0f;
     float patch_level_db = 0.0f;   // the preset's own level, set by the bank levelling
+    bool limiter_on = true;        // the output's safety limiter
 };
 
 using Apply = std::function<void(EngineSettings&, float)>;

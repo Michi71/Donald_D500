@@ -400,6 +400,9 @@ void addEffects(Builder& b) {
     // before keep their Master value and this default: they sound the same.
     b.flt("patchLevel", "Patch Level", Range(-24.0f, 24.0f, 0.1f), 0.0f,
           [](EngineSettings& s, float v) { s.patch_level_db = v; }, nullptr, "dB");
+    // A lookahead limiter at -1 dBFS after Master, so even the hardest playing
+    // never clips; below the ceiling it changes nothing. Also new in 0.5.0.
+    b.boolean("limiterOn", "Safety Limiter", true, [](EngineSettings& s, float v) { s.limiter_on = v > 0.5f; });
 }
 
 }  // namespace

@@ -13,6 +13,7 @@
 #include <vector>
 
 #include <la/engine.h>
+#include <la/limiter.h>
 
 #include "Parameters.h"
 #include "PresetManager.h"
@@ -20,7 +21,8 @@
 class DonaldD500Processor final : public juce::AudioProcessor, private juce::Timer {
 public:
     DonaldD500Processor();
-    ~DonaldD500Processor() override = default;
+    // Stops the program-change timer before any member it uses is destroyed.
+    ~DonaldD500Processor() override { stopTimer(); }
 
     void prepareToPlay(double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
@@ -42,7 +44,7 @@ public:
 
     // Programs are the factory presets.
     int getNumPrograms() override { return juce::jmax(1, static_cast<int>(factory_.size())); }
-    int getCurrentProgram() override { return currentProgram_; }
+    int getCurrentProgram() override { return currentProgram_.load(); }
     void setCurrentProgram(int index) override;
     const juce::String getProgramName(int index) override;
     // Tells the editor when the program changed (from MIDI, the host or the editor itself).
@@ -61,6 +63,14 @@ public:
     }
 
     static constexpr int kFactoryBank = 0, kUserBank = 1;
+    // Bank select bytes -> kFactoryBank, kUserBank or -1 (ignored). The user
+    // bank is "1" in whichever byte a controller uses: MSB 1 (LSB 0 or 1) or
+    // MSB 0 / LSB 1.
+    static int bankFor(int msb, int lsb) noexcept {
+        if (msb == 0 && lsb == 0) return kFactoryBank;
+        if ((msb == 1 && lsb <= 1) || (msb == 0 && lsb == 1)) return kUserBank;
+        return -1;
+    }
     void changeProgramName(int, const juce::String&) override {}
 
     void getStateInformation(juce::MemoryBlock& destData) override;
@@ -98,9 +108,10 @@ private:
     juce::AudioProcessorValueTreeState apvts_;
     dd500::ParameterReader reader_;
     la::Engine engine_;
+    la::Limiter limiter_;
     juce::MidiKeyboardState keyboardState_;
     std::vector<dd500::Preset> factory_;
-    int currentProgram_ = 0;
+    std::atomic<int> currentProgram_{0};   // hosts may set programs off the message thread
     std::atomic<int> pendingProgram_{-1};   // bank * 128 + program, -1 = none
     int bank_msb_ = 0, bank_lsb_ = 0;       // audio thread
     juce::File userPresetDir_ = dd500::userPresetFolder();

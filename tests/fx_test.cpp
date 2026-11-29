@@ -4,10 +4,12 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
+#include <limits>
 #include <vector>
 
 #include <la/engine.h>
 #include <la/fx.h>
+#include <la/limiter.h>
 
 using Catch::Approx;
 
@@ -536,4 +538,80 @@ TEST_CASE("echo: switched off, the repeats ring out, then it bypasses exactly", 
     const auto in = l3;
     e.process(l3.data(), r3.data(), 4800);
     CHECK(l3 == in);                         // and bypasses exactly again
+}
+
+TEST_CASE("limiter: below the ceiling it is a pure delay", "[fx][limiter]") {
+    la::Limiter lim;
+    lim.prepare(kSR);
+    const int d = lim.latency();
+    CHECK(d == 72);   // 1.5 ms at 48 kHz
+    auto l = sine(440.0, 4800, 0.8f), r = sine(660.0, 4800, 0.8f);   // -1.9 dBFS: under -1
+    const auto il = l, ir = r;
+    lim.process(l.data(), r.data(), 4800);
+    for (int i = d; i < 4800; ++i) {
+        REQUIRE(l[static_cast<std::size_t>(i)] == il[static_cast<std::size_t>(i - d)]);
+        REQUIRE(r[static_cast<std::size_t>(i)] == ir[static_cast<std::size_t>(i - d)]);
+    }
+}
+
+TEST_CASE("limiter: peaks above the ceiling are turned down, never past it", "[fx][limiter]") {
+    la::Limiter lim;
+    lim.prepare(kSR);
+    // A sine at +6 dBFS with a single +12 dBFS spike on the right.
+    auto l = sine(220.0, 48000, 2.0f), r = sine(330.0, 48000, 1.0f);
+    r[20000] = 4.0f;
+    const auto il = l, ir = r;
+    lim.process(l.data(), r.data(), 48000);
+    float peak = 0.0f;
+    for (std::size_t i = 0; i < l.size(); ++i) peak = std::max({peak, std::abs(l[i]), std::abs(r[i])});
+    CHECK(peak <= 0.8912509f * 1.0001f);   // -1 dBFS
+    CHECK(peak > 0.85f);                   // and it does not pump far below
+    // Stereo-linked: when the spike on the right comes out, both channels get
+    // the same gain -- the spike's, far below what the left alone would need.
+    const std::size_t at = 20000 + 72;
+    const float gr = r[at] / ir[20000];
+    CHECK(gr == Catch::Approx(0.8912509f / 4.0f).margin(1e-3));
+    if (std::abs(il[20000]) > 0.1f) CHECK(l[at] / il[20000] == Catch::Approx(gr).margin(1e-4));
+}
+
+TEST_CASE("limiter: switched off it still delays, so the latency never changes", "[fx][limiter]") {
+    la::Limiter lim;
+    lim.prepare(kSR);
+    lim.set_on(false);
+    auto l = sine(220.0, 4800, 2.0f), r = l;
+    const auto in = l;
+    lim.process(l.data(), r.data(), 4800);
+    for (int i = lim.latency(); i < 4800; ++i)
+        REQUIRE(l[static_cast<std::size_t>(i)] == in[static_cast<std::size_t>(i - lim.latency())]);
+}
+
+TEST_CASE("limiter: recovers after a peak (release)", "[fx][limiter]") {
+    la::Limiter lim;
+    lim.prepare(kSR);
+    std::vector<float> l(48000, 0.5f), r = l;
+    l[1000] = r[1000] = 4.0f;   // one huge spike
+    lim.process(l.data(), r.data(), 48000);
+    CHECK(std::abs(l[1072]) <= 0.8912509f * 1.0001f);   // the spike was limited
+    CHECK(l[1100] < 0.4f);                              // the gain then recovers slowly ...
+    CHECK(lim.gain() == Catch::Approx(1.0f).margin(1e-3));   // ... back to unity a second later
+    CHECK(l[47999] == Catch::Approx(0.5f).margin(1e-3));
+}
+
+TEST_CASE("limiter: safe before prepare, non-finite input becomes silence", "[fx][limiter]") {
+    la::Limiter unprepared;
+    std::vector<float> l(64, 2.0f), r = l;
+    unprepared.process(l.data(), r.data(), 64);   // passes through, no out-of-bounds access
+    CHECK(l[10] == 2.0f);
+
+    la::Limiter lim;
+    lim.prepare(kSR);
+    std::vector<float> a(4800, 0.5f), b = a;
+    a[100] = std::numeric_limits<float>::infinity();
+    b[200] = std::numeric_limits<float>::quiet_NaN();
+    lim.process(a.data(), b.data(), 4800);
+    for (std::size_t i = 0; i < a.size(); ++i) {
+        REQUIRE(std::isfinite(a[i]));
+        REQUIRE(std::isfinite(b[i]));
+    }
+    CHECK(a[4799] == Catch::Approx(0.5f));
 }

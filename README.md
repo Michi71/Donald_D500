@@ -79,7 +79,7 @@ continuously between mix and ring.
 - **Knobs:** drag up and down, double-click for the default, type a value into the field below.
 - **Presets:** previous / next, the menu (grouped by category), **Save** and **Load**. User presets are `~/Music/Donald D500/Presets/<name>.d500` (JSON; samples are stored by name). The host's program list holds the factory presets; the plugin state uses the same format.
 - **Own samples:** **Samples** opens `~/Music/Donald D500/Samples`. WAV, AIFF and FLAC files there are loaded when the plugin starts (mono-mixed, up to 30 s). The root key comes from the file's metadata, or from a note name at the end of the file name (`Bell_C5.wav`), or defaults to C4; loops from the metadata.
-- **Levels:** every preset carries its own **Patch Level** (the factory bank is levelled with it); **Master** on the Performance page is yours and starts at 0 dB.
+- **Levels:** every preset carries its own **Patch Level** (the factory bank is levelled with it); **Master** on the Performance page is yours and starts at 0 dB. A **safety limiter** after Master (on by default) keeps even the hardest playing below -1 dBFS; below that it changes nothing.
 - **Keys:** the on-screen keyboard spans the window and can be folded away.
 - **MIDI:** program change (selects a factory preset; the numbers are fixed, see `tools/presets/programs.json`, and new presets get new numbers at the end), bank select (bank 0 = factory, bank 1 = your user presets in file-name order; CC 0 = 1 or CC 32 = 1), pitch bend (range per patch), mod wheel (vibrato, or the rotor speed when the rotary is set to Wheel), channel aftertouch (vibrato), sustain pedal, all notes off / all sound off.
 - **Turning a knob** changes held notes too (levels, filter, pulse width, modulation depths, ring mix, balances); envelope times, LFO rates and the structure apply to the next note.
@@ -87,9 +87,10 @@ continuously between mix and ring.
 ## How it works
 
 - **Engine:** `la::Engine` (header-only, `engine/include/la/`) with up to 32 voices of two tones of two partials. Every control law is a closed-form formula (`curves.h`), so a sweep never zippers. Envelopes run per sample in seconds: rising segments linear in amplitude, falling ones linear in dB.
-- **Oversampling:** the voices run at twice the host rate and one 95-tap halfband FIR decimates their sum: aliases of a high saw about 21 dB lower, 23.5 samples of latency (reported to the host). Switchable.
+- **Oversampling:** the voices run at twice the host rate and one 95-tap halfband FIR decimates their sum: aliases of a high saw about 21 dB lower, 23.5 samples of latency. Switchable.
 - **Filter:** a zero-delay-feedback state-variable lowpass (TPT, after A. Simper), stable under audio-rate modulation, its cutoff modulated in octaves.
 - **Samples:** loaded off the audio thread; DC is removed (loops by their mean, one-shots by a zero-phase 5 Hz high-pass), an equal-power crossfade is baked into every loop, and a four-point Hermite interpolator reads them at any pitch. A 5 Hz DC blocker after the voice sum catches the DC that ring modulation makes.
+- **Safety limiter:** a stereo-linked lookahead peak limiter at -1 dBFS: it knows a peak 1.5 ms before it leaves, so it turns the gain down smoothly instead of clipping, and recovers in about 80 ms. Its delay is always there, on or off, so the latency the host compensates (oversampling filter plus lookahead) never changes.
 - **Voices:** a stolen voice fades over 3 ms instead of clicking; live edits of held notes are smoothed over 2 ms.
 - **Effects:** the reverb is an 8-line feedback delay network with a Hadamard matrix, its decay within 1 % of the set T60, its mix send-style (the dry signal stays full up to 0.5). The rotary speaker splits at 800 Hz into horn and drum, each with Doppler, amplitude modulation and its own spin-up time. The delay damps every repeat with a low-pass in its feedback path and glides instead of clicking when its time changes.
 - **Parameters:** 295 automatable parameters, each defined once together with its mapping onto the engine (`plugin/Parameters.cpp`), read on the audio thread without allocation.
