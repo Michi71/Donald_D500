@@ -65,11 +65,11 @@ Instead of the classic either-or, the **ring mix** can also be set
 continuously between mix and ring.
 
 - **Synth partial:** saw, pulse (with pulse-width modulation) or sine, PolyBLEP band-limited.
-- **PCM partial:** one of 99 factory samples (62 attacks including a drum kit, 37 loops; MIT, from MuseScore_General.sf2) or your own.
+- **PCM partial:** one of 105 factory samples (68 attacks including a drum kit and six long plucked basses, 37 loops; MIT, from MuseScore_General.sf2) or your own.
 - **Per partial:** pitch (coarse, fine, keyfollow, pitch envelope, bender, vibrato), a TVF lowpass with its own five-time envelope, keyfollow, bias, velocity and LFO, and a TVA with a five-time envelope, velocity and tremolo.
 - **Per tone:** three LFOs (triangle, saw, square, random; delay and fade-in; key or free sync) and a pitch envelope.
 - **Effects:** 80s DAC (rate and bit reduction), chorus / ensemble / dimension / rotary speaker, a 4-band EQ and an FDN reverb.
-- **98 factory presets** in 14 categories: Keys, Bells, Pads, Strings, Brass, Winds, Leads, Bass, Plucks, Organs, Textures, Atmos, Percussion and Splits.
+- **101 factory presets** in 14 categories: Keys, Bells, Pads, Strings, Brass, Winds, Leads, Bass, Plucks, Organs, Textures, Atmos, Percussion and Splits.
 
 ## Usage
 

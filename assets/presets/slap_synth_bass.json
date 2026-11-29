@@ -5,7 +5,7 @@
   "category": "Bass",
   "params": {
     "u_structure": 3,
-    "u_p1_sample": "atk_slap_bass",
+    "u_p1_sample": "atk_bass_slap",
     "u_p1_coarse": 0,
     "u_p1_fine": 0.0,
     "u_p1_level": 100.0,
@@ -14,12 +14,12 @@
     "u_p1_envDepth": 0,
     "u_p1_tvaT1": 0,
     "u_p1_tvaL1": 100.0,
-    "u_p1_tvaT2": 51.0,
-    "u_p1_tvaL2": 78.0,
-    "u_p1_tvaT3": 60,
-    "u_p1_tvaL3": 66.0,
-    "u_p1_tvaT4": 60,
-    "u_p1_tvaSus": 60,
+    "u_p1_tvaT2": 56.1,
+    "u_p1_tvaL2": 86.25,
+    "u_p1_tvaT3": 66,
+    "u_p1_tvaL3": 78.75,
+    "u_p1_tvaT4": 66,
+    "u_p1_tvaSus": 75,
     "u_p1_tvaT5": 40,
     "u_p2_wave": "Square",
     "u_p2_cutoff": 36,
@@ -27,7 +27,7 @@
     "u_p2_tvfOn": true,
     "u_p2_coarse": 0,
     "u_p2_fine": 0.0,
-    "u_p2_level": 65,
+    "u_p2_level": 50,
     "u_p2_velo": 25.0,
     "u_p2_pw": 30,
     "u_p2_tvaT1": 2,
@@ -59,6 +59,6 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 3.1
+    "master": 3.9
   }
 }

@@ -2586,6 +2586,156 @@
         "length_ms": null,
         "fade_ms": null
       }
+    },
+    {
+      "id": "atk_bass_fingered",
+      "file": "atk_bass_fingered.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Fingered Bass",
+        "bank": 0,
+        "program": 33,
+        "key": 33,
+        "sample_name": "Finger Bass A1"
+      },
+      "root_note": 34.0,
+      "sample_rate": 22050,
+      "frames": 44152,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": 2000,
+        "fade_ms": 500
+      }
+    },
+    {
+      "id": "atk_bass_picked",
+      "file": "atk_bass_picked.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Picked Bass",
+        "bank": 0,
+        "program": 34,
+        "key": 33,
+        "sample_name": "Picked Bass A1"
+      },
+      "root_note": 34.0,
+      "sample_rate": 22050,
+      "frames": 44146,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 8,
+        "length_ms": 2000,
+        "fade_ms": 500
+      }
+    },
+    {
+      "id": "atk_bass_fretless",
+      "file": "atk_bass_fretless.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Fretless Bass",
+        "bank": 0,
+        "program": 35,
+        "key": 33,
+        "sample_name": "Fretless A#1"
+      },
+      "root_note": 34.0,
+      "sample_rate": 48000,
+      "frames": 86471,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 16,
+        "length_ms": 1800,
+        "fade_ms": 500
+      }
+    },
+    {
+      "id": "atk_bass_slap",
+      "file": "atk_bass_slap.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Slap Bass",
+        "bank": 0,
+        "program": 36,
+        "key": 33,
+        "sample_name": "Slap Bass A1"
+      },
+      "root_note": 35.0,
+      "sample_rate": 22050,
+      "frames": 35299,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 28,
+        "length_ms": 1600,
+        "fade_ms": 400
+      }
+    },
+    {
+      "id": "atk_bass_pop",
+      "file": "atk_bass_pop.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Pop Bass",
+        "bank": 0,
+        "program": 37,
+        "key": 33,
+        "sample_name": "Pop A1"
+      },
+      "root_note": 34.03,
+      "sample_rate": 22050,
+      "frames": 35320,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 0,
+        "length_ms": 1600,
+        "fade_ms": 400
+      }
+    },
+    {
+      "id": "atk_bass_upright",
+      "file": "atk_bass_upright.wav",
+      "category": "attack",
+      "source": {
+        "font": "MuseScore_General.sf2",
+        "license": "MIT",
+        "attribution": "MuseScore_General.sf2 v0.2: FluidR3 (c) 2000-02 Frank Wen; FluidR3Mono (c) 2014-17 Michael Cowgill; adaptation (c) 2018-19 S. Christian Collins; Temple Blocks (c) 2002 Ethan Winer; Drumline Cymbals (c) 2016 Michael Schorsch",
+        "preset": "Acoustic Bass",
+        "bank": 0,
+        "program": 32,
+        "key": 28,
+        "sample_name": "Acoustic Bass E2"
+      },
+      "root_note": 28.0,
+      "sample_rate": 44100,
+      "frames": 75427,
+      "loop": null,
+      "extraction": {
+        "onset_threshold_db": -50.0,
+        "onset_frame": 63,
+        "length_ms": 1700,
+        "fade_ms": 500
+      }
     }
   ]
 }

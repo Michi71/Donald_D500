@@ -105,6 +105,12 @@
     {"id": "loop_calliope", "font": "msg", "bank": 0, "program": 82, "key": 72, "category": "loop"},
     {"id": "loop_synth_bell", "font": "msg", "bank": 0, "program": 92, "key": 60, "category": "loop"},
     {"id": "loop_bagpipe", "font": "msg", "bank": 0, "program": 109, "key": 60, "category": "loop"},
-    {"id": "loop_seashore", "font": "msg", "bank": 0, "program": 122, "key": 60, "category": "loop"}
+    {"id": "loop_seashore", "font": "msg", "bank": 0, "program": 122, "key": 60, "category": "loop"},
+    {"id": "atk_bass_fingered", "font": "msg", "bank": 0, "program": 33, "key": 33, "category": "attack", "length_ms": 2000, "fade_ms": 500},
+    {"id": "atk_bass_picked", "font": "msg", "bank": 0, "program": 34, "key": 33, "category": "attack", "length_ms": 2000, "fade_ms": 500},
+    {"id": "atk_bass_fretless", "font": "msg", "bank": 0, "program": 35, "key": 33, "category": "attack", "length_ms": 1800, "fade_ms": 500},
+    {"id": "atk_bass_slap", "font": "msg", "bank": 0, "program": 36, "key": 33, "category": "attack", "length_ms": 1600, "fade_ms": 400},
+    {"id": "atk_bass_pop", "font": "msg", "bank": 0, "program": 37, "key": 33, "category": "attack", "length_ms": 1600, "fade_ms": 400},
+    {"id": "atk_bass_upright", "font": "msg", "bank": 0, "program": 32, "key": 28, "category": "attack", "length_ms": 1700, "fade_ms": 500}
   ]
 }

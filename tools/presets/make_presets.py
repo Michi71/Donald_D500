@@ -401,15 +401,15 @@ preset("Leads", "Whistle",
 # Basses
 preset("Bass", "Fingered LA Bass",
        tone("u", 3),
-       pcm("u", 1, "atk_fingered_bass", amp=dict(a=0, d=62, s=70, r=40)),
-       synth("u", 2, "Saw", amp=dict(a=2, d=62, s=60, r=40), cutoff=32, filt=dict(a=2, d=55, s=30, r=40), depth=18,
-             level=70),
+       pcm("u", 1, "atk_bass_fingered", amp=dict(a=0, d=70, s=80, r=40)),
+       synth("u", 2, "Saw", amp=dict(a=2, d=62, s=50, r=40), cutoff=30, filt=dict(a=2, d=55, s=30, r=40), depth=18,
+             level=40),
        fx(chorus="Off", rev=0.08))
 preset("Bass", "Slap Synth Bass",
        tone("u", 3),
-       pcm("u", 1, "atk_slap_bass", amp=dict(a=0, d=60, s=60, r=40)),
+       pcm("u", 1, "atk_bass_slap", amp=dict(a=0, d=66, s=75, r=40)),
        synth("u", 2, "Square", amp=dict(a=2, d=60, s=50, r=40), pw=30, cutoff=36,
-             filt=dict(a=2, d=52, s=25, r=40), depth=20, level=65),
+             filt=dict(a=2, d=52, s=25, r=40), depth=20, level=50),
        fx(chorus="Off", rev=0.06))
 preset("Bass", "Saw Bass",
        tone("u", 1),
@@ -521,17 +521,17 @@ preset("Textures", "Wind Chimes",
 # Splits & Layers
 preset("Splits", "Bass / Strings Split",
        {"keyMode": "Split", "splitPoint": 55},
-       tone("l", 3), pcm("l", 1, "atk_fingered_bass", amp=dict(a=0, d=62, s=70, r=40)),
+       tone("l", 3), pcm("l", 1, "atk_bass_fingered", amp=dict(a=0, d=70, s=80, r=40)),
        synth("l", 2, "Saw", amp=dict(a=2, d=62, s=60, r=40), cutoff=30, filt=dict(a=2, d=55, s=30, r=40), depth=18,
-             level=70),
+             level=40),
        tone("u", 6), pcm("u", 1, "loop_strings", amp=dict(a=40, d=66, s=95, r=62)),
        pcm("u", 2, "loop_strings_slow", amp=dict(a=45, d=66, s=95, r=62), fine=6),
        fx(chorus="Ensemble", cmix=0.35, rev=0.3, decay=3.0))
 preset("Splits", "Bass / Piano Split",
        {"keyMode": "Split", "splitPoint": 53},
-       tone("l", 3), pcm("l", 1, "atk_fingered_bass", amp=dict(a=0, d=62, s=70, r=40)),
+       tone("l", 3), pcm("l", 1, "atk_bass_fingered", amp=dict(a=0, d=70, s=80, r=40)),
        synth("l", 2, "Saw", amp=dict(a=2, d=62, s=60, r=40), cutoff=30, filt=dict(a=2, d=55, s=30, r=40), depth=18,
-             level=65),
+             level=38),
        tone("u", 3), pcm("u", 1, "atk_piano", amp=dict(a=0, d=78, s=12, r=60), velo=35),
        synth("u", 2, "Sine", amp=dict(a=2, d=70, s=0, r=55), coarse=12, level=40, tvf_on=False),
        fx(chorus="Chorus", cmix=0.25, rev=0.22))
@@ -689,8 +689,8 @@ preset("Leads", "Blues Harp",
 
 # Bass
 preset("Bass", "Upright Bass",
-       tone("u", 6), pcm("u", 1, "atk_acoustic_bass", amp=dict(a=0, d=62, s=70, r=40)),
-       pcm("u", 2, "loop_contrabass", amp=dict(a=6, d=62, s=60, r=40), level=45),
+       tone("u", 6), pcm("u", 1, "atk_bass_upright", amp=dict(a=0, d=70, s=85, r=42)),
+       pcm("u", 2, "loop_contrabass", amp=dict(a=6, d=62, s=60, r=40), level=28),
        fx(chorus="Off", rev=0.05))
 preset("Bass", "Pulse Bass",
        tone("u", 3), pcm("u", 1, "atk_synth_bass", amp=dict(a=0, d=60, s=70, r=38)),
@@ -702,6 +702,28 @@ preset("Bass", "Taiko Bass",
        tone("u", 3), pcm("u", 1, "atk_taiko", amp=dict(a=0, d=62, s=80, r=45), keyfollow=0.5),
        synth("u", 2, "Sine", amp=dict(a=0, d=62, s=40, r=42), coarse=-12, tvf_on=False, level=80),
        fx(chorus="Off", rev=0.08))
+
+preset("Bass", "Picked LA Bass",
+       # A plectrum bass carries the sound; a filtered square adds weight.
+       tone("u", 3), pcm("u", 1, "atk_bass_picked", amp=dict(a=0, d=70, s=80, r=40)),
+       synth("u", 2, "Square", amp=dict(a=2, d=60, s=40, r=38), pw=50, coarse=-12, cutoff=28,
+             filt=dict(a=2, d=50, s=20, r=38), depth=14, level=35),
+       {"polyphony": 4},
+       fx(chorus="Off", rev=0.05))
+preset("Bass", "Fretless Glide",
+       # Fretless with portamento and a sine underneath, a touch of chorus.
+       tone("u", 3), pcm("u", 1, "atk_bass_fretless", amp=dict(a=0, d=72, s=85, r=45)),
+       synth("u", 2, "Sine", amp=dict(a=8, d=66, s=60, r=42), tvf_on=False, level=35),
+       {"portamento": True, "portaTime": 22, "polyphony": 1},
+       fx(chorus="Chorus", cmix=0.25, rev=0.08))
+preset("Bass", "Pop Bass",
+       # A popped string over a ring-modulated pulse click.
+       tone("u", 4, ringMode="Continuous", ringMix=20),
+       pcm("u", 1, "atk_bass_pop", amp=dict(a=0, d=66, s=75, r=40)),
+       synth("u", 2, "Square", amp=dict(a=0, d=48, s=0, r=36), pw=35, coarse=12, cutoff=45,
+             filt=dict(a=0, d=45, s=0, r=36), depth=20, level=40),
+       {"polyphony": 4},
+       fx(chorus="Off", rev=0.05))
 
 # Percussion: one sound per half of the keyboard, the pitch fixed
 preset("Percussion", "Kick / Snare",
