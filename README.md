@@ -1,6 +1,6 @@
 # Donald D500
 
-![Donald D500: preset bar, the architecture strip with Upper and Lower tones and their partials, the source, pitch, filter and amplifier of a synth partial with its envelopes, and the on-screen keyboard](docs/images/donald_d500.png)
+![Donald D500: the title bar with Transpose, Tune and the presets, the architecture strip with Upper and Lower tones and their partials, the source, pitch, filter and amplifier of a synth partial with its envelopes, and the on-screen keyboard](docs/images/donald_d500.png)
 
 Donald D500 is a ROM-free LA (Linear Arithmetic) synthesizer as a plugin and
 standalone app. It keeps the signal flow that made late-80s LA synths sound
