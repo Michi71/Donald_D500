@@ -18,7 +18,10 @@
 namespace la {
 
 struct ReverbSpec {
-    float mix = 0.0f;            // 0 dry .. 1 wet; 0 is a bit-exact pass-through
+    // Send-style balance: up to 0.5 the dry signal stays at full level and
+    // the reverb comes up; above 0.5 the dry signal fades out (1 = wet only).
+    // 0 is a bit-exact pass-through.
+    float mix = 0.0f;
     float decay_s = 2.0f;        // T60
     float size = 0.7f;           // 0..1, scales the line lengths
     float damping_hz = 7000.0f;  // high-frequency decay
@@ -72,6 +75,8 @@ public:
     void process(float* l, float* r, int n) noexcept {
         const float mix = std::clamp(spec_.mix, 0.0f, 1.0f);
         if (mix <= 0.0f) return;
+        const float dry = std::min(1.0f, 2.0f * (1.0f - mix));
+        const float wet = std::min(1.0f, 2.0f * mix);
         const float width = std::clamp(spec_.width, 0.0f, 1.0f);
         for (int s = 0; s < n; ++s) {
             pre_.push(0.5f * (l[s] + r[s]));
@@ -99,8 +104,8 @@ public:
             wl *= kOutGain;
             wr *= kOutGain;
             const float mid = 0.5f * (wl + wr), side = 0.5f * (wl - wr) * width;
-            l[s] = (1.0f - mix) * l[s] + mix * (mid + side);
-            r[s] = (1.0f - mix) * r[s] + mix * (mid - side);
+            l[s] = dry * l[s] + wet * (mid + side);
+            r[s] = dry * r[s] + wet * (mid - side);
         }
     }
 

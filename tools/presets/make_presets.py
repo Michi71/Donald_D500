@@ -102,7 +102,7 @@ def tone(t: str, structure: int, **kw) -> dict:
 
 
 def fx(chorus="Chorus", cmix=0.35, crate=0.6, cdepth=2.5, rev=0.22, decay=2.2, size=0.7,
-       damp=7000.0, predelay=15.0, lofi=None, **eq) -> dict:
+       damp=5500.0, predelay=15.0, lofi=None, **eq) -> dict:
     out = {"chorusMode": chorus, "chorusMix": cmix, "chorusRate": crate, "chorusDepth": cdepth,
            "reverbMix": rev, "reverbDecay": decay, "reverbSize": size, "reverbDamping": damp,
            "reverbPredelay": predelay}
@@ -118,11 +118,33 @@ def vibrato(t: str, n: int, depth=12.0, lfo="LFO 1") -> dict:
 
 PRESETS: list[tuple[str, str, dict]] = []
 
+# Room policy. The reverb mix is send-style (the dry signal stays at full
+# level up to 0.5), and LA sounds live from a present, dry core: the recipes
+# state an intent, the policy scales it and caps mix and decay per category.
+ROOM_SCALE = 0.55
+ROOM_CAPS = {                        # category: (max mix, max decay in s)
+    "Bass": (0.05, 1.2),
+    "Keys": (0.14, 2.4), "Leads": (0.14, 2.4), "Brass": (0.14, 2.4),
+    "Plucks": (0.14, 2.4), "Strings": (0.14, 2.4), "Organs": (0.14, 2.4),
+    "Pads": (0.20, 3.5), "Bells": (0.20, 3.5), "Splits": (0.20, 3.5),
+    "Textures": (0.28, 6.0),
+}
+AMBIENT = {"Dark Matter", "Shimmer Air", "Clock Tower", "Church Organ", "Tubular Space"}
+
+
+def room(category: str, name: str, params: dict) -> None:
+    if "reverbMix" not in params:
+        return
+    max_mix, max_decay = ROOM_CAPS["Textures"] if name in AMBIENT else ROOM_CAPS.get(category, (0.14, 2.4))
+    params["reverbMix"] = round(min(params["reverbMix"] * ROOM_SCALE, max_mix), 3)
+    params["reverbDecay"] = round(min(params.get("reverbDecay", 2.2), max_decay), 2)
+
 
 def preset(category: str, name: str, *parts: dict) -> None:
     params: dict = {}
     for p in parts:
         params |= p
+    room(category, name, params)
     PRESETS.append((category, name, params))
 
 

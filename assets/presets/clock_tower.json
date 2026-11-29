@@ -43,11 +43,11 @@
     "chorusMix": 0.35,
     "chorusRate": 0.6,
     "chorusDepth": 2.5,
-    "reverbMix": 0.5,
-    "reverbDecay": 7.0,
+    "reverbMix": 0.275,
+    "reverbDecay": 6.0,
     "reverbSize": 1.0,
-    "reverbDamping": 7000.0,
+    "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": -0.7
+    "master": -1.9
   }
 }

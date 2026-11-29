@@ -229,3 +229,23 @@ TEST_CASE("engine output runs through the chain in stereo", "[fx][engine]") {
     e.render(l.data(), r.data(), 9600);
     CHECK(rms(l, 2400) > 0.01);
 }
+
+TEST_CASE("reverb mix is send-style: dry stays full up to the middle", "[fx][reverb]") {
+    // The first output sample after an impulse is the dry path alone: the
+    // wet path is delayed by the diffusers and the delay lines.
+    auto dry_gain = [](float mix) {
+        la::Reverb rv;
+        rv.prepare(kSR);
+        la::ReverbSpec s;
+        s.mix = mix;
+        rv.set(s);
+        std::vector<float> l(64, 0.0f), r(64, 0.0f);
+        l[0] = r[0] = 1.0f;
+        rv.process(l.data(), r.data(), 64);
+        return l[0];
+    };
+    CHECK(dry_gain(0.25f) == Approx(1.0f));
+    CHECK(dry_gain(0.5f) == Approx(1.0f));
+    CHECK(dry_gain(0.75f) == Approx(0.5f));
+    CHECK(dry_gain(1.0f) == Approx(0.0f).margin(1e-6));
+}

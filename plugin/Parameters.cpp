@@ -344,13 +344,13 @@ void addEffects(Builder& b) {
     band("eqMid2", "EQ Mid 2", 800.0f, 12000.0f, 3000.0f, 3000.0f, &la::EqSpec::mid2, 1.0f);
     band("eqHigh", "EQ High", 2000.0f, 16000.0f, 7000.0f, 8000.0f, &la::EqSpec::high, 0.707f);
 
-    b.flt("reverbMix", "Reverb Mix", Range(0.0f, 1.0f), 0.2f,
+    b.flt("reverbMix", "Reverb Mix", Range(0.0f, 1.0f), 0.12f,
           [](EngineSettings& s, float v) { s.fx.reverb.mix = v; }, percent);
     b.flt("reverbDecay", "Reverb Decay", skew(0.2f, 20.0f, 2.5f), 2.2f,
           [](EngineSettings& s, float v) { s.fx.reverb.decay_s = v; }, [](float v) { return num(v, 2) + " s"; });
     b.flt("reverbSize", "Reverb Size", Range(0.0f, 1.0f), 0.7f,
           [](EngineSettings& s, float v) { s.fx.reverb.size = v; }, percent);
-    b.flt("reverbDamping", "Reverb Damping", skew(1000.0f, 24000.0f, 6000.0f), 7000.0f,
+    b.flt("reverbDamping", "Reverb Damping", skew(1000.0f, 24000.0f, 6000.0f), 5500.0f,
           [](EngineSettings& s, float v) { s.fx.reverb.damping_hz = v; }, [](float v) { return hertz(v); });
     b.flt("reverbPredelay", "Reverb Predelay", Range(0.0f, 200.0f, 0.1f), 15.0f,
           [](EngineSettings& s, float v) { s.fx.reverb.predelay_ms = v; }, nullptr, "ms");

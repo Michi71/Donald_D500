@@ -41,15 +41,15 @@
     "chorusMix": 0.4,
     "chorusRate": 0.6,
     "chorusDepth": 2.5,
-    "reverbMix": 0.4,
+    "reverbMix": 0.22,
     "reverbDecay": 4.0,
     "reverbSize": 0.7,
-    "reverbDamping": 7000.0,
+    "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
     "lofiOn": true,
     "lofiBits": 8.0,
     "lofiRate": 16000.0,
     "lofiTone": 7000.0,
-    "master": 7.8
+    "master": 5.5
   }
 }
