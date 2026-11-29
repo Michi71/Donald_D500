@@ -10,6 +10,7 @@
 #include <array>
 #include <cstdint>
 
+#include "la/resampler.h"
 #include "la/voice.h"
 
 namespace la {
@@ -21,13 +22,24 @@ public:
     // Each voice can sum four partials; this keeps a full chord in range.
     static constexpr float kVoiceGain = 0.25f;
 
-    void prepare(double sample_rate) noexcept {
+    // oversampling 1 or 2: the voices (oscillators, ring, TVF, TVA) run at
+    // oversampling x sample_rate; the voice sum is decimated once.
+    void prepare(double sample_rate, int oversampling = 2) noexcept {
         sr_ = static_cast<float>(sample_rate);
+        os_ = oversampling >= 2 ? 2 : 1;
         for (auto& v : voices_) {
-            v.prepare(sr_);
+            v.prepare(sr_ * static_cast<float>(os_));
             v.kill();
         }
+        decimator_.reset();
         free_phase_ = {};
+    }
+
+    int oversampling() const noexcept { return os_; }
+
+    // Output latency in samples caused by the decimator.
+    double latency_samples() const noexcept {
+        return os_ == 2 ? HalfbandDecimator::latency() : 0.0;
     }
 
     // Takes effect on the next note.
@@ -83,10 +95,11 @@ public:
 
     // Writes n samples (mono, duplicated to right when it is not null).
     void render(float* left, float* right, int n) noexcept {
-        std::fill(left, left + n, 0.0f);
-        for (auto& v : voices_)
-            if (v.active()) v.render_add(left, n, ctl_);
-        for (int i = 0; i < n; ++i) left[i] *= kVoiceGain;
+        for (int done = 0; done < n;) {
+            const int chunk = std::min(n - done, kChunk);
+            render_chunk(left + done, chunk);
+            done += chunk;
+        }
         if (right != nullptr && right != left) std::copy(left, left + n, right);
         advance_free_clocks(n);
     }
@@ -99,6 +112,18 @@ public:
     const Voice& voice(int i) const noexcept { return voices_[static_cast<std::size_t>(i)]; }
 
 private:
+    static constexpr int kChunk = 256;   // output samples per internal pass
+
+    void render_chunk(float* out, int n) noexcept {
+        const int m = n * os_;
+        float* buf = os_ == 2 ? scratch_.data() : out;
+        std::fill(buf, buf + m, 0.0f);
+        for (auto& v : voices_)
+            if (v.active()) v.render_add(buf, m, ctl_);
+        if (os_ == 2) decimator_.process(buf, out, n);
+        for (int i = 0; i < n; ++i) out[i] *= kVoiceGain;
+    }
+
     // A key already sounding takes its own voice back; then a free voice;
     // then the quietest releasing voice; then the oldest one.
     Voice& allocate(int note) noexcept {
@@ -132,6 +157,9 @@ private:
     }
 
     std::array<Voice, kMaxVoices> voices_{};
+    std::array<float, 2 * kChunk> scratch_{};
+    HalfbandDecimator decimator_;
+    int os_ = 2;
     PatchSpec patch_{};
     Controllers ctl_{};
     std::array<std::array<float, kNumLfos>, 2> free_phase_{};

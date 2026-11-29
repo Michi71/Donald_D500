@@ -17,7 +17,11 @@ Split, portamento, sustain pedal and up to 32 voices.
 
 Phase 3 (oscillators + TVF): PolyBLEP saw and pulse with PWM, ZDF
 state-variable lowpass with keyfollow, bias, velocity, envelope and LFO.
-Next: 2x oversampling around oscillators, ring and filter (phase 4).
+
+Phase 4 (oversampling): all voices -- oscillators, ring modulation, TVF and
+TVA -- run at 2x; one 95-tap halfband FIR decimates the voice sum (aliases
+of a high saw about 21 dB lower, 23.5 samples latency, reported to the
+host). Switchable with the "Oversampling" parameter.
 
 ## Build
 

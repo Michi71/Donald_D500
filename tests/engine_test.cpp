@@ -39,7 +39,9 @@ std::vector<float> render(la::Engine& e, int n) {
 double frequency(const std::vector<float>& x, double sr) {
     int crossings = 0;
     std::size_t first = 0, last = 0;
-    for (std::size_t i = 1; i < x.size(); ++i)
+    // Skip the first 100 ms: the decimator's pre-ringing at note onset adds
+    // small zero crossings that are not the pitch.
+    for (std::size_t i = static_cast<std::size_t>(sr / 10); i < x.size(); ++i)
         if (x[i - 1] < 0.0f && x[i] >= 0.0f) {
             if (crossings == 0) first = i;
             last = i;

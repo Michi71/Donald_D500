@@ -6,7 +6,8 @@ add_executable(la_engine_tests
     envelope_test.cpp
     lfo_test.cpp
     engine_test.cpp
-    osc_filter_test.cpp)
+    osc_filter_test.cpp
+    resampler_test.cpp)
 target_link_libraries(la_engine_tests PRIVATE dd500::engine Catch2::Catch2WithMain)
 target_compile_options(la_engine_tests PRIVATE
     $<$<CXX_COMPILER_ID:MSVC>:/W4>

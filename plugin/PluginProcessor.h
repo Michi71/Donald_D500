@@ -48,12 +48,15 @@ private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     la::PatchSpec makePatch() const;
     void handleMidi(const juce::MidiMessage& m);
+    void applyOversampling(int factor);
 
     juce::AudioProcessorValueTreeState apvts_;
     la::Engine engine_;
     std::array<std::atomic<float>*, 6> watched_{};
     std::array<float, 6> lastWatched_{};
     float lastGain_ = 1.0f;
+    double sampleRate_ = 48000.0;
+    int oversampling_ = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(DonaldD500Processor)
 };

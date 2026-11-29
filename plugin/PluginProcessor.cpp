@@ -36,6 +36,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout DonaldD500Processor::createL
                                                    1, la::kMaxVoices, 16));
     layout.add(std::make_unique<AudioParameterFloat>(ParameterID{"portamento", 1}, "Portamento",
                                                      NormalisableRange<float>(0.0f, 100.0f, 1.0f), 0.0f));
+    layout.add(std::make_unique<AudioParameterChoice>(ParameterID{"oversampling", 1}, "Oversampling",
+                                                      StringArray{"Off", "2x"}, 1));
     layout.add(std::make_unique<AudioParameterFloat>(ParameterID{"master", 1}, "Master",
                                                      NormalisableRange<float>(-60.0f, 6.0f, 0.1f),
                                                      0.0f, AudioParameterFloatAttributes().withLabel("dB")));
@@ -112,8 +114,15 @@ la::PatchSpec DonaldD500Processor::makePatch() const {
     return p;
 }
 
+void DonaldD500Processor::applyOversampling(int factor) {
+    engine_.prepare(sampleRate_, factor);
+    oversampling_ = factor;
+    setLatencySamples(static_cast<int>(std::lround(engine_.latency_samples())));
+}
+
 void DonaldD500Processor::prepareToPlay(double sampleRate, int) {
-    engine_.prepare(sampleRate);
+    sampleRate_ = sampleRate;
+    applyOversampling(apvts_.getRawParameterValue("oversampling")->load() > 0.5f ? 2 : 1);
     lastWatched_.fill(-1.0f);   // forces a patch rebuild on the first block
     lastGain_ = juce::Decibels::decibelsToGain(apvts_.getRawParameterValue("master")->load());
 }
@@ -137,6 +146,12 @@ void DonaldD500Processor::handleMidi(const juce::MidiMessage& m) {
 
 void DonaldD500Processor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
     juce::ScopedNoDenormals noDenormals;
+
+    // Switching the rate resets the voices (no allocation, so it is safe here).
+    if (const int os = apvts_.getRawParameterValue("oversampling")->load() > 0.5f ? 2 : 1; os != oversampling_) {
+        applyOversampling(os);
+        lastWatched_.fill(-1.0f);
+    }
 
     bool changed = false;
     for (std::size_t i = 0; i < watched_.size(); ++i) {
