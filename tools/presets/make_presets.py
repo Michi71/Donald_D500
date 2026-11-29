@@ -465,7 +465,9 @@ preset("Organs", "Drawbar Organ",
        tone("u", 3),
        pcm("u", 1, "loop_drawbar", amp=ORGAN),
        synth("u", 2, "Sine", amp=ORGAN, coarse=12, level=40, tvf_on=False),
-       fx(chorus="Ensemble", cmix=0.35, crate=5.0, cdepth=1.2, rev=0.15))
+       # A gentle chorus: a modulated delay at 5 Hz / 1.2 ms would bend the
+       # pitch by about +-55 cents -- seasick, not a rotary speaker.
+       fx(chorus="Chorus", cmix=0.25, crate=0.7, cdepth=0.6, rev=0.15))
 preset("Organs", "Church Organ",
        tone("u", 3),
        pcm("u", 1, "loop_church_organ", amp=dict(a=20, d=40, s=100, r=60)),

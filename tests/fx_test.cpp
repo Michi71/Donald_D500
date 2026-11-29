@@ -249,3 +249,31 @@ TEST_CASE("reverb mix is send-style: dry stays full up to the middle", "[fx][rev
     CHECK(dry_gain(0.75f) == Approx(0.5f));
     CHECK(dry_gain(1.0f) == Approx(0.0f).margin(1e-6));
 }
+
+TEST_CASE("ensemble modulation never jumps (no clicks at the LFO wrap)", "[fx][chorus]") {
+    // A delay that jumps by a few samples shows up as a step in a sine.
+    // Fully wet, fast rate, so many LFO cycles wrap within the test.
+    for (auto mode : {la::ChorusMode::kChorus, la::ChorusMode::kEnsemble, la::ChorusMode::kDimension}) {
+        la::Chorus c;
+        c.prepare(kSR);
+        la::ChorusSpec s;
+        s.mode = mode;
+        s.rate_hz = 5.0f;
+        s.depth_ms = 1.2f;
+        s.mix = 1.0f;
+        c.set(s);
+        auto l = sine(1000.0, 48000), r = l;
+        c.process(l.data(), r.data(), 48000);
+        float max_step = 0.0f, peak = 0.0f;
+        for (std::size_t i = 4800; i < l.size(); ++i) {
+            max_step = std::max(max_step, std::abs(l[i] - l[i - 1]));
+            peak = std::max(peak, std::abs(l[i]));
+        }
+        // Relative to its amplitude a 1 kHz sine steps at most 2 pi 1000 / 48000
+        // = 0.131 per sample; Doppler adds a few percent (Dimension keeps the
+        // dry signal, so its amplitude is larger -- hence relative). A delay
+        // jump of a few samples would show as 0.5 and more.
+        INFO("mode " << static_cast<int>(mode) << " max step / peak " << max_step / peak);
+        CHECK(max_step / peak < 0.18f);
+    }
+}

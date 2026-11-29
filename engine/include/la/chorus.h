@@ -4,7 +4,8 @@
 // Stereo modulation effects from one mono-summed input:
 //   kChorus     two taps in quadrature, one per side
 //   kEnsemble   three taps 120 degrees apart, a slow sweep plus a faster
-//               shimmer, spread left / centre / right
+//               shimmer on its own continuous phase (fixed rate), spread
+//               left / centre / right
 //   kDimension  one delay swept by a triangle, read with opposite
 //               modulation on the two sides and kept under a full dry
 // Class A: own design, no measured or ROM-derived settings.
@@ -33,6 +34,10 @@ struct ChorusSpec {
 class Chorus {
 public:
     static constexpr float kMaxDelayMs = 40.0f;
+    // The ensemble's shimmer: a fixed rate and a small share of the depth,
+    // so its pitch wobble stays small whatever the sweep rate is.
+    static constexpr float kShimmerHz = 4.3f;
+    static constexpr float kShimmerShare = 0.15f;
 
     void prepare(float sample_rate) {
         sr_ = sample_rate;
@@ -43,6 +48,7 @@ public:
     void reset() noexcept {
         line_.clear();
         phase_ = 0.0f;
+        shimmer_ = 0.0f;
     }
 
     void set(const ChorusSpec& spec) noexcept { spec_ = spec; }
@@ -53,6 +59,7 @@ public:
         const float base = std::clamp(spec_.delay_ms, 1.0f, kMaxDelayMs * 0.5f) * ms;
         const float depth = std::clamp(spec_.depth_ms, 0.0f, kMaxDelayMs * 0.4f) * ms;
         const float inc = spec_.rate_hz / sr_;
+        const float shimmer_inc = kShimmerHz / sr_;
         const float wet = std::clamp(spec_.mix, 0.0f, 1.0f);
         const float tau = 2.0f * curves::kPi;
 
@@ -69,9 +76,12 @@ public:
                 case ChorusMode::kEnsemble: {
                     std::array<float, 3> t{};
                     for (std::size_t k = 0; k < 3; ++k) {
-                        const float p = phase_ + static_cast<float>(k) / 3.0f;
-                        const float mod = std::sin(tau * p) + 0.15f * std::sin(tau * 6.7f * p);
-                        t[k] = line_.read(base + depth * mod / 1.15f);
+                        // Both terms are periodic in their own phase, so a
+                        // phase wrap never moves the delay.
+                        const float offset = static_cast<float>(k) / 3.0f;
+                        const float mod = std::sin(tau * (phase_ + offset))
+                                        + kShimmerShare * std::sin(tau * (shimmer_ + offset));
+                        t[k] = line_.read(base + depth * mod / (1.0f + kShimmerShare));
                     }
                     wl = (t[0] + 0.7f * t[1]) / 1.7f * 1.4f;
                     wr = (t[2] + 0.7f * t[1]) / 1.7f * 1.4f;
@@ -90,6 +100,8 @@ public:
             r[i] = dry * r[i] + wet * wr;
             phase_ += inc;
             if (phase_ >= 1.0f) phase_ -= 1.0f;
+            shimmer_ += shimmer_inc;
+            if (shimmer_ >= 1.0f) shimmer_ -= 1.0f;
         }
     }
 
@@ -100,6 +112,7 @@ private:
     DelayLine line_;
     float sr_ = 48000.0f;
     float phase_ = 0.0f;
+    float shimmer_ = 0.0f;
 };
 
 }  // namespace la

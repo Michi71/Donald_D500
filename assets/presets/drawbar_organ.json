@@ -39,15 +39,15 @@
     "u_p2_tvaSus": 100,
     "u_p2_tvaT5": 36,
     "u_p2_envDepth": 0.0,
-    "chorusMode": "Ensemble",
-    "chorusMix": 0.35,
-    "chorusRate": 5.0,
-    "chorusDepth": 1.2,
+    "chorusMode": "Chorus",
+    "chorusMix": 0.25,
+    "chorusRate": 0.7,
+    "chorusDepth": 0.6,
     "reverbMix": 0.083,
     "reverbDecay": 2.2,
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "master": 10.0
+    "master": 9.1
   }
 }
