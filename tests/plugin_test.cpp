@@ -367,3 +367,32 @@ TEST_CASE("every factory preset is levelled, unclipped and well-behaved", "[plug
         CHECK(s.tail_db < -20.0);   // releases, does not hang
     }
 }
+
+// Writes a PNG of the editor to $DD500_SNAPSHOT (the README image), with the
+// factory preset $DD500_SNAPSHOT_PRESET (by name; default Init) on page
+// $DD500_SNAPSHOT_PAGE (0 Performance .. 6 Lower P2; default 2, Upper P1).
+// Hidden: ./Builds/Tests "[.snapshot]"
+TEST_CASE("Editor snapshot", "[.snapshot]") {
+    const auto path = juce::SystemStats::getEnvironmentVariable("DD500_SNAPSHOT", {});
+    if (!juce::File::isAbsolutePath(path)) SKIP("DD500_SNAPSHOT not set");
+    JuceInit juce;
+    DonaldD500Processor proc;
+    proc.setPlayConfigDetails(0, 2, 48000.0, 512);
+    proc.prepareToPlay(48000.0, 512);
+    if (const auto name = juce::SystemStats::getEnvironmentVariable("DD500_SNAPSHOT_PRESET", {}); name.isNotEmpty()) {
+        const auto& presets = proc.factoryPresets();
+        const auto it = std::find_if(presets.begin(), presets.end(), [&](const auto& p) { return p.name == name; });
+        REQUIRE(it != presets.end());
+        proc.setCurrentProgram(static_cast<int>(it - presets.begin()));
+    }
+    std::unique_ptr<juce::AudioProcessorEditor> base(proc.createEditor());
+    auto* editor = dynamic_cast<DonaldD500Editor*>(base.get());
+    REQUIRE(editor != nullptr);
+    editor->showPage(juce::SystemStats::getEnvironmentVariable("DD500_SNAPSHOT_PAGE", "2").getIntValue());
+    editor->updateContext();
+    const juce::File file(path);
+    file.getParentDirectory().createDirectory();
+    file.deleteFile();
+    snapshot(*editor, file.getParentDirectory(), file.getFileNameWithoutExtension());
+    CHECK(file.existsAsFile());
+}
