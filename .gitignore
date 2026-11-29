@@ -15,5 +15,7 @@ Builds/*
 demo-render/
 bank-render/
 
-# The feature video (tools/video): built locally, never committed
+# The feature video (tools/video) and the MP3 clips (tools/demo/make_clips.py):
+# built locally, never committed
 /video/
+/clips/
