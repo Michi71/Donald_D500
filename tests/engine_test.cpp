@@ -23,6 +23,8 @@ la::PatchSpec plain_patch() {
         e.level = {1, 1, 1};
         e.sustain = 1.0f;
         t.partial[0].velo_sens = 0.0f;
+        t.partial[0].waveform = la::Waveform::kSine;
+        t.partial[0].tvf.on = false;
     }
     p.wheel_vibrato_cents = 0.0f;
     return p;

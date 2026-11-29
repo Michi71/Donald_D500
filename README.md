@@ -13,8 +13,11 @@ by Roland Corporation. "D-50" is mentioned only to describe the inspiration.
 
 Phase 2 (engine core): envelopes, LFOs, pitch envelope, partials, the 7
 structures with a continuous ring mix, Upper/Lower tones with Whole / Dual /
-Split, portamento, sustain pedal and up to 32 voices. The partials are still
-plain sines; phase 3 brings the aliasing-free oscillators and the TVF.
+Split, portamento, sustain pedal and up to 32 voices.
+
+Phase 3 (oscillators + TVF): PolyBLEP saw and pulse with PWM, ZDF
+state-variable lowpass with keyfollow, bias, velocity, envelope and LFO.
+Next: 2x oversampling around oscillators, ring and filter (phase 4).
 
 ## Build
 

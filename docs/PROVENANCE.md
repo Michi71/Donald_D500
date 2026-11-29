@@ -94,6 +94,8 @@ ZDF filters, so it needs no munt attribution.
 | `engine/include/la/curves.h` | Panel → seconds / Hz / cents / semitones / dB, velocity, time keyfollow, balance: closed-form formulas, no tables |
 | `engine/include/la/envelope.h` | 5-time envelope, float, per-sample, rising linear / falling dB-linear |
 | `engine/include/la/lfo.h` | LFO shapes, delay + fade, free / key sync; pitch envelope on the same envelope core |
+| `engine/include/la/osc.h` | PolyBLEP saw / pulse (textbook method, Välimäki et al.) |
+| `engine/include/la/filter.h` | ZDF / TPT state-variable filter (published by A. Simper, Cytomic) |
 | `engine/include/la/partial.h`, `tone.h`, `voice.h`, `engine.h` | Signal flow, key modes (Whole / Dual / Split), voice allocation |
 
 ## Files never allowed in this repository

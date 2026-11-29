@@ -68,9 +68,24 @@ la::PatchSpec DonaldD500Processor::makePatch() const {
         p1.tva.level = {1.0f, 0.7f, 0.6f};
         p1.tva.sustain = 0.5f;
         p1.tva_time_kf = 0.3f;
+        p1.waveform = la::Waveform::kSaw;
+        p1.tvf.cutoff_hz = c::cutoff_hz(45);
+        p1.tvf.q = c::resonance_q(35);
+        p1.tvf.keyfollow = 0.5f;
+        p1.tvf.velo_octaves = 1.5f;
+        p1.tvf.env_octaves = 3.5f;
+        p1.tvf.env.time = {c::env_time_seconds(15), c::env_time_seconds(55), c::env_time_seconds(60),
+                           c::env_time_seconds(65), c::env_time_seconds(55)};
+        p1.tvf.env.level = {1.0f, 0.55f, 0.4f};
+        p1.tvf.env.sustain = 0.3f;
 
         auto& p2 = tone.partial[1];
         p2 = p1;
+        p2.waveform = la::Waveform::kSquare;
+        p2.duty = c::pulse_duty(40);
+        p2.pw_lfo = {1, 0.15f};
+        p2.tvf.cutoff_hz = c::cutoff_hz(70);
+        p2.tvf.env_octaves = 1.5f;
         p2.coarse = 7.0f;
         p2.level = 0.8f;
         p2.tva.time = {c::env_time_seconds(5), c::env_time_seconds(45), c::env_time_seconds(55),
@@ -81,6 +96,7 @@ la::PatchSpec DonaldD500Processor::makePatch() const {
         tone.lfo[0].rate_hz = c::lfo_rate_hz(72);
         tone.lfo[0].delay_s = c::lfo_delay_seconds(45);
         tone.lfo[0].fade_s = tone.lfo[0].delay_s;
+        tone.lfo[1].rate_hz = c::lfo_rate_hz(45);   // slow PWM
     }
     // The Lower an octave down, so Dual and Split are audible.
     p.tone[la::kLower].key_shift = -12.0f;

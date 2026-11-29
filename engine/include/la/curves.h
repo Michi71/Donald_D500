@@ -98,6 +98,25 @@ inline float time_keyfollow_scale(float note, float kf) noexcept {
     return std::exp2(-std::clamp(kf, 0.0f, 1.0f) * (note - 60.0f) * (1.0f / 12.0f));
 }
 
+// TVF cutoff, panel 0..100 -> 20 Hz .. 20 kHz, geometric (one octave
+// every 10 steps).
+inline constexpr float kCutoffMinHz = 20.0f;
+inline constexpr float kCutoffMaxHz = 20000.0f;
+inline float cutoff_hz(float panel) noexcept {
+    return exp_map(panel * 0.01f, kCutoffMinHz, kCutoffMaxHz);
+}
+
+// TVF resonance, panel 0..100 -> Q 0.5 .. 20 (geometric). 0.707 sits at 9.
+inline float resonance_q(float panel) noexcept {
+    return exp_map(panel * 0.01f, 0.5f, 20.0f);
+}
+
+// Pulse width, panel 0..100 -> duty 0.5 (square) .. 0.05 (thin pulse),
+// geometric, so equal steps sound like equal changes.
+inline float pulse_duty(float panel) noexcept {
+    return exp_map(panel * 0.01f, 0.5f, 0.05f);
+}
+
 // Balance 0..1 between a first and a second source: both at full level in
 // the middle, the far side fading out linearly towards the ends.
 inline float balance_first(float balance) noexcept {
