@@ -49,11 +49,16 @@ by name; see `plugin/PresetManager.h`); the factory presets in
 `assets/presets/` are the host's programs, user presets live in
 `~/Music/Donald D500/Presets`, and the plugin state uses the same format.
 
-Phase 8 (editor): own dark UI -- preset bar (factory and user presets,
-previous / next, save, load, sample folder), pages Patch / Upper / Lower /
-Effects with Tone / Partial 1 / Partial 2 tabs for each tone, knobs, menus
-and switches bound to all 294 parameters, live envelope graphs, an
-on-screen keyboard; resizable from 900 x 620, pages scroll.
+Phase 8 (editor): own dark UI. An architecture strip shows the instrument
+at a glance -- Upper and Lower, each with its Tone and P1 / P2 (synth or PCM,
+on / off, + or x for mix or ring) -- and is the navigation. Pages: Performance
+(keys, effects, output), Tone (structure picker with the seven circuit
+diagrams, LFOs, pitch envelope) and Partial (source, pitch, TVF, TVA, each
+envelope as a graph over a row of times and a row of levels), in three fixed
+columns without scrolling at the default size. Controls that do nothing in
+the current context (a waveform on a PCM partial, ring mix in Classic mode,
+the filter when the TVF is off, ...) are dimmed. Upper is amber, Lower teal;
+the on-screen keyboard folds away.
 
 Phase 9 (factory bank): 66 presets in 11 categories (Keys, Bells, Pads,
 Strings, Brass, Leads, Bass, Plucks, Organs, Textures, Splits), written as

@@ -269,23 +269,72 @@ TEST_CASE("editor shows every parameter exactly once", "[plugin][editor]") {
     if (dirName.isNotEmpty()) {
         const juce::File dir(dirName);
         dir.createDirectory();
-        auto& tabs = editor->tabs();
-        for (int i = 0; i < tabs.getNumTabs(); ++i) {
-            tabs.setCurrentTabIndex(i);
-            const auto name = tabs.getTabNames()[i];
-            if (auto* nested = dynamic_cast<juce::TabbedComponent*>(tabs.getTabContentComponent(i))) {
-                for (int k = 0; k < nested->getNumTabs(); ++k) {
-                    nested->setCurrentTabIndex(k);
-                    snapshot(*editor, dir, name + "_" + nested->getTabNames()[k].replace(" ", ""));
-                }
-            } else {
-                snapshot(*editor, dir, name);
-            }
+        for (int page = 0; page < editor->numPages(); ++page) {
+            editor->showPage(page);
+            snapshot(*editor, dir, editor->pageName(page));
         }
-        editor->setSize(900, 620);   // the smallest allowed size
-        tabs.setCurrentTabIndex(1);
-        snapshot(*editor, dir, "Small_Upper");
+        editor->setSize(980, 640);   // the smallest allowed size
+        editor->showPage(2);
+        snapshot(*editor, dir, "Small_Upper_P1");
     }
+}
+
+TEST_CASE("editor dims what does nothing in the current context", "[plugin][editor]") {
+    JuceInit juce;
+    DonaldD500Processor proc;
+    std::unique_ptr<juce::AudioProcessorEditor> base(proc.createEditor());
+    auto* editor = dynamic_cast<DonaldD500Editor*>(base.get());
+    REQUIRE(editor != nullptr);
+    auto check = [&](const char* id) {
+        editor->updateContext();
+        return editor->isControlActive(id);
+    };
+
+    // Structure 1 (S + S): oscillators live, samples not.
+    set(proc, "u_structure", 1.0f);
+    CHECK(check("u_p1_wave"));
+    CHECK_FALSE(check("u_p1_sample"));
+    // Structure 3 (P + S): P1 plays a sample.
+    set(proc, "u_structure", 3.0f);
+    CHECK(check("u_p1_sample"));
+    CHECK_FALSE(check("u_p1_wave"));
+    CHECK(check("u_p2_wave"));
+
+    // Pulse width only for the square wave.
+    set(proc, "u_p2_wave", 0.0f);   // Saw
+    CHECK_FALSE(check("u_p2_pw"));
+    set(proc, "u_p2_wave", 1.0f);   // Square
+    CHECK(check("u_p2_pw"));
+
+    // Ring mix only in continuous ring mode.
+    set(proc, "u_ringMode", 0.0f);
+    CHECK_FALSE(check("u_ringMix"));
+    set(proc, "u_ringMode", 1.0f);
+    CHECK(check("u_ringMix"));
+
+    // TVF off dims the filter and its envelope; bias values need a bias.
+    set(proc, "l_p1_tvfOn", 0.0f);
+    CHECK_FALSE(check("l_p1_cutoff"));
+    CHECK_FALSE(check("l_p1_tvfT1"));
+    set(proc, "l_p1_tvfOn", 1.0f);
+    CHECK(check("l_p1_cutoff"));
+    CHECK_FALSE(check("l_p1_biasPoint"));
+    set(proc, "l_p1_bias", 1.0f);
+    CHECK(check("l_p1_biasPoint"));
+
+    // A partial switched off dims everything on its page.
+    set(proc, "u_p2On", 0.0f);
+    CHECK_FALSE(check("u_p2_level"));
+    CHECK_FALSE(check("u_p2_cutoff"));
+
+    // Key mode and effects.
+    set(proc, "keyMode", 0.0f);
+    CHECK_FALSE(check("splitPoint"));
+    set(proc, "keyMode", 2.0f);
+    CHECK(check("splitPoint"));
+    CHECK_FALSE(check("toneBalance"));
+    set(proc, "lofiOn", 0.0f);
+    CHECK_FALSE(check("lofiBits"));
 }
 
 #include "preset_render.h"

@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Michi71
 #include "PluginEditor.h"
 
+#include <la/structure.h>
+
 #include "PluginProcessor.h"
 #include "SampleLoader.h"
 
@@ -15,9 +17,9 @@ const Colour Theme::background{0xff14161b};
 const Colour Theme::panel{0xff1d2028};
 const Colour Theme::panelEdge{0xff2b303b};
 const Colour Theme::text{0xffe7e9ee};
-const Colour Theme::textDim{0xff8d95a5};
+const Colour Theme::textDim{0xff9aa2b1};
 const Colour Theme::accent{0xffffa043};
-const Colour Theme::accentSoft{0x55ffa043};
+const Colour Theme::accentLower{0xff3cc8bd};
 const Colour Theme::track{0xff343a47};
 
 LookAndFeel::LookAndFeel() {
@@ -26,7 +28,9 @@ LookAndFeel::LookAndFeel() {
     setColour(Slider::textBoxTextColourId, Theme::text);
     setColour(Slider::textBoxOutlineColourId, Colours::transparentBlack);
     setColour(Slider::textBoxBackgroundColourId, Colours::transparentBlack);
-    setColour(Slider::textBoxHighlightColourId, Theme::accentSoft);
+    setColour(Slider::textBoxHighlightColourId, Theme::soft(Theme::accent));
+    setColour(Slider::rotarySliderFillColourId, Theme::accent);
+    setColour(ToggleButton::tickColourId, Theme::accent);
     setColour(ComboBox::backgroundColourId, Theme::panelEdge);
     setColour(ComboBox::textColourId, Theme::text);
     setColour(ComboBox::outlineColourId, Theme::panelEdge);
@@ -34,27 +38,23 @@ LookAndFeel::LookAndFeel() {
     setColour(PopupMenu::backgroundColourId, Theme::panel);
     setColour(PopupMenu::textColourId, Theme::text);
     setColour(PopupMenu::headerTextColourId, Theme::accent);
-    setColour(PopupMenu::highlightedBackgroundColourId, Theme::accentSoft);
+    setColour(PopupMenu::highlightedBackgroundColourId, Theme::soft(Theme::accent));
     setColour(PopupMenu::highlightedTextColourId, Theme::text);
     setColour(TextButton::buttonColourId, Theme::panelEdge);
     setColour(TextButton::buttonOnColourId, Theme::accent);
     setColour(TextButton::textColourOffId, Theme::text);
     setColour(TextButton::textColourOnId, Theme::background);
-    setColour(TabbedComponent::backgroundColourId, Theme::background);
-    setColour(TabbedComponent::outlineColourId, Colours::transparentBlack);
-    setColour(TabbedButtonBar::tabOutlineColourId, Colours::transparentBlack);
-    setColour(TabbedButtonBar::frontOutlineColourId, Colours::transparentBlack);
     setColour(ScrollBar::thumbColourId, Theme::track);
     setColour(MidiKeyboardComponent::keyDownOverlayColourId, Theme::accent);
-    setColour(MidiKeyboardComponent::mouseOverKeyOverlayColourId, Theme::accentSoft);
+    setColour(MidiKeyboardComponent::mouseOverKeyOverlayColourId, Theme::soft(Theme::accent));
     setColour(TextEditor::backgroundColourId, Theme::panelEdge);
     setColour(TextEditor::textColourId, Theme::text);
     setColour(TextEditor::outlineColourId, Theme::accent);
 }
 
 void LookAndFeel::drawRotarySlider(Graphics& g, int x, int y, int w, int h, float pos, float start, float end,
-                                   Slider&) {
-    const auto bounds = Rectangle<int>(x, y, w, h).toFloat().reduced(4.0f);
+                                   Slider& s) {
+    const auto bounds = Rectangle<int>(x, y, w, h).toFloat().reduced(3.0f);
     const float radius = jmin(bounds.getWidth(), bounds.getHeight()) * 0.5f;
     const auto c = bounds.getCentre();
     const float angle = start + pos * (end - start);
@@ -67,7 +67,7 @@ void LookAndFeel::drawRotarySlider(Graphics& g, int x, int y, int w, int h, floa
 
     Path value;
     value.addCentredArc(c.x, c.y, radius - thick, radius - thick, 0.0f, start, angle, true);
-    g.setColour(Theme::accent);
+    g.setColour(s.findColour(Slider::rotarySliderFillColourId));
     g.strokePath(value, PathStrokeType(thick, PathStrokeType::curved, PathStrokeType::rounded));
 
     const float knob = radius - thick * 2.6f;
@@ -81,24 +81,12 @@ void LookAndFeel::drawRotarySlider(Graphics& g, int x, int y, int w, int h, floa
 void LookAndFeel::drawToggleButton(Graphics& g, ToggleButton& b, bool highlighted, bool) {
     const auto r = b.getLocalBounds().toFloat().withSizeKeepingCentre(34.0f, 18.0f);
     const bool on = b.getToggleState();
-    g.setColour(on ? Theme::accent : Theme::track);
+    g.setColour(on ? b.findColour(ToggleButton::tickColourId) : Theme::track);
     g.fillRoundedRectangle(r, 9.0f);
     const float d = 14.0f;
     const float cx = on ? r.getRight() - d * 0.5f - 2.0f : r.getX() + d * 0.5f + 2.0f;
     g.setColour(on ? Theme::background : (highlighted ? Theme::text : Theme::textDim));
     g.fillEllipse(cx - d * 0.5f, r.getCentreY() - d * 0.5f, d, d);
-}
-
-void LookAndFeel::drawTabButton(TabBarButton& b, Graphics& g, bool over, bool) {
-    auto r = b.getLocalBounds();
-    const bool front = b.isFrontTab();
-    g.setColour(front ? Theme::text : (over ? Theme::text.withAlpha(0.8f) : Theme::textDim));
-    g.setFont(FontOptions(15.0f, front ? Font::bold : Font::plain));
-    g.drawText(b.getButtonText(), r, Justification::centred);
-    if (front) {
-        g.setColour(Theme::accent);
-        g.fillRect(r.removeFromBottom(3).reduced(10, 0));
-    }
 }
 
 void LookAndFeel::drawComboBox(Graphics& g, int w, int h, bool, int, int, int, int, ComboBox&) {
@@ -113,65 +101,135 @@ void LookAndFeel::drawComboBox(Graphics& g, int w, int h, bool, int, int, int, i
 }
 
 Font LookAndFeel::getComboBoxFont(ComboBox&) { return FontOptions(13.0f); }
-Font LookAndFeel::getLabelFont(Label& l) { return FontOptions(l.getFont().getHeight() > 0 ? l.getFont().getHeight() : 13.0f); }
 
 // ---------------------------------------------------------------- controls
 
-ParamControl::ParamControl(AudioProcessorValueTreeState& apvts, const String& id, const String& caption)
+ParamControl::ParamControl(AudioProcessorValueTreeState& apvts, const String& id, const String& caption,
+                           Colour accent)
     : id_(id) {
     auto* param = apvts.getParameter(id);
     jassert(param != nullptr);
     caption_.setText(caption, dontSendNotification);
     caption_.setJustificationType(Justification::centred);
-    caption_.setFont(FontOptions(12.0f));
+    caption_.setFont(FontOptions(13.0f));
     caption_.setColour(Label::textColourId, Theme::textDim);
-    caption_.setMinimumHorizontalScale(0.7f);
+    caption_.setMinimumHorizontalScale(0.75f);
+    caption_.setInterceptsMouseClicks(false, false);
     addAndMakeVisible(caption_);
 
+    const String tip = param->getName(64);
     if (auto* choice = dynamic_cast<AudioParameterChoice*>(param)) {
         for (const auto& item : choice->choices) span_ = jmax(span_, item.length() > 7 ? 2 : 1);
         combo_ = std::make_unique<ComboBox>();
         combo_->addItemList(choice->choices, 1);
+        combo_->setTooltip(tip);
         addAndMakeVisible(*combo_);
         comboAttachment_ = std::make_unique<AudioProcessorValueTreeState::ComboBoxAttachment>(apvts, id, *combo_);
     } else if (dynamic_cast<AudioParameterBool*>(param) != nullptr) {
         toggle_ = std::make_unique<ToggleButton>();
+        toggle_->setColour(ToggleButton::tickColourId, accent);
+        toggle_->setTooltip(tip);
         addAndMakeVisible(*toggle_);
         toggleAttachment_ = std::make_unique<AudioProcessorValueTreeState::ButtonAttachment>(apvts, id, *toggle_);
     } else {
         slider_ = std::make_unique<Slider>(Slider::RotaryHorizontalVerticalDrag, Slider::TextBoxBelow);
-        slider_->setTextBoxStyle(Slider::TextBoxBelow, false, kWidth, 16);
+        slider_->setTextBoxStyle(Slider::TextBoxBelow, false, 90, 16);
         slider_->setTextBoxIsEditable(true);
         slider_->setRotaryParameters(MathConstants<float>::pi * 1.25f, MathConstants<float>::pi * 2.75f, true);
         slider_->setDoubleClickReturnValue(true, param->convertFrom0to1(param->getDefaultValue()));
-        // Set here, not only in the LookAndFeel: the knobs exist before they
-        // are added under the editor, and the text box keeps its colours.
+        // Set here, not only in the LookAndFeel: the knob exists before it is
+        // added under the editor, and the text box keeps its first colours.
         slider_->setColour(Slider::textBoxOutlineColourId, Colours::transparentBlack);
         slider_->setColour(Slider::textBoxBackgroundColourId, Colours::transparentBlack);
         slider_->setColour(Slider::textBoxTextColourId, Theme::text);
+        slider_->setColour(Slider::rotarySliderFillColourId, accent);
+        slider_->setTooltip(tip);
         addAndMakeVisible(*slider_);
         sliderAttachment_ = std::make_unique<AudioProcessorValueTreeState::SliderAttachment>(apvts, id, *slider_);
     }
-    const String tip = param->getName(64);
-    if (slider_) slider_->setTooltip(tip);
-    if (combo_) combo_->setTooltip(tip);
-    if (toggle_) toggle_->setTooltip(tip);
 }
 
 void ParamControl::resized() {
     auto r = getLocalBounds();
-    caption_.setBounds(r.removeFromTop(16));
+    caption_.setBounds(r.removeFromTop(17));
     if (slider_) slider_->setBounds(r);
-    if (combo_) combo_->setBounds(r.withSizeKeepingCentre(r.getWidth() - 6, 24));
+    if (combo_) combo_->setBounds(r.withSizeKeepingCentre(r.getWidth() - 8, 24));
     if (toggle_) toggle_->setBounds(r.withSizeKeepingCentre(r.getWidth(), 28));
+}
+
+void ParamControl::setActive(bool active) {
+    if (isEnabled() == active) return;
+    setEnabled(active);
+    setAlpha(active ? 1.0f : 0.3f);
+}
+
+// ---------------------------------------------------------------- structure picker
+
+StructurePicker::StructurePicker(AudioProcessorValueTreeState& apvts, const String& id, Colour accent)
+    : id_(id), accent_(accent) {
+    auto* param = apvts.getParameter(id);
+    jassert(param != nullptr);
+    attachment_ = std::make_unique<ParameterAttachment>(*param, [this](float v) {
+        value_ = roundToInt(v);
+        repaint();
+    });
+    attachment_->sendInitialUpdate();
+    setTooltip("Structure: how the two partials combine -- S synth, P sample, + mix, x ring modulation");
+}
+
+Rectangle<float> StructurePicker::cell(int index) const {
+    const float w = static_cast<float>(getWidth()) / static_cast<float>(la::kNumStructures);
+    return {w * static_cast<float>(index), 0.0f, w, static_cast<float>(getHeight())};
+}
+
+void StructurePicker::paint(Graphics& g) {
+    for (int i = 0; i < la::kNumStructures; ++i) {
+        const auto& s = la::kStructures[static_cast<std::size_t>(i)];
+        const bool sel = value_ == i + 1;
+        auto r = cell(i).reduced(2.0f);
+        g.setColour(sel ? Theme::soft(accent_) : Theme::panelEdge);
+        g.fillRoundedRectangle(r, 5.0f);
+        if (sel) {
+            g.setColour(accent_);
+            g.drawRoundedRectangle(r, 5.0f, 1.5f);
+        }
+        auto diagram = r.reduced(4.0f, 6.0f);
+        const auto label = diagram.removeFromBottom(13.0f);
+        const float box = jmin(15.0f, diagram.getHeight(), (diagram.getWidth() - 10.0f) * 0.5f);
+        const Rectangle<float> b1(diagram.getX(), diagram.getCentreY() - box * 0.5f, box, box);
+        const Rectangle<float> b2(diagram.getRight() - box, b1.getY(), box, box);
+        const float gap = b2.getX() - b1.getRight();
+        auto drawBox = [&](Rectangle<float> b, la::PartialType t) {
+            g.setColour(sel ? accent_ : Theme::textDim);
+            g.drawRoundedRectangle(b, 3.0f, 1.2f);
+            g.setFont(FontOptions(11.0f, Font::bold));
+            g.drawText(t == la::PartialType::kPcm ? "P" : "S", b, Justification::centred);
+        };
+        drawBox(b1, s.p1);
+        drawBox(b2, s.p2);
+        g.setColour(sel ? Theme::text : Theme::textDim);
+        g.setFont(FontOptions(13.0f, Font::bold));
+        g.drawText(s.ring ? String(CharPointer_UTF8("\xc3\x97")) : String("+"),
+                   Rectangle<float>(b1.getRight(), b1.getY(), gap, box), Justification::centred);
+        g.setFont(FontOptions(11.0f));
+        g.drawText(String(i + 1), label, Justification::centred);
+    }
+}
+
+void StructurePicker::mouseDown(const MouseEvent& e) {
+    for (int i = 0; i < la::kNumStructures; ++i)
+        if (cell(i).contains(e.position)) {
+            attachment_->setValueAsCompleteGesture(static_cast<float>(i + 1));
+            return;
+        }
 }
 
 // ---------------------------------------------------------------- envelope graph
 
 EnvelopeView::EnvelopeView(AudioProcessorValueTreeState& apvts, StringArray times, StringArray levels,
-                           String startLevel, String endLevel, bool bipolar)
+                           String startLevel, String endLevel, bool bipolar, Colour accent)
     : apvts_(apvts), times_(std::move(times)), levels_(std::move(levels)), start_(std::move(startLevel)),
-      end_(std::move(endLevel)), bipolar_(bipolar) {
+      end_(std::move(endLevel)), bipolar_(bipolar), accent_(accent) {
     jassert(levels_.size() == times_.size() - 1);
     startTimerHz(20);
 }
@@ -200,7 +258,7 @@ void EnvelopeView::timerCallback() {
 
 void EnvelopeView::paint(Graphics& g) {
     if (last_.empty()) last_ = read();
-    const auto r = getLocalBounds().toFloat().reduced(6.0f, 4.0f);
+    const auto r = getLocalBounds().toFloat().reduced(6.0f, 5.0f);
     g.setColour(Theme::background);
     g.fillRoundedRectangle(getLocalBounds().toFloat(), 4.0f);
 
@@ -243,12 +301,12 @@ void EnvelopeView::paint(Graphics& g) {
     g.setColour(Theme::track);
     g.drawVerticalLine(static_cast<int>(keyOff), r.getY(), r.getBottom());
     Path fill(p);
-    fill.lineTo(xOf(acc), yOf(bipolar_ ? 0.0f : 0.0f));
-    fill.lineTo(xOf(0.0f), yOf(bipolar_ ? 0.0f : 0.0f));
+    fill.lineTo(xOf(acc), yOf(0.0f));
+    fill.lineTo(xOf(0.0f), yOf(0.0f));
     fill.closeSubPath();
-    g.setColour(Theme::accentSoft.withMultipliedAlpha(0.5f));
+    g.setColour(accent_.withAlpha(0.15f));
     g.fillPath(fill);
-    g.setColour(Theme::accent);
+    g.setColour(accent_);
     g.strokePath(p, PathStrokeType(2.0f, PathStrokeType::curved, PathStrokeType::rounded));
 }
 
@@ -256,30 +314,30 @@ void EnvelopeView::paint(Graphics& g) {
 
 namespace {
 constexpr int kPad = 10;
-constexpr int kTitle = 26;
-constexpr int kGraph = 92;
+constexpr int kTitle = 28;
 }  // namespace
 
-Section::Section(AudioProcessorValueTreeState& apvts, SectionSpec spec) : spec_(std::move(spec)) {
+Section::Section(AudioProcessorValueTreeState& apvts, SectionSpec spec, Colour accent)
+    : spec_(std::move(spec)), accent_(accent) {
     for (const auto& [id, caption] : spec_.controls) {
-        controls_.push_back(std::make_unique<ParamControl>(apvts, id, caption));
+        controls_.push_back(std::make_unique<ParamControl>(apvts, id, caption, accent));
         addAndMakeVisible(*controls_.back());
     }
-    if (spec_.graph) {
-        graph_ = spec_.graph();
-        addAndMakeVisible(*graph_);
+    if (spec_.top) {
+        top_ = spec_.top();
+        addAndMakeVisible(*top_);
+    }
+    if (spec_.toggle.isNotEmpty()) {
+        toggle_ = std::make_unique<ToggleButton>();
+        toggle_->setColour(ToggleButton::tickColourId, accent);
+        toggle_->setTooltip(apvts.getParameter(spec_.toggle)->getName(64));
+        addAndMakeVisible(*toggle_);
+        toggleAttachment_ = std::make_unique<AudioProcessorValueTreeState::ButtonAttachment>(apvts, spec_.toggle, *toggle_);
     }
 }
 
-int Section::columns() const {
-    int cells = 0;
-    for (const auto& c : controls_) cells += c->span();
-    return jmax(1, jmin(spec_.columns, cells));
-}
-
-// Grid cell (column, row) of every control; a span-2 control never straddles a row end.
 std::vector<Point<int>> Section::cells(int& rows) const {
-    const int cols = columns();
+    const int cols = jmax(1, spec_.columns);
     std::vector<Point<int>> out;
     int col = 0, row = 0;
     for (const auto& c : controls_) {
@@ -295,12 +353,10 @@ std::vector<Point<int>> Section::cells(int& rows) const {
     return out;
 }
 
-int Section::preferredWidth() const { return columns() * ParamControl::kWidth + 2 * kPad; }
-
 int Section::preferredHeight() const {
     int rows = 0;
     cells(rows);
-    return kTitle + (graph_ ? kGraph + 6 : 0) + rows * ParamControl::kHeight + kPad;
+    return kTitle + (top_ ? spec_.topHeight + 6 : 0) + rows * ParamControl::kHeight + kPad;
 }
 
 void Section::paint(Graphics& g) {
@@ -308,7 +364,7 @@ void Section::paint(Graphics& g) {
     g.fillRoundedRectangle(getLocalBounds().toFloat(), 6.0f);
     g.setColour(Theme::panelEdge);
     g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(0.5f), 6.0f, 1.0f);
-    g.setColour(Theme::accent);
+    g.setColour(accent_);
     g.setFont(FontOptions(13.0f, Font::bold));
     g.drawText(spec_.title.toUpperCase(), getLocalBounds().removeFromTop(kTitle).reduced(kPad, 0),
                Justification::centredLeft);
@@ -316,46 +372,66 @@ void Section::paint(Graphics& g) {
 
 void Section::resized() {
     auto r = getLocalBounds().reduced(kPad, 0);
-    r.removeFromTop(kTitle);
-    if (graph_) {
-        graph_->setBounds(r.removeFromTop(kGraph));
+    auto title = r.removeFromTop(kTitle);
+    if (toggle_) toggle_->setBounds(title.removeFromRight(44).withSizeKeepingCentre(44, 24));
+    if (top_) {
+        top_->setBounds(r.removeFromTop(spec_.topHeight));
         r.removeFromTop(6);
     }
+    const int cols = jmax(1, spec_.columns);
+    const int cellW = r.getWidth() / cols;
     int rows = 0;
     const auto grid = cells(rows);
     for (std::size_t i = 0; i < controls_.size(); ++i)
-        controls_[i]->setBounds(r.getX() + grid[i].x * ParamControl::kWidth, r.getY() + grid[i].y * ParamControl::kHeight,
-                                jmin(controls_[i]->span(), columns()) * ParamControl::kWidth, ParamControl::kHeight);
+        controls_[i]->setBounds(r.getX() + grid[i].x * cellW, r.getY() + grid[i].y * ParamControl::kHeight,
+                                jmin(controls_[i]->span(), cols) * cellW, ParamControl::kHeight);
 }
 
 void Section::collectIds(StringArray& out) const {
+    if (spec_.toggle.isNotEmpty()) out.add(spec_.toggle);
+    if (auto* picker = dynamic_cast<StructurePicker*>(top_.get())) out.add(picker->parameterId());
     for (const auto& c : controls_) out.add(c->parameterId());
 }
 
-Page::Page(AudioProcessorValueTreeState& apvts, const std::vector<SectionSpec>& specs) {
-    for (const auto& s : specs) {
-        content_.sections.push_back(std::make_unique<Section>(apvts, s));
-        content_.addAndMakeVisible(*content_.sections.back());
+void Section::collectControls(std::map<String, ParamControl*>& out) {
+    for (auto& c : controls_) out[c->parameterId()] = c.get();
+}
+
+Page::Page(AudioProcessorValueTreeState& apvts, const std::vector<std::vector<SectionSpec>>& columns, Colour accent) {
+    for (const auto& col : columns) {
+        content_.columns.emplace_back();
+        for (const auto& s : col) {
+            content_.columns.back().push_back(std::make_unique<Section>(apvts, s, accent));
+            content_.addAndMakeVisible(*content_.columns.back().back());
+        }
     }
+    content_.notice.setColour(Label::textColourId, accent);
+    content_.notice.setFont(FontOptions(13.0f));
+    content_.addChildComponent(content_.notice);
     viewport_.setViewedComponent(&content_, false);
     viewport_.setScrollBarsShown(true, false);
     addAndMakeVisible(viewport_);
 }
 
 int Page::Content::layout(int width) {
-    int x = kPad, y = kPad, rowHeight = 0;
-    for (auto& s : sections) {
-        const int w = s->preferredWidth(), h = s->preferredHeight();
-        if (x > kPad && x + w > width - kPad) {
-            x = kPad;
-            y += rowHeight + kPad;
-            rowHeight = 0;
-        }
-        s->setBounds(x, y, w, h);
-        x += w + kPad;
-        rowHeight = jmax(rowHeight, h);
+    int top = kPad;
+    if (notice.isVisible()) {
+        notice.setBounds(kPad, kPad, width - 2 * kPad, 20);
+        top += 24;
     }
-    return y + rowHeight + kPad;
+    const int n = static_cast<int>(columns.size());
+    const int colW = (width - kPad * (n + 1)) / jmax(1, n);
+    int height = top;
+    for (int c = 0; c < n; ++c) {
+        int y = top;
+        for (auto& s : columns[static_cast<std::size_t>(c)]) {
+            const int h = s->preferredHeight();
+            s->setBounds(kPad + c * (colW + kPad), y, colW, h);
+            y += h + kPad;
+        }
+        height = jmax(height, y);
+    }
+    return height;
 }
 
 void Page::resized() {
@@ -364,8 +440,169 @@ void Page::resized() {
     content_.setSize(w, content_.layout(w));
 }
 
+void Page::setNotice(const String& text) {
+    if (content_.notice.isVisible() == text.isNotEmpty() && content_.notice.getText() == text) return;
+    content_.notice.setText(text, dontSendNotification);
+    content_.notice.setVisible(text.isNotEmpty());
+    resized();
+}
+
 void Page::collectIds(StringArray& out) const {
-    for (const auto& s : content_.sections) s->collectIds(out);
+    for (const auto& col : content_.columns)
+        for (const auto& s : col) s->collectIds(out);
+}
+
+void Page::collectControls(std::map<String, ParamControl*>& out) {
+    for (auto& col : content_.columns)
+        for (auto& s : col) s->collectControls(out);
+}
+
+// ---------------------------------------------------------------- architecture strip
+
+ArchitectureStrip::ArchitectureStrip(AudioProcessorValueTreeState& apvts) : apvts_(apvts) {
+    state_ = read();
+    startTimerHz(15);
+}
+
+ArchitectureStrip::State ArchitectureStrip::read() const {
+    auto v = [this](const char* id) { return apvts_.getRawParameterValue(id)->load(); };
+    State s;
+    s.keyMode = roundToInt(v("keyMode"));
+    const char* t[2] = {"u_", "l_"};
+    for (int i = 0; i < 2; ++i) {
+        const String p(t[i]);
+        s.structure[i] = roundToInt(apvts_.getRawParameterValue(p + "structure")->load());
+        s.ringContinuous[i] = apvts_.getRawParameterValue(p + "ringMode")->load() > 0.5f;
+        s.ringMix[i] = roundToInt(apvts_.getRawParameterValue(p + "ringMix")->load());
+        s.on[i][0] = apvts_.getRawParameterValue(p + "p1On")->load() > 0.5f;
+        s.on[i][1] = apvts_.getRawParameterValue(p + "p2On")->load() > 0.5f;
+    }
+    return s;
+}
+
+void ArchitectureStrip::timerCallback() {
+    const auto s = read();
+    if (!(s == state_)) {
+        state_ = s;
+        repaint();
+    }
+}
+
+void ArchitectureStrip::setSelected(int page) {
+    selected_ = page;
+    repaint();
+}
+
+void ArchitectureStrip::resized() {
+    auto r = getLocalBounds().toFloat().reduced(0.0f, 4.0f);
+    perfRect_ = r.removeFromLeft(150.0f);
+    r.removeFromLeft(10.0f);
+    const float toneW = (r.getWidth() - 10.0f) * 0.5f;
+    for (int tone = 0; tone < 2; ++tone) {
+        auto area = r.removeFromLeft(toneW);
+        r.removeFromLeft(10.0f);
+        auto nodes = area.reduced(10.0f, 8.0f);
+        nodes.removeFromLeft(78.0f);                       // the tone's name
+        const float opW = 26.0f;   // room for the structure's + or x between P1 and P2
+        const float w = (nodes.getWidth() - 10.0f - opW) / 3.0f;
+        const int base = tone == 0 ? kUpperTone : kLowerTone;
+        nodeRects_[base] = nodes.removeFromLeft(w);
+        nodes.removeFromLeft(10.0f);
+        nodeRects_[base + 1] = nodes.removeFromLeft(w);
+        nodes.removeFromLeft(opW);
+        nodeRects_[base + 2] = nodes.removeFromLeft(w);
+    }
+}
+
+void ArchitectureStrip::paintTone(Graphics& g, int tone, Rectangle<float> area) {
+    const Colour accent = tone == 0 ? Theme::accent : Theme::accentLower;
+    const bool silent = (tone == 1 && state_.keyMode == 0);
+    g.setColour(Theme::panel);
+    g.fillRoundedRectangle(area, 6.0f);
+    g.setColour(Theme::panelEdge);
+    g.drawRoundedRectangle(area.reduced(0.5f), 6.0f, 1.0f);
+
+    auto name = area.reduced(12.0f, 8.0f).removeFromLeft(74.0f);
+    g.setColour(silent ? Theme::textDim : accent);
+    g.setFont(FontOptions(15.0f, Font::bold));
+    g.drawText(tone == 0 ? "UPPER" : "LOWER", name.removeFromTop(name.getHeight() * 0.55f), Justification::bottomLeft);
+    g.setColour(Theme::textDim);
+    g.setFont(FontOptions(11.0f));
+    const char* const modes[3] = {"Whole", "Dual", "Split"};
+    g.drawText(silent ? String("silent (Whole)") : String(modes[jlimit(0, 2, state_.keyMode)]), name,
+               Justification::topLeft);
+
+    const auto& s = la::structure(state_.structure[tone]);
+    const int base = tone == 0 ? kUpperTone : kLowerTone;
+    for (int k = 0; k < 3; ++k) {
+        const auto r = nodeRects_[base + k];
+        const bool sel = selected_ == base + k;
+        const bool off = k > 0 && !state_.on[tone][k - 1];
+        g.setColour(sel ? Theme::soft(accent) : Theme::panelEdge);
+        g.fillRoundedRectangle(r, 5.0f);
+        if (sel) {
+            g.setColour(accent);
+            g.drawRoundedRectangle(r, 5.0f, 1.5f);
+        }
+        const float alpha = (silent ? 0.5f : 1.0f) * (off ? 0.4f : 1.0f);
+        if (k == 0) {
+            g.setColour(Theme::text.withAlpha(alpha));
+            g.setFont(FontOptions(13.0f, Font::bold));
+            g.drawText("Tone", r.withTrimmedBottom(r.getHeight() * 0.4f), Justification::centredBottom);
+            g.setColour(Theme::textDim.withAlpha(alpha));
+            g.setFont(FontOptions(11.0f));
+            g.drawText("Structure " + String(state_.structure[tone]), r.withTrimmedTop(r.getHeight() * 0.6f),
+                       Justification::centredTop);
+        } else {
+            const bool pcm = (k == 1 ? s.p1 : s.p2) == la::PartialType::kPcm;
+            g.setColour(Theme::text.withAlpha(alpha));
+            g.setFont(FontOptions(13.0f, Font::bold));
+            g.drawText("P" + String(k) + (pcm ? "  PCM" : "  Synth"), r.withTrimmedBottom(r.getHeight() * 0.4f),
+                       Justification::centredBottom);
+            g.setColour(Theme::textDim.withAlpha(alpha));
+            g.setFont(FontOptions(11.0f));
+            g.drawText(off ? String("off") : String(pcm ? "sample" : "oscillator"),
+                       r.withTrimmedTop(r.getHeight() * 0.6f), Justification::centredTop);
+        }
+    }
+    // The structure's operator between P1 and P2.
+    const auto a = nodeRects_[base + 1], b = nodeRects_[base + 2];
+    const Rectangle<float> op(a.getRight(), a.getY(), b.getX() - a.getRight(), a.getHeight());
+    const bool ring = state_.ringContinuous[tone] ? state_.ringMix[tone] > 0 : s.ring;
+    g.setColour(ring ? accent : Theme::textDim);
+    g.setFont(FontOptions(20.0f, Font::bold));
+    g.drawText(ring ? String(CharPointer_UTF8("\xc3\x97")) : String("+"), op, Justification::centred);
+}
+
+void ArchitectureStrip::paint(Graphics& g) {
+    const bool selPerf = selected_ == kPerformance;
+    g.setColour(selPerf ? Theme::soft(Theme::accent) : Theme::panel);
+    g.fillRoundedRectangle(perfRect_, 6.0f);
+    g.setColour(selPerf ? Theme::accent : Theme::panelEdge);
+    g.drawRoundedRectangle(perfRect_.reduced(0.5f), 6.0f, selPerf ? 1.5f : 1.0f);
+    g.setColour(Theme::text);
+    g.setFont(FontOptions(14.0f, Font::bold));
+    g.drawText("Performance", perfRect_.withTrimmedBottom(perfRect_.getHeight() * 0.45f), Justification::centredBottom);
+    g.setColour(Theme::textDim);
+    g.setFont(FontOptions(11.0f));
+    g.drawText("keys, effects, output", perfRect_.withTrimmedTop(perfRect_.getHeight() * 0.58f),
+               Justification::centredTop);
+
+    const float left = perfRect_.getRight() + 10.0f;
+    const float toneW = (static_cast<float>(getWidth()) - left - 10.0f) * 0.5f;
+    for (int tone = 0; tone < 2; ++tone) {
+        const Rectangle<float> area(left + static_cast<float>(tone) * (toneW + 10.0f), perfRect_.getY(), toneW,
+                                    perfRect_.getHeight());
+        paintTone(g, tone, area);
+    }
+}
+
+void ArchitectureStrip::mouseDown(const MouseEvent& e) {
+    int page = -1;
+    if (perfRect_.contains(e.position)) page = kPerformance;
+    for (int i = kUpperTone; i < kNumPages; ++i)
+        if (nodeRects_[i].contains(e.position)) page = i;
+    if (page >= 0 && onSelect) onSelect(page);
 }
 
 // ---------------------------------------------------------------- preset bar
@@ -382,6 +619,8 @@ PresetBar::PresetBar(DonaldD500Processor& proc) : proc_(proc) {
     };
     prev_.onClick = [this] { step(-1); };
     next_.onClick = [this] { step(+1); };
+    prev_.setTooltip("Previous preset");
+    next_.setTooltip("Next preset");
     save_.onClick = [this] { save(); };
     load_.onClick = [this] { load(); };
     samples_.setTooltip("Opens the folder for your own samples (WAV / AIFF / FLAC); "
@@ -466,18 +705,18 @@ void PresetBar::load() {
 }
 
 void PresetBar::resized() {
-    auto r = getLocalBounds().reduced(0, 8);
+    auto r = getLocalBounds().reduced(0, 9);
     samples_.setBounds(r.removeFromRight(78));
     r.removeFromRight(6);
     load_.setBounds(r.removeFromRight(60));
     r.removeFromRight(4);
     save_.setBounds(r.removeFromRight(60));
     r.removeFromRight(10);
-    next_.setBounds(r.removeFromRight(30));
+    next_.setBounds(r.removeFromRight(34));
     r.removeFromRight(4);
-    combo_.setBounds(r.removeFromRight(jmin(300, r.getWidth() - 34)));
+    combo_.setBounds(r.removeFromRight(jmin(300, r.getWidth() - 38)));
     r.removeFromRight(4);
-    prev_.setBounds(r.removeFromRight(30));
+    prev_.setBounds(r.removeFromRight(34));
 }
 
 // ---------------------------------------------------------------- page content
@@ -492,86 +731,106 @@ Controls ids(const String& prefix, std::initializer_list<std::pair<const char*, 
     return c;
 }
 
-std::vector<SectionSpec> patchSections() {
+using Columns = std::vector<std::vector<SectionSpec>>;
+
+Columns performancePage(AudioProcessorValueTreeState&) {
     return {
-        {"Keyboard", ids("", {{"keyMode", "Key Mode"}, {"splitPoint", "Split"}, {"toneBalance", "U / L"},
-                              {"polyphony", "Voices"}}), 4, nullptr},
-        {"Performance", ids("", {{"bendRange", "Bend"}, {"portamento", "Porta"}, {"portaTime", "Porta Time"},
-                                 {"wheelVibrato", "Wheel Vib"}, {"atVibrato", "AT Vib"}}), 5, nullptr},
-        {"Output", ids("", {{"oversampling", "Oversample"}, {"master", "Master"}}), 2, nullptr},
+        {
+            {"Keyboard", {}, ids("", {{"keyMode", "Key Mode"}, {"splitPoint", "Split At"}, {"toneBalance", "Upper / Lower"},
+                                      {"polyphony", "Voices"}}), 4, 0, nullptr},
+            {"Performance", {}, ids("", {{"bendRange", "Bend Range"}, {"portamento", "Portamento"},
+                                         {"portaTime", "Glide Time"}, {"wheelVibrato", "Wheel Vibrato"},
+                                         {"atVibrato", "Touch Vibrato"}}), 5, 0, nullptr},
+            {"Output", {}, ids("", {{"oversampling", "Oversampling"}, {"master", "Master"}}), 4, 0, nullptr},
+        },
+        {
+            {"Chorus", {}, ids("", {{"chorusMode", "Mode"}, {"chorusRate", "Rate"}, {"chorusDepth", "Depth"},
+                                    {"chorusMix", "Mix"}}), 5, 0, nullptr},
+            {"Equalizer", {}, ids("", {{"eqLowGain", "Low"}, {"eqMid1Gain", "Mid 1"}, {"eqMid2Gain", "Mid 2"},
+                                       {"eqHighGain", "High"}, {"eqLowFreq", "Low Freq"}, {"eqMid1Freq", "Mid 1 Freq"},
+                                       {"eqMid2Freq", "Mid 2 Freq"}, {"eqHighFreq", "High Freq"}}), 4, 0, nullptr},
+        },
+        {
+            {"80s DAC", "lofiOn", ids("", {{"lofiBits", "Bits"}, {"lofiRate", "Rate"}, {"lofiTone", "Tone"},
+                                           {"lofiMix", "Mix"}}), 4, 0, nullptr},
+            {"Reverb", {}, ids("", {{"reverbMix", "Mix"}, {"reverbDecay", "Decay"}, {"reverbSize", "Size"},
+                                    {"reverbDamping", "Damping"}, {"reverbPredelay", "Predelay"},
+                                    {"reverbWidth", "Width"}}), 3, 0, nullptr},
+        },
     };
 }
 
-std::vector<SectionSpec> toneSections(AudioProcessorValueTreeState& apvts, const String& t) {
-    std::vector<SectionSpec> s;
-    s.push_back({"Structure", ids(t, {{"structure", "Structure"}, {"ringMode", "Ring Mode"}, {"ringMix", "Ring Mix"},
-                                      {"balance", "P1 / P2"}, {"p1On", "P1"}, {"p2On", "P2"}, {"level", "Level"},
-                                      {"keyShift", "Key Shift"}, {"fine", "Fine"}}), 5, nullptr});
+Columns tonePage(AudioProcessorValueTreeState& apvts, const String& t, Colour accent) {
+    Columns cols(3);
+    cols[0].push_back({"Structure", {},
+                       ids(t, {{"ringMode", "Ring Mode"}, {"ringMix", "Ring Mix"}, {"balance", "P1 / P2"},
+                               {"level", "Level"}, {"keyShift", "Key Shift"}, {"fine", "Fine Tune"},
+                               {"p1On", "P1 On"}, {"p2On", "P2 On"}}),
+                       5, 62, [&apvts, t, accent] {
+                           return std::make_unique<StructurePicker>(apvts, t + "structure", accent);
+                       }});
     for (int k = 1; k <= 3; ++k) {
         const String l = t + "lfo" + String(k);
-        s.push_back({"LFO " + String(k),
-                     {{l + "Wave", "Wave"}, {l + "Rate", "Rate"}, {l + "Delay", "Delay"}, {l + "Sync", "Sync"}},
-                     4, nullptr});
+        cols[1].push_back({"LFO " + String(k), {},
+                           {{l + "Wave", "Wave"}, {l + "Rate", "Rate"}, {l + "Delay", "Delay"}, {l + "Sync", "Sync"}},
+                           5, 0, nullptr});
     }
-    s.push_back({"Pitch Envelope",
-                 ids(t, {{"penvL0", "L0"}, {"penvT1", "T1"}, {"penvL1", "L1"}, {"penvT2", "T2"}, {"penvL2", "L2"},
-                         {"penvT3", "T3"}, {"penvSus", "Sustain"}, {"penvT4", "T4"}, {"penvEnd", "End"},
-                         {"penvVelo", "Velocity"}, {"penvTimeKf", "Time KF"}}),
-                 6, [&apvts, t] {
-                     return std::make_unique<EnvelopeView>(
-                         apvts, StringArray{t + "penvT1", t + "penvT2", t + "penvT3", t + "penvT4"},
-                         StringArray{t + "penvL1", t + "penvL2", t + "penvSus"}, t + "penvL0", t + "penvEnd", true);
-                 }});
-    return s;
+    cols[2].push_back({"Pitch Envelope", {},
+                       ids(t, {{"penvT1", "Time 1"}, {"penvT2", "Time 2"}, {"penvT3", "Time 3"}, {"penvT4", "Release"},
+                               {"penvVelo", "Velocity"}, {"penvL0", "Start"}, {"penvL1", "Level 1"},
+                               {"penvL2", "Level 2"}, {"penvSus", "Sustain"}, {"penvEnd", "End"},
+                               {"penvTimeKf", "Time Key F."}}),
+                       5, 84, [&apvts, t, accent] {
+                           return std::make_unique<EnvelopeView>(
+                               apvts, StringArray{t + "penvT1", t + "penvT2", t + "penvT3", t + "penvT4"},
+                               StringArray{t + "penvL1", t + "penvL2", t + "penvSus"}, t + "penvL0", t + "penvEnd",
+                               true, accent);
+                       }});
+    return cols;
 }
 
-std::vector<SectionSpec> partialSections(AudioProcessorValueTreeState& apvts, const String& p) {
-    std::vector<SectionSpec> s;
-    s.push_back({"Source", ids(p, {{"wave", "Wave"}, {"pw", "PW"}, {"pwVelo", "PW Velo"}, {"pwLfo", "PW LFO"},
-                                   {"pwLfoDepth", "PW Depth"}, {"sample", "PCM Sample"}}), 7, nullptr});
-    s.push_back({"Pitch", ids(p, {{"coarse", "Coarse"}, {"fine", "Fine"}, {"keyfollow", "Key Follow"},
-                                  {"pitchEnv", "P-Env"}, {"bender", "Bender"}, {"pitchLfo", "LFO"},
-                                  {"pitchLfoDepth", "Depth"}}), 7, nullptr});
-    s.push_back({"TVF", ids(p, {{"tvfOn", "On"}, {"cutoff", "Cutoff"}, {"reso", "Resonance"}, {"tvfKf", "Key Follow"},
-                                {"tvfVelo", "Velocity"}, {"envDepth", "Env Depth"}, {"bias", "Bias"},
-                                {"biasPoint", "Bias Point"}, {"biasLevel", "Bias Level"}, {"tvfLfo", "LFO"},
-                                {"tvfLfoDepth", "LFO Depth"}}), 6, nullptr});
-    s.push_back({"TVF Envelope",
-                 ids(p, {{"tvfT1", "T1"}, {"tvfL1", "L1"}, {"tvfT2", "T2"}, {"tvfL2", "L2"}, {"tvfT3", "T3"},
-                         {"tvfL3", "L3"}, {"tvfT4", "T4"}, {"tvfSus", "Sustain"}, {"tvfT5", "T5"}, {"tvfEnd", "End"},
-                         {"tvfTimeKf", "Time KF"}}),
-                 6, [&apvts, p] {
-                     return std::make_unique<EnvelopeView>(
-                         apvts, StringArray{p + "tvfT1", p + "tvfT2", p + "tvfT3", p + "tvfT4", p + "tvfT5"},
-                         StringArray{p + "tvfL1", p + "tvfL2", p + "tvfL3", p + "tvfSus"}, String(), p + "tvfEnd",
-                         false);
-                 }});
-    s.push_back({"TVA", ids(p, {{"level", "Level"}, {"velo", "Velocity"}, {"tvaLfo", "LFO"},
-                                {"tvaLfoDepth", "LFO Depth"}, {"tvaTimeKf", "Time KF"}}), 5, nullptr});
-    s.push_back({"TVA Envelope",
-                 ids(p, {{"tvaT1", "T1"}, {"tvaL1", "L1"}, {"tvaT2", "T2"}, {"tvaL2", "L2"}, {"tvaT3", "T3"},
-                         {"tvaL3", "L3"}, {"tvaT4", "T4"}, {"tvaSus", "Sustain"}, {"tvaT5", "T5"}}),
-                 5, [&apvts, p] {
-                     return std::make_unique<EnvelopeView>(
-                         apvts, StringArray{p + "tvaT1", p + "tvaT2", p + "tvaT3", p + "tvaT4", p + "tvaT5"},
-                         StringArray{p + "tvaL1", p + "tvaL2", p + "tvaL3", p + "tvaSus"}, String(), String(), false);
-                 }});
-    return s;
-}
-
-std::vector<SectionSpec> effectSections() {
-    return {
-        {"80s DAC", ids("", {{"lofiOn", "On"}, {"lofiBits", "Bits"}, {"lofiRate", "Rate"}, {"lofiTone", "Tone"},
-                             {"lofiMix", "Mix"}}), 5, nullptr},
-        {"Chorus", ids("", {{"chorusMode", "Mode"}, {"chorusRate", "Rate"}, {"chorusDepth", "Depth"},
-                            {"chorusMix", "Mix"}}), 5, nullptr},
-        {"EQ", ids("", {{"eqLowGain", "Low"}, {"eqMid1Gain", "Mid 1"}, {"eqMid2Gain", "Mid 2"}, {"eqHighGain", "High"},
-                        {"eqLowFreq", "Low Hz"}, {"eqMid1Freq", "Mid 1 Hz"}, {"eqMid2Freq", "Mid 2 Hz"},
-                        {"eqHighFreq", "High Hz"}}), 4, nullptr},
-        {"Reverb", ids("", {{"reverbMix", "Mix"}, {"reverbDecay", "Decay"}, {"reverbSize", "Size"},
-                            {"reverbDamping", "Damping"}, {"reverbPredelay", "Predelay"}, {"reverbWidth", "Width"}}),
-         6, nullptr},
-    };
+Columns partialPage(AudioProcessorValueTreeState& apvts, const String& p, Colour accent) {
+    Columns cols(3);
+    cols[0].push_back({"Source", {},
+                       ids(p, {{"wave", "Wave"}, {"pw", "Pulse Width"}, {"pwVelo", "PW Velocity"}, {"pwLfo", "PW LFO"},
+                               {"pwLfoDepth", "PW Depth"}, {"sample", "PCM Sample"}}),
+                       5, 0, nullptr});
+    cols[0].push_back({"Pitch", {},
+                       ids(p, {{"coarse", "Coarse"}, {"fine", "Fine"}, {"keyfollow", "Key Follow"},
+                               {"pitchLfo", "Vibrato LFO"}, {"pitchLfoDepth", "Vibrato"}, {"pitchEnv", "Pitch Env"},
+                               {"bender", "Bender"}}),
+                       5, 0, nullptr});
+    cols[1].push_back({"TVF  Filter", p + "tvfOn",
+                       ids(p, {{"cutoff", "Cutoff"}, {"reso", "Resonance"}, {"envDepth", "Env Depth"},
+                               {"tvfKf", "Key Follow"}, {"tvfVelo", "Velocity"}, {"bias", "Bias"},
+                               {"biasPoint", "Bias Point"}, {"biasLevel", "Bias Level"}, {"tvfLfo", "LFO"},
+                               {"tvfLfoDepth", "LFO Depth"}}),
+                       5, 0, nullptr});
+    cols[1].push_back({"TVF Envelope", {},
+                       ids(p, {{"tvfT1", "Time 1"}, {"tvfT2", "Time 2"}, {"tvfT3", "Time 3"}, {"tvfT4", "Time 4"},
+                               {"tvfT5", "Release"}, {"tvfL1", "Level 1"}, {"tvfL2", "Level 2"}, {"tvfL3", "Level 3"},
+                               {"tvfSus", "Sustain"}, {"tvfEnd", "End"}, {"tvfTimeKf", "Time Key F."}}),
+                       5, 76, [&apvts, p, accent] {
+                           return std::make_unique<EnvelopeView>(
+                               apvts, StringArray{p + "tvfT1", p + "tvfT2", p + "tvfT3", p + "tvfT4", p + "tvfT5"},
+                               StringArray{p + "tvfL1", p + "tvfL2", p + "tvfL3", p + "tvfSus"}, String(), p + "tvfEnd",
+                               false, accent);
+                       }});
+    cols[2].push_back({"TVA  Amplifier", {},
+                       ids(p, {{"level", "Level"}, {"velo", "Velocity"}, {"tvaLfo", "LFO"}, {"tvaLfoDepth", "Tremolo"},
+                               {"tvaTimeKf", "Time Key F."}}),
+                       5, 0, nullptr});
+    cols[2].push_back({"TVA Envelope", {},
+                       ids(p, {{"tvaT1", "Time 1"}, {"tvaT2", "Time 2"}, {"tvaT3", "Time 3"}, {"tvaT4", "Time 4"},
+                               {"tvaT5", "Release"}, {"tvaL1", "Level 1"}, {"tvaL2", "Level 2"}, {"tvaL3", "Level 3"},
+                               {"tvaSus", "Sustain"}}),
+                       5, 76, [&apvts, p, accent] {
+                           return std::make_unique<EnvelopeView>(
+                               apvts, StringArray{p + "tvaT1", p + "tvaT2", p + "tvaT3", p + "tvaT4", p + "tvaT5"},
+                               StringArray{p + "tvaL1", p + "tvaL2", p + "tvaL3", p + "tvaSus"}, String(), String(),
+                               false, accent);
+                       }});
+    return cols;
 }
 
 }  // namespace
@@ -581,32 +840,35 @@ std::vector<SectionSpec> effectSections() {
 // ---------------------------------------------------------------- editor
 
 using namespace juce;
+namespace ui = dd500::ui;
 
 DonaldD500Editor::DonaldD500Editor(DonaldD500Processor& proc)
-    : AudioProcessorEditor(proc), presetBar_(proc),
+    : AudioProcessorEditor(proc), apvts_(proc.parameters()), presetBar_(proc), strip_(proc.parameters()),
       keyboard_(proc.keyboardState(), MidiKeyboardComponent::horizontalKeyboard) {
     setLookAndFeel(&lnf_);
-    auto& apvts = proc.parameters();
-    const auto bg = dd500::ui::Theme::background;
 
-    auto addPage = [this, &apvts](TabbedComponent& tabs, const String& name,
-                                  const std::vector<dd500::ui::SectionSpec>& specs) {
-        auto* page = new dd500::ui::Page(apvts, specs);
-        pages_.push_back(page);
-        tabs.addTab(name, dd500::ui::Theme::background, page, true);
-    };
-
-    addPage(tabs_, "Patch", dd500::ui::patchSections());
-    for (const auto& [prefix, name] : {std::pair<const char*, const char*>{"u", "Upper"}, {"l", "Lower"}}) {
-        auto* toneTabs = new TabbedComponent(TabbedButtonBar::TabsAtTop);
-        toneTabs->setTabBarDepth(30);
-        addPage(*toneTabs, "Tone", dd500::ui::toneSections(apvts, String(prefix) + "_"));
-        addPage(*toneTabs, "Partial 1", dd500::ui::partialSections(apvts, String(prefix) + "_p1_"));
-        addPage(*toneTabs, "Partial 2", dd500::ui::partialSections(apvts, String(prefix) + "_p2_"));
-        tabs_.addTab(name, bg, toneTabs, true);
+    pages_.push_back(std::make_unique<ui::Page>(apvts_, ui::performancePage(apvts_), ui::Theme::accent));
+    for (int tone = 0; tone < 2; ++tone) {
+        const String t = tone == 0 ? "u_" : "l_";
+        const Colour accent = tone == 0 ? ui::Theme::accent : ui::Theme::accentLower;
+        pages_.push_back(std::make_unique<ui::Page>(apvts_, ui::tonePage(apvts_, t, accent), accent));
+        pages_.push_back(std::make_unique<ui::Page>(apvts_, ui::partialPage(apvts_, t + "p1_", accent), accent));
+        pages_.push_back(std::make_unique<ui::Page>(apvts_, ui::partialPage(apvts_, t + "p2_", accent), accent));
     }
-    addPage(tabs_, "Effects", dd500::ui::effectSections());
-    tabs_.setTabBarDepth(36);
+    for (auto& p : pages_) {
+        p->collectControls(controls_);
+        addChildComponent(*p);
+    }
+    pickerIds_ = {"u_structure", "l_structure"};
+
+    strip_.onSelect = [this](int page) { showPage(page); };
+    keysButton_.setClickingTogglesState(true);
+    keysButton_.setToggleState(true, dontSendNotification);
+    keysButton_.setTooltip("Show or hide the on-screen keyboard");
+    keysButton_.onClick = [this] {
+        keyboard_.setVisible(keysButton_.getToggleState());
+        resized();
+    };
 
     keyboard_.setKeyWidth(18.0f);
     keyboard_.setAvailableRange(24, 108);
@@ -614,27 +876,110 @@ DonaldD500Editor::DonaldD500Editor(DonaldD500Processor& proc)
     keyboard_.setWantsKeyboardFocus(false);
 
     addAndMakeVisible(presetBar_);
-    addAndMakeVisible(tabs_);
+    addAndMakeVisible(strip_);
     addAndMakeVisible(keyboard_);
+    addAndMakeVisible(keysButton_);
+
+    buildRules();
+    showPage(ui::kPerformance);
+    updateContext();
+    startTimerHz(10);
 
     setResizable(true, true);
-    setResizeLimits(900, 620, 2400, 1600);
+    setResizeLimits(980, 640, 2400, 1600);
     setSize(kDefaultWidth, kDefaultHeight);
 }
 
 DonaldD500Editor::~DonaldD500Editor() { setLookAndFeel(nullptr); }
 
+String DonaldD500Editor::pageName(int page) const {
+    static const char* const kNames[ui::kNumPages] = {"Performance", "Upper_Tone", "Upper_P1", "Upper_P2",
+                                                       "Lower_Tone", "Lower_P1", "Lower_P2"};
+    return (page >= 0 && page < ui::kNumPages) ? String(kNames[page]) : String();
+}
+
+void DonaldD500Editor::showPage(int page) {
+    if (page < 0 || page >= ui::kNumPages) return;
+    current_ = page;
+    for (int i = 0; i < ui::kNumPages; ++i) pages_[static_cast<std::size_t>(i)]->setVisible(i == page);
+    strip_.setSelected(page);
+}
+
+// Which controls mean something right now. A rule names a parameter id and a
+// predicate over the current values; ids without a rule are always live.
+void DonaldD500Editor::buildRules() {
+    auto value = [this](const String& id) { return apvts_.getRawParameterValue(id)->load(); };
+    auto rule = [this](const String& id, std::function<bool()> f) { rules_.emplace_back(id, std::move(f)); };
+
+    rule("splitPoint", [value] { return roundToInt(value("keyMode")) == 2; });
+    rule("toneBalance", [value] { return roundToInt(value("keyMode")) == 1; });
+    rule("portaTime", [value] { return value("portamento") > 0.5f; });
+    for (const char* id : {"chorusRate", "chorusDepth", "chorusMix"})
+        rule(id, [value] { return roundToInt(value("chorusMode")) != 0; });
+    for (const char* id : {"lofiBits", "lofiRate", "lofiTone", "lofiMix"})
+        rule(id, [value] { return value("lofiOn") > 0.5f; });
+    for (const char* id : {"reverbDecay", "reverbSize", "reverbDamping", "reverbPredelay", "reverbWidth"})
+        rule(id, [value] { return value("reverbMix") > 0.0005f; });
+
+    for (const String t : {"u_", "l_"}) {
+        rule(t + "ringMix", [value, t] { return value(t + "ringMode") > 0.5f; });
+        for (int n = 1; n <= 2; ++n) {
+            const String p = t + "p" + String(n) + "_";
+            auto on = [value, t, n] { return value(t + "p" + String(n) + "On") > 0.5f; };
+            auto pcm = [value, t, n] {
+                const auto& s = la::structure(roundToInt(value(t + "structure")));
+                return (n == 1 ? s.p1 : s.p2) == la::PartialType::kPcm;
+            };
+            auto tvf = [value, p, on] { return on() && value(p + "tvfOn") > 0.5f; };
+
+            rule(p + "sample", [on, pcm] { return on() && pcm(); });
+            rule(p + "wave", [on, pcm] { return on() && !pcm(); });
+            for (const char* id : {"pw", "pwVelo", "pwLfo", "pwLfoDepth"})
+                rule(p + id, [on, pcm, value, p] {
+                    return on() && !pcm() && roundToInt(value(p + "wave")) == 1;   // Square
+                });
+            for (const char* id : {"cutoff", "reso", "envDepth", "tvfKf", "tvfVelo", "bias", "tvfLfo", "tvfLfoDepth",
+                                   "tvfT1", "tvfT2", "tvfT3", "tvfT4", "tvfT5", "tvfL1", "tvfL2", "tvfL3", "tvfSus",
+                                   "tvfEnd", "tvfTimeKf"})
+                rule(p + id, tvf);
+            for (const char* id : {"biasPoint", "biasLevel"})
+                rule(p + id, [tvf, value, p] { return tvf() && roundToInt(value(p + "bias")) != 0; });
+            for (const char* id : {"coarse", "fine", "keyfollow", "pitchLfo", "pitchLfoDepth", "pitchEnv", "bender",
+                                   "level", "velo", "tvaLfo", "tvaLfoDepth", "tvaTimeKf", "tvaT1", "tvaT2", "tvaT3",
+                                   "tvaT4", "tvaT5", "tvaL1", "tvaL2", "tvaL3", "tvaSus"})
+                rule(p + id, on);
+        }
+    }
+}
+
+void DonaldD500Editor::updateContext() {
+    for (const auto& [id, live] : rules_) {
+        const bool a = live();
+        active_[id] = a;
+        if (auto it = controls_.find(id); it != controls_.end()) it->second->setActive(a);
+    }
+    const bool whole = roundToInt(apvts_.getRawParameterValue("keyMode")->load()) == 0;
+    const String notice = whole ? "The Lower tone is silent in the Whole key mode -- choose Dual or Split on the "
+                                  "Performance page to hear it."
+                                : String();
+    for (int page : {ui::kLowerTone, ui::kLowerP1, ui::kLowerP2})
+        pages_[static_cast<std::size_t>(page)]->setNotice(notice);
+}
+
+bool DonaldD500Editor::isControlActive(const String& id) const {
+    const auto it = active_.find(id);
+    return it == active_.end() || it->second;
+}
+
 void DonaldD500Editor::paint(Graphics& g) {
-    g.fillAll(dd500::ui::Theme::background);
+    g.fillAll(ui::Theme::background);
     auto header = getLocalBounds().removeFromTop(52).reduced(16, 0);
-    g.setColour(dd500::ui::Theme::text);
+    g.setColour(ui::Theme::text);
     g.setFont(FontOptions(22.0f, Font::bold));
     g.drawText("DONALD D500", header.removeFromLeft(170), Justification::centredLeft);
-    g.setColour(dd500::ui::Theme::textDim);
+    g.setColour(ui::Theme::textDim);
     g.setFont(FontOptions(13.0f));
     g.drawText("Linear Arithmetic Synthesizer", header.removeFromLeft(220), Justification::centredLeft);
-    g.setColour(dd500::ui::Theme::panelEdge);
-    g.drawHorizontalLine(52, 0.0f, static_cast<float>(getWidth()));
 }
 
 void DonaldD500Editor::resized() {
@@ -642,12 +987,19 @@ void DonaldD500Editor::resized() {
     auto header = r.removeFromTop(52).reduced(16, 0);
     header.removeFromLeft(400);
     presetBar_.setBounds(header);
-    keyboard_.setBounds(r.removeFromBottom(72).reduced(8, 6));
-    tabs_.setBounds(r.reduced(6, 2));
+
+    auto stripRow = r.removeFromTop(78).reduced(12, 2);
+    keysButton_.setBounds(stripRow.removeFromRight(56).withSizeKeepingCentre(56, 28));
+    stripRow.removeFromRight(10);
+    strip_.setBounds(stripRow);
+
+    if (keyboard_.isVisible()) keyboard_.setBounds(r.removeFromBottom(64).reduced(8, 4));
+    const auto pageArea = r.reduced(2, 4);
+    for (auto& p : pages_) p->setBounds(pageArea);
 }
 
 StringArray DonaldD500Editor::boundParameterIds() const {
     StringArray out;
-    for (const auto* p : pages_) p->collectIds(out);
+    for (const auto& p : pages_) p->collectIds(out);
     return out;
 }
