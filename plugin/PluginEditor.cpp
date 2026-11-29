@@ -870,9 +870,8 @@ DonaldD500Editor::DonaldD500Editor(DonaldD500Processor& proc)
         resized();
     };
 
-    keyboard_.setKeyWidth(18.0f);
-    keyboard_.setAvailableRange(24, 108);
-    keyboard_.setLowestVisibleKey(36);
+    keyboard_.setAvailableRange(kKeyboardLow, kKeyboardHigh);
+    keyboard_.setScrollButtonsVisible(false);
     keyboard_.setWantsKeyboardFocus(false);
 
     addAndMakeVisible(presetBar_);
@@ -993,7 +992,16 @@ void DonaldD500Editor::resized() {
     stripRow.removeFromRight(10);
     strip_.setBounds(stripRow);
 
-    if (keyboard_.isVisible()) keyboard_.setBounds(r.removeFromBottom(64).reduced(8, 4));
+    if (keyboard_.isVisible()) {
+        // The whole range C1..C8 across the full width: the key width
+        // follows the window.
+        keyboard_.setBounds(r.removeFromBottom(64).reduced(8, 4));
+        int whiteKeys = 0;
+        for (int note = kKeyboardLow; note <= kKeyboardHigh; ++note)
+            whiteKeys += MidiMessage::isMidiNoteBlack(note) ? 0 : 1;
+        keyboard_.setKeyWidth(static_cast<float>(keyboard_.getWidth()) / static_cast<float>(whiteKeys));
+        keyboard_.setLowestVisibleKey(kKeyboardLow);
+    }
     const auto pageArea = r.reduced(2, 4);
     for (auto& p : pages_) p->setBounds(pageArea);
 }

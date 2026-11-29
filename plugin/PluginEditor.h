@@ -239,6 +239,8 @@ public:
     void updateContext();
     dd500::ui::PresetBar& presetBar() noexcept { return presetBar_; }
 
+    static constexpr int kKeyboardLow = 24;    // C1
+    static constexpr int kKeyboardHigh = 108;  // C8
     static constexpr int kDefaultWidth = 1180;
     static constexpr int kDefaultHeight = 780;
 
