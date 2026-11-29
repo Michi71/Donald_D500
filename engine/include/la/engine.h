@@ -10,6 +10,7 @@
 #include <array>
 #include <cstdint>
 
+#include "la/fx.h"
 #include "la/resampler.h"
 #include "la/voice.h"
 
@@ -24,7 +25,9 @@ public:
 
     // oversampling 1 or 2: the voices (oscillators, ring, TVF, TVA) run at
     // oversampling x sample_rate; the voice sum is decimated once.
-    void prepare(double sample_rate, int oversampling = 2) noexcept {
+    // Allocates effect delay lines when the rate changes (not real-time safe
+    // then); at an unchanged rate it allocates nothing.
+    void prepare(double sample_rate, int oversampling = 2) {
         sr_ = static_cast<float>(sample_rate);
         os_ = oversampling >= 2 ? 2 : 1;
         for (auto& v : voices_) {
@@ -32,6 +35,7 @@ public:
             v.kill();
         }
         decimator_.reset();
+        fx_.prepare(sr_);
         free_phase_ = {};
     }
 
@@ -41,6 +45,10 @@ public:
     double latency_samples() const noexcept {
         return os_ == 2 ? HalfbandDecimator::latency() : 0.0;
     }
+
+    // Output effects; cheap, call on every change.
+    void set_fx(const FxSpec& fx) noexcept { fx_.set(fx); }
+    const FxSpec& fx() const noexcept { return fx_.spec(); }
 
     // The bank must outlive the engine's use of it; it is read on the audio
     // thread, so swap it only while no note is sounding (or before playing).
@@ -99,13 +107,24 @@ public:
     }
 
     // Writes n samples (mono, duplicated to right when it is not null).
+    // Writes n samples to left and right (stereo after the effects). With
+    // right == nullptr the stereo result is summed to mono in left.
     void render(float* left, float* right, int n) noexcept {
         for (int done = 0; done < n;) {
             const int chunk = std::min(n - done, kChunk);
-            render_chunk(left + done, chunk);
+            float* l = left + done;
+            render_chunk(l, chunk);
+            if (right != nullptr && right != left) {
+                float* r = right + done;
+                std::copy(l, l + chunk, r);
+                fx_.process(l, r, chunk);
+            } else {
+                std::copy(l, l + chunk, mono_r_.data());
+                fx_.process(l, mono_r_.data(), chunk);
+                for (int i = 0; i < chunk; ++i) l[i] = 0.5f * (l[i] + mono_r_[static_cast<std::size_t>(i)]);
+            }
             done += chunk;
         }
-        if (right != nullptr && right != left) std::copy(left, left + n, right);
         advance_free_clocks(n);
     }
 
@@ -164,6 +183,8 @@ private:
     std::array<Voice, kMaxVoices> voices_{};
     std::array<float, 2 * kChunk> scratch_{};
     HalfbandDecimator decimator_;
+    FxChain fx_;
+    std::array<float, kChunk> mono_r_{};
     int os_ = 2;
     PatchSpec patch_{};
     const SampleBank* bank_ = nullptr;

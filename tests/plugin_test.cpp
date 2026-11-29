@@ -73,6 +73,44 @@ TEST_CASE("processor loads the factory samples and plays every structure", "[plu
     }
 }
 
+TEST_CASE("effect parameters exist and reach the engine", "[plugin][fx]") {
+    JuceInit juce;
+    DonaldD500Processor proc;
+    proc.setPlayConfigDetails(0, 2, 48000.0, 512);
+    proc.prepareToPlay(48000.0, 512);
+    for (const char* id : {"chorusMode", "chorusRate", "chorusDepth", "chorusMix", "eqLowGain", "eqLowFreq",
+                           "eqMid1Gain", "eqMid1Freq", "eqMid2Gain", "eqMid2Freq", "eqHighGain", "eqHighFreq",
+                           "reverbMix", "reverbDecay", "reverbSize", "reverbDamping", "reverbPredelay",
+                           "reverbWidth", "lofiOn", "lofiBits", "lofiRate", "lofiTone", "lofiMix"})
+        CHECK(proc.parameters().getParameter(id) != nullptr);
+    CHECK(proc.getTailLengthSeconds() > 2.0);
+
+    // Default chorus + reverb: a mono LA voice comes out in stereo.
+    juce::AudioBuffer<float> buf(2, 512);
+    juce::MidiBuffer midi;
+    midi.addEvent(juce::MidiMessage::noteOn(1, 60, 0.9f), 0);
+    double diff = 0;
+    for (int b = 0; b < 40; ++b) {
+        buf.clear();
+        proc.processBlock(buf, midi);
+        midi.clear();
+        for (int i = 0; i < 512; ++i) diff += std::abs(buf.getSample(0, i) - buf.getSample(1, i));
+    }
+    CHECK(diff > 1.0);
+
+    // Switching oversampling mid-stream (same rate) keeps the effects working.
+    set(proc, "oversampling", 0.0f);
+    midi.addEvent(juce::MidiMessage::noteOn(1, 64, 0.9f), 0);
+    double energy = 0;
+    for (int b = 0; b < 20; ++b) {
+        buf.clear();
+        proc.processBlock(buf, midi);
+        midi.clear();
+        energy += buf.getRMSLevel(0, 0, 512);
+    }
+    CHECK(energy > 0.01);
+}
+
 TEST_CASE("state round-trips through the host", "[plugin]") {
     JuceInit juce;
     DonaldD500Processor a, b;

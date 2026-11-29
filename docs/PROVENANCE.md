@@ -97,6 +97,11 @@ ZDF filters, so it needs no munt attribution.
 | `engine/include/la/osc.h` | PolyBLEP saw / pulse (textbook method, Välimäki et al.) |
 | `engine/include/la/filter.h` | ZDF / TPT state-variable filter (published by A. Simper, Cytomic) |
 | `engine/include/la/resampler.h` | 2:1 halfband FIR decimator, taps computed at runtime (windowed sinc, Kaiser) |
+| `engine/include/la/sample.h` | Sample bank (baked equal-power loop crossfade) and 4-point Hermite player |
+| `engine/include/la/delay.h`, `chorus.h` | Delay line; chorus / ensemble / dimension, own tap and modulation design |
+| `engine/include/la/eq.h` | Shelves and peaks from the published RBJ Audio EQ Cookbook formulas |
+| `engine/include/la/reverb.h` | 8-line FDN, Hadamard matrix, own delay lengths, T60-derived gains |
+| `engine/include/la/lofi.h` | Sample-and-hold rate reduction, bit reduction, one-pole output stage |
 | `engine/include/la/partial.h`, `tone.h`, `voice.h`, `engine.h` | Signal flow, key modes (Whole / Dual / Split), voice allocation |
 
 ## Files never allowed in this repository

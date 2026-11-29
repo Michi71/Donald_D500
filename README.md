@@ -31,6 +31,11 @@ per sample) and compiled into the plugin. P partials play them with
 FLAC files into `~/Music/Donald D500/Samples` (root key from the file's
 metadata or a note name at the end of the file name, e.g. `Bell_C5.wav`).
 
+Phase 6 (effects): Lo-Fi "80s DAC" (sample-rate and bit reduction) ->
+Chorus / Ensemble / Dimension -> 4-band parametric EQ -> 8-line FDN reverb
+with damping and pre-delay; all own designs, 23 parameters, reverb tail
+reported to the host.
+
 ## Build
 
 ```bash

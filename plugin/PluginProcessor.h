@@ -31,7 +31,10 @@ public:
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    // The reverb tail, so hosts keep rendering after the last note.
+    double getTailLengthSeconds() const override {
+        return static_cast<double>(apvts_.getRawParameterValue("reverbDecay")->load()) + 0.5;
+    }
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
@@ -49,6 +52,7 @@ private:
     static juce::StringArray namesOf(const la::SampleBank& bank);
     juce::AudioProcessorValueTreeState::ParameterLayout createLayout() const;
     la::PatchSpec makePatch() const;
+    la::FxSpec makeFx() const;
     void handleMidi(const juce::MidiMessage& m);
     void applyOversampling(int factor);
 
@@ -59,6 +63,9 @@ private:
     la::Engine engine_;
     std::array<std::atomic<float>*, 8> watched_{};
     std::array<float, 8> lastWatched_{};
+    static constexpr std::size_t kNumFxParams = 23;
+    std::array<std::atomic<float>*, kNumFxParams> fxParams_{};
+    std::array<float, kNumFxParams> lastFx_{};
     float lastGain_ = 1.0f;
     double sampleRate_ = 48000.0;
     int oversampling_ = 0;
