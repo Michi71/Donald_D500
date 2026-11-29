@@ -23,6 +23,14 @@ TVA -- run at 2x; one 95-tap halfband FIR decimates the voice sum (aliases
 of a high saw about 21 dB lower, 23.5 samples latency, reported to the
 host). Switchable with the "Oversampling" parameter.
 
+Phase 5 (samples): 47 factory attack transients and loops from the
+MIT-licensed MuseScore_General.sf2, cut by `tools/extract/sf2_extract.py`
+(own SF2 parser, 24-bit WAV with root key and loop, manifest with license
+per sample) and compiled into the plugin. P partials play them with
+4-point interpolation and crossfaded loops. Own samples: put WAV / AIFF /
+FLAC files into `~/Music/Donald D500/Samples` (root key from the file's
+metadata or a note name at the end of the file name, e.g. `Bell_C5.wav`).
+
 ## Build
 
 ```bash
@@ -40,8 +48,8 @@ JUCE 8.0.4 and Catch2 3.7.1 are downloaded by CMake (FetchContent).
 | `engine/` | LA engine, plain C++20, no JUCE dependency |
 | `plugin/` | JUCE `AudioProcessor`, parameters, editor |
 | `tests/` | Catch2 tests for the engine |
-| `tools/` | `check_provenance.sh`, later the sample-extraction scripts |
-| `assets/samples/` | free samples plus `manifest.json` (source, license, root, loop) |
+| `tools/` | `check_provenance.sh`, `extract/sf2_extract.py` (SoundFont → samples + manifest) |
+| `assets/samples/` | free samples, one folder per source, each with `manifest.json` and its license |
 | `docs/PROVENANCE.md` | where every table and sample comes from |
 
 ## Provenance

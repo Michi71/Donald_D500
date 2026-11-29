@@ -57,13 +57,13 @@ public:
 
     void note_on(const PatchSpec& patch, int note, float velocity01, float start_note,
                  const std::array<std::array<float, kNumLfos>, 2>& free_phase,
-                 std::uint32_t seed, std::uint64_t age) noexcept {
+                 std::uint32_t seed, std::uint64_t age, const SampleBank* bank = nullptr) noexcept {
         const auto use = tones_for_key(patch, note);
         const float glide = patch.portamento ? patch.porta_time_s : 0.0f;
         for (std::size_t t = 0; t < 2; ++t) {
             if (use[t])
                 tones_[t].note_on(patch.tone[t], static_cast<float>(note), velocity01, start_note,
-                                  glide, free_phase[t], seed + static_cast<std::uint32_t>(t) * 7919u);
+                                  glide, free_phase[t], seed + static_cast<std::uint32_t>(t) * 7919u, bank);
             else
                 tones_[t].kill();
         }

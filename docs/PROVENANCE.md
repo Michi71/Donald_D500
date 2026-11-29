@@ -110,15 +110,22 @@ ZDF filters, so it needs no munt attribution.
 
 ## Samples
 
-Each shipped sample gets an entry in `assets/samples/manifest.json` with:
-source file, license, original author or attribution string, root key, loop
-points and how it was extracted. Candidate sources (licenses to be confirmed
-per file before import):
+Each shipped sample is listed in the `manifest.json` of its folder with:
+source font, license, attribution, preset (bank/program/key), source sample
+name, root note (pitch correction folded in), sample rate, frames, loop
+points and the extraction settings. `tools/check_provenance.sh` fails if an
+audio file is missing from its manifest or an entry lacks license or
+attribution.
 
-| Source | License |
-|---|---|
-| FluidR3_GM | MIT |
-| MuseScore General | MIT |
-| GeneralUser GS | its own permissive license (check) |
-| VSCO-2 Community Edition | CC0 |
-| University of Iowa MIS | free use, no restrictions stated (check) |
+| Folder | Source | License | Status |
+|---|---|---|---|
+| `assets/samples/musescore_general/` | MuseScore_General.sf2 v0.2 (FluidR3 lineage) | MIT; piano public domain | 47 samples shipped, see `THIRD_PARTY.md` |
+
+Sources checked and not used yet:
+
+| Source | License | Why not (yet) |
+|---|---|---|
+| GeneralUser GS | own permissive license | the author states he cannot be sure of every sample's origin and flags this for commercial products |
+| FluidR3_GM | MIT | its material is already contained in MuseScore General |
+| VSCO-2 Community Edition | CC0 | candidate for orchestral loops |
+| University of Iowa MIS | free use | candidate; terms to be confirmed |

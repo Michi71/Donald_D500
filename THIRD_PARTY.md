@@ -1,0 +1,32 @@
+# Third-party material
+
+## Factory samples: MuseScore_General.sf2 v0.2 (MIT)
+
+`assets/samples/musescore_general/` holds 47 attack transients and loops cut
+from MuseScore_General.sf2 v0.2 with `tools/extract/sf2_extract.py`
+(job: `tools/extract/jobs/musescore_general.json`). They are compiled into
+the plugin.
+
+Source: https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/
+
+The full license, including the notices that must accompany every
+derivative work, is in
+[assets/samples/musescore_general/LICENSE.md](assets/samples/musescore_general/LICENSE.md);
+the per-preset sample credits are in `SAMPLE_SOURCES.csv` next to it.
+
+- FluidR3 (original version) by Frank Wen, Copyright (c) 2000-02
+- Mono conversion (FluidR3Mono) by Michael Cowgill, Copyright (c) 2014-17
+- Adaptation for MuseScore_General.sf2 by S. Christian Collins, Copyright (c) 2018-19
+- Temple Blocks instrument provided by Ethan Winer, Copyright (c) 2002
+- Drumline Cymbals provided by Michael Schorsch, Copyright (c) 2016
+
+Released under the MIT license. The grand piano samples are public domain
+(AKAI "Splendid Grand", per SAMPLE_SOURCES.csv).
+
+## Build dependencies (not shipped as source)
+
+| Project | License |
+|---|---|
+| JUCE 8.0.4 | AGPL-3.0 (or commercial) |
+| Steinberg VST3 SDK (via JUCE) | MIT |
+| Catch2 3.7.1 (tests only) | BSL-1.0 |

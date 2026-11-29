@@ -28,10 +28,34 @@ if files=$(find . -path ./build -prune -o -path ./.git -prune -o -path './build-
     fail=1
 fi
 
-# 3. Every shipped sample needs a manifest.
-if find assets/samples -type f \( -iname '*.wav' -o -iname '*.flac' -o -iname '*.aif*' \) 2>/dev/null | grep -q .; then
-    if [ ! -f assets/samples/manifest.json ]; then
-        echo "FAIL: samples present but assets/samples/manifest.json is missing"
+# 3. Every shipped sample is listed, with license and attribution, in the
+#    manifest.json of its own folder.
+if [ -d assets/samples ]; then
+    if ! out=$(python3 -I - assets/samples <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+bad = []
+audio = {".wav", ".flac", ".aif", ".aiff"}
+for d in sorted({f.parent for f in root.rglob("*") if f.suffix.lower() in audio}):
+    m = d / "manifest.json"
+    if not m.is_file():
+        bad.append(f"{d}: no manifest.json")
+        continue
+    entries = json.loads(m.read_text()).get("samples", [])
+    listed = {e.get("file") for e in entries}
+    for e in entries:
+        src = e.get("source", {})
+        if not src.get("license") or not src.get("attribution"):
+            bad.append(f"{m}: '{e.get('id')}' lacks license or attribution")
+    for f in sorted(d.iterdir()):
+        if f.suffix.lower() in audio and f.name not in listed:
+            bad.append(f"{f}: not in manifest")
+print("\n".join(bad))
+sys.exit(1 if bad else 0)
+PY
+    ); then
+        echo "FAIL: sample provenance:"
+        echo "$out"
         fail=1
     fi
 fi

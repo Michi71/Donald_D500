@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Michi71
 #include "PluginProcessor.h"
 
+#include "SampleLoader.h"
+
 #include <la/curves.h>
 #include <la/structure.h>
 
@@ -9,19 +11,39 @@ namespace {
 const juce::String kStateTag{"DonaldD500"};
 
 // Parameters whose change rebuilds the patch (in this order in watched_).
-const char* const kPatchParams[] = {"structure", "ringMode", "ringMix", "keyMode", "polyphony", "portamento"};
+const char* const kPatchParams[] = {"structure", "ringMode", "ringMix", "keyMode",
+                                    "polyphony", "portamento", "pcm1", "pcm2"};
 }  // namespace
+
+la::SampleBank DonaldD500Processor::makeBank() {
+    la::SampleBank bank;
+    const int factory = dd500::loadFactorySamples(bank);
+    const int user = dd500::loadUserSamples(bank, dd500::userSampleFolder());
+    DBG("samples: " << factory << " factory, " << user << " user");
+    juce::ignoreUnused(factory, user);
+    return bank;
+}
+
+juce::StringArray DonaldD500Processor::namesOf(const la::SampleBank& bank) {
+    juce::StringArray names;
+    for (int i = 0; i < bank.size(); ++i) names.add(juce::String(bank.get(i)->id));
+    if (names.isEmpty()) names.add("(no samples)");
+    return names;
+}
 
 DonaldD500Processor::DonaldD500Processor()
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
+      bank_(makeBank()),
+      sampleNames_(namesOf(bank_)),
       apvts_(*this, nullptr, kStateTag, createLayout()) {
+    engine_.set_sample_bank(&bank_);
     for (std::size_t i = 0; i < watched_.size(); ++i) {
         watched_[i] = apvts_.getRawParameterValue(kPatchParams[i]);
         lastWatched_[i] = -1.0f;
     }
 }
 
-juce::AudioProcessorValueTreeState::ParameterLayout DonaldD500Processor::createLayout() {
+juce::AudioProcessorValueTreeState::ParameterLayout DonaldD500Processor::createLayout() const {
     using namespace juce;
     AudioProcessorValueTreeState::ParameterLayout layout;
     layout.add(std::make_unique<AudioParameterInt>(ParameterID{"structure", 1}, "Structure",
@@ -36,6 +58,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout DonaldD500Processor::createL
                                                    1, la::kMaxVoices, 16));
     layout.add(std::make_unique<AudioParameterFloat>(ParameterID{"portamento", 1}, "Portamento",
                                                      NormalisableRange<float>(0.0f, 100.0f, 1.0f), 0.0f));
+    const auto pick = [this](const char* id) { return juce::jmax(0, sampleNames_.indexOf(id)); };
+    layout.add(std::make_unique<AudioParameterChoice>(ParameterID{"pcm1", 1}, "PCM Sample 1",
+                                                      sampleNames_, pick("atk_marimba")));
+    layout.add(std::make_unique<AudioParameterChoice>(ParameterID{"pcm2", 1}, "PCM Sample 2",
+                                                      sampleNames_, pick("loop_strings")));
     layout.add(std::make_unique<AudioParameterChoice>(ParameterID{"oversampling", 1}, "Oversampling",
                                                       StringArray{"Off", "2x"}, 1));
     layout.add(std::make_unique<AudioParameterFloat>(ParameterID{"master", 1}, "Master",
@@ -55,6 +82,8 @@ la::PatchSpec DonaldD500Processor::makePatch() const {
     const float ringMix = watched_[2]->load();
     const int keyMode = static_cast<int>(watched_[3]->load());
     const float porta = watched_[5]->load();
+    const int pcm1 = static_cast<int>(watched_[6]->load());
+    const int pcm2 = static_cast<int>(watched_[7]->load());
 
     for (std::size_t t = 0; t < 2; ++t) {
         auto& tone = p.tone[t];
@@ -90,6 +119,10 @@ la::PatchSpec DonaldD500Processor::makePatch() const {
         p2.tvf.env_octaves = 1.5f;
         p2.coarse = 7.0f;
         p2.level = 0.8f;
+
+        // Used when the structure makes a partial a P partial.
+        p1.sample = pcm1;
+        p2.sample = pcm2;
         p2.tva.time = {c::env_time_seconds(5), c::env_time_seconds(45), c::env_time_seconds(55),
                        c::env_time_seconds(65), c::env_time_seconds(50)};
         p2.tva.level = {1.0f, 0.5f, 0.35f};

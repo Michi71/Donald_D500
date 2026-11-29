@@ -43,7 +43,7 @@ public:
     // start_note is where a glide begins (== note when there is no glide).
     void note_on(const ToneSpec& spec, float note, float velocity01, float start_note,
                  float glide_seconds, const std::array<float, kNumLfos>& free_phase,
-                 std::uint32_t seed) noexcept {
+                 std::uint32_t seed, const SampleBank* bank = nullptr) noexcept {
         spec_ = spec;
         const Structure& s = structure(spec.structure);
         ring_mix_ = spec.ring_override ? spec.ring_mix : classic_ring_mix(s);
@@ -65,7 +65,8 @@ public:
         penv_.note_on(spec.penv, curves::time_keyfollow_scale(note, spec.penv_time_kf), penv_depth);
 
         for (std::size_t i = 0; i < partials_.size(); ++i) {
-            if (spec.partial_on[i]) partials_[i].note_on(spec.partial[i], target, velocity01);
+            const bool pcm = (i == 0 ? s.p1 : s.p2) == PartialType::kPcm;
+            if (spec.partial_on[i]) partials_[i].note_on(spec.partial[i], target, velocity01, bank, pcm);
             else partials_[i].kill();
         }
         active_ = true;

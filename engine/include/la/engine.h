@@ -42,6 +42,11 @@ public:
         return os_ == 2 ? HalfbandDecimator::latency() : 0.0;
     }
 
+    // The bank must outlive the engine's use of it; it is read on the audio
+    // thread, so swap it only while no note is sounding (or before playing).
+    void set_sample_bank(const SampleBank* bank) noexcept { bank_ = bank; }
+    const SampleBank* sample_bank() const noexcept { return bank_; }
+
     // Takes effect on the next note.
     void set_patch(const PatchSpec& patch) noexcept { patch_ = patch; }
     const PatchSpec& patch() const noexcept { return patch_; }
@@ -58,7 +63,7 @@ public:
                                 ? static_cast<float>(last_note_)
                                 : static_cast<float>(note);
         Voice& v = allocate(note);
-        v.note_on(patch_, note, velocity01, start, free_phase_, ++seed_ * 2654435761u, ++clock_);
+        v.note_on(patch_, note, velocity01, start, free_phase_, ++seed_ * 2654435761u, ++clock_, bank_);
         last_note_ = note;
     }
 
@@ -161,6 +166,7 @@ private:
     HalfbandDecimator decimator_;
     int os_ = 2;
     PatchSpec patch_{};
+    const SampleBank* bank_ = nullptr;
     Controllers ctl_{};
     std::array<std::array<float, kNumLfos>, 2> free_phase_{};
     float sr_ = 48000.0f;

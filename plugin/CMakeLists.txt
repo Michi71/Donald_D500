@@ -21,7 +21,15 @@ juce_add_plugin(DonaldD500
 
 target_sources(DonaldD500 PRIVATE
     PluginProcessor.cpp
-    PluginProcessor.h)
+    PluginProcessor.h
+    SampleLoader.cpp
+    SampleLoader.h)
+
+# Factory samples and their manifest, compiled into the plugin.
+file(GLOB DD500_FACTORY_SAMPLES CONFIGURE_DEPENDS
+    ${PROJECT_SOURCE_DIR}/assets/samples/musescore_general/*.wav
+    ${PROJECT_SOURCE_DIR}/assets/samples/musescore_general/manifest.json)
+juce_add_binary_data(DonaldD500Samples SOURCES ${DD500_FACTORY_SAMPLES})
 
 target_compile_definitions(DonaldD500 PUBLIC
     JUCE_WEB_BROWSER=0
@@ -32,6 +40,7 @@ target_compile_definitions(DonaldD500 PUBLIC
 target_link_libraries(DonaldD500
     PRIVATE
         dd500::engine
+        DonaldD500Samples
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC

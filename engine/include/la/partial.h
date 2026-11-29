@@ -5,10 +5,11 @@
 // LFO) -> PolyBLEP oscillator (saw / pulse with PWM / sine) -> TVF (ZDF
 // state-variable lowpass with keyfollow, bias, velocity, envelope and LFO)
 // -> TVA (envelope, level, velocity, tremolo).
+// A P partial (chosen by the structure) plays a sample from the bank
+// instead of the oscillator; pitch, TVF and TVA work the same.
 //
 // The TVF works in octaves: every modulation adds octaves to the base
-// cutoff, so a sweep sounds even across the whole range. Phase 5 adds the
-// sample player as a second source.
+// cutoff, so a sweep sounds even across the whole range.
 #pragma once
 
 #include <algorithm>
@@ -20,6 +21,7 @@
 #include "la/envelope.h"
 #include "la/filter.h"
 #include "la/osc.h"
+#include "la/sample.h"
 
 namespace la {
 
@@ -57,7 +59,8 @@ struct TvfSpec {
 };
 
 struct PartialSpec {
-    Waveform waveform = Waveform::kSaw;
+    Waveform waveform = Waveform::kSaw;   // S partial source
+    int sample = -1;                      // P partial source: index into the SampleBank
     float duty = 0.5f;             // pulse duty, see curves::pulse_duty
     float duty_velo = 0.0f;        // duty change at full velocity (negative narrows)
     LfoRoute pw_lfo{0, 0.0f};      // duty change at full LFO
@@ -117,8 +120,15 @@ public:
         svf_.prepare(sample_rate);
     }
 
-    void note_on(const PartialSpec& spec, float note, float velocity01) noexcept {
+    // pcm: play spec.sample from bank (silent when there is none).
+    void note_on(const PartialSpec& spec, float note, float velocity01,
+                 const SampleBank* bank = nullptr, bool pcm = false) noexcept {
         spec_ = spec;
+        pcm_ = pcm;
+        const Sample* smp = (pcm && bank != nullptr) ? bank->get(spec.sample) : nullptr;
+        player_.start(smp);
+        if (smp != nullptr)
+            pcm_scale_ = smp->rate / (static_cast<double>(sr_) * curves::midi_to_hz(smp->root_note));
         clamp_route(spec_.pitch_lfo);
         clamp_route(spec_.tva_lfo);
         clamp_route(spec_.pw_lfo);
@@ -149,10 +159,16 @@ public:
                                  + spec_.pitch_lfo.depth * lfo(f, spec_.pitch_lfo));
         if (spec_.pitch_env) semis += f.pitch_env_semis;
         if (spec_.bender) semis += f.bend_semis;
-        const float inc = std::min(curves::midi_to_hz(semis) / sr_, 0.45f);
+        const float hz = curves::midi_to_hz(semis);
 
-        const float duty = duty_base_ + spec_.pw_lfo.depth * lfo(f, spec_.pw_lfo);
-        float x = osc_.next(spec_.waveform, inc, duty);
+        float x;
+        if (pcm_) {
+            x = player_.next(std::min(static_cast<double>(hz) * pcm_scale_, 64.0));
+        } else {
+            const float inc = std::min(hz / sr_, 0.45f);
+            const float duty = duty_base_ + spec_.pw_lfo.depth * lfo(f, spec_.pw_lfo);
+            x = osc_.next(spec_.waveform, inc, duty);
+        }
 
         if (spec_.tvf.on) {
             if (control_ == 0) {
@@ -183,6 +199,9 @@ private:
     Envelope tva_;
     Envelope tvf_env_;
     Oscillator osc_;
+    PcmPlayer player_;
+    double pcm_scale_ = 0.0;   // sample frames per output sample per Hz
+    bool pcm_ = false;
     Svf svf_;
     float sr_ = 48000.0f;
     float gain_ = 1.0f;

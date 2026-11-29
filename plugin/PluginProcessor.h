@@ -45,15 +45,20 @@ public:
     juce::AudioProcessorValueTreeState& parameters() noexcept { return apvts_; }
 
 private:
-    static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
+    static la::SampleBank makeBank();
+    static juce::StringArray namesOf(const la::SampleBank& bank);
+    juce::AudioProcessorValueTreeState::ParameterLayout createLayout() const;
     la::PatchSpec makePatch() const;
     void handleMidi(const juce::MidiMessage& m);
     void applyOversampling(int factor);
 
+    // Declared before apvts_: the layout lists the bank's sample names.
+    la::SampleBank bank_;
+    juce::StringArray sampleNames_;
     juce::AudioProcessorValueTreeState apvts_;
     la::Engine engine_;
-    std::array<std::atomic<float>*, 6> watched_{};
-    std::array<float, 6> lastWatched_{};
+    std::array<std::atomic<float>*, 8> watched_{};
+    std::array<float, 8> lastWatched_{};
     float lastGain_ = 1.0f;
     double sampleRate_ = 48000.0;
     int oversampling_ = 0;
