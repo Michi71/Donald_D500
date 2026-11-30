@@ -9,7 +9,9 @@ modulation between two partials and built-in effects -- and replaces every
 proprietary part with its own: free, licensed samples, control curves
 computed from formulas, aliasing-free oscillators, a zero-delay-feedback
 filter and a modern effect chain. Built with JUCE on the Pamplejuce layout;
-macOS, Linux and Windows; VST3, AU (macOS), CLAP and Standalone.
+macOS, Linux and Windows; VST3, AU (macOS), CLAP and Standalone (macOS and
+Linux; on Windows for now only with `-DDD500_STANDALONE=ON`, see the
+notes on virus scanners below).
 
 Donald D500 is an independent project. It is not affiliated with or endorsed
 by Roland Corporation; "D-50" is mentioned only to describe the inspiration.
@@ -143,6 +145,13 @@ The same works for an installed file, for example
 newly built executables are sometimes flagged by heuristic virus scanners;
 the attestation and checksums show whether a flagged file is the one CI built.
 Releases up to 0.5.0 have no attestations.
+
+The Windows release has no standalone app for now: a generic heuristic
+of Bitdefender's engine (Gen:Variant.Giant.Lazy) flagged the standalone
+.exe of 0.5.0 and 0.5.1, while the VST3 and CLAP built from the same code
+are clean. Bitdefender confirmed the false positive; the standalone comes
+back once the detection is gone or the binaries are signed. Build it
+yourself with `-DDD500_STANDALONE=ON`.
 
 ## Code signing policy
 

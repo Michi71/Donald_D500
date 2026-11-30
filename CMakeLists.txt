@@ -22,7 +22,21 @@ set(PROJECT_NAME "DonaldD500")
 set(PRODUCT_NAME "Donald D500")
 set(COMPANY_NAME "Michi71")
 set(BUNDLE_ID "de.michi71.donaldd500")
-set(FORMATS Standalone AU VST3)
+set(FORMATS AU VST3)
+
+# The Windows standalone .exe is left out for now: a generic heuristic of
+# Bitdefender's engine (Gen:Variant.Giant.Lazy) flags it, while the VST3 and
+# CLAP built from the same code are clean. Bitdefender has confirmed it is a
+# false positive; turn it back on once the detection is gone or the binaries
+# are signed. -DDD500_STANDALONE=ON builds it anyway.
+if(WIN32)
+    option(DD500_STANDALONE "Build the standalone app" OFF)
+else()
+    option(DD500_STANDALONE "Build the standalone app" ON)
+endif()
+if(DD500_STANDALONE)
+    list(PREPEND FORMATS Standalone)
+endif()
 
 # Link-time optimisation of the plugin code; CI turns it off except for releases.
 option(DD500_LTO "Link-time optimisation of the plugin binaries" ON)

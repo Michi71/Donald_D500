@@ -54,7 +54,8 @@ chorus / ensemble / dimension / rotary, 4-band EQ and an FDN reverb.
 
 ## Notes
 
-- Formats: VST3, AU (macOS), CLAP, Standalone.
+- Formats: VST3, AU (macOS), CLAP, Standalone (macOS and Linux; the
+  Windows release has no standalone app for now, see the README).
 - Your own WAV / AIFF / FLAC files go into ~/Music/Donald D500/Samples.
 - The binaries are not code-signed yet: on macOS, allow them in System
   Settings > Privacy & Security after the first launch.
