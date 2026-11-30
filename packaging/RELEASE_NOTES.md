@@ -16,8 +16,8 @@ chorus / ensemble / dimension / rotary, 4-band EQ and an FDN reverb.
   code, were clean on every scanner. The standalone comes back once the
   detection is gone or the binaries are signed; until then, build it
   yourself with `-DDD500_STANDALONE=ON`. macOS and Linux keep it.
-- **Code signing policy** in the README, for free code signing through the
-  SignPath Foundation (applied for).
+- **Code signing policy** in the README: the binaries are not signed yet;
+  the signed build attestations show where every file comes from.
 - No changes to the sound, the presets or the program numbers.
 
 ## New in 0.5.1

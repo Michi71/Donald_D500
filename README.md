@@ -155,17 +155,16 @@ yourself with `-DDD500_STANDALONE=ON`.
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io),
-certificate by [SignPath Foundation](https://signpath.org) (applied for;
-until it is granted, the Windows binaries are unsigned).
+The binaries are not code-signed: there is no certificate yet. What a
+signature would prove -- that a file is the one this project built -- the
+signed build attestations prove instead (see [Verifying a download](#verifying-a-download)):
+every release file and every executable in it was built by this
+repository's GitHub Actions workflow (`.github/workflows/build.yml`) from
+the release tag, from the public source.
 
-- Committers and reviewers: [Michi71](https://github.com/Michi71)
-- Approvers: [Michi71](https://github.com/Michi71)
-
-Only binaries built by this repository's GitHub Actions workflow
-(`.github/workflows/build.yml`) from a release tag are signed, and every
-signing request is approved by hand. Changes from people outside the team,
-such as pull requests, are reviewed before they are merged.
+- Maintainer, committer and reviewer: [Michi71](https://github.com/Michi71)
+- Changes from other people, such as pull requests, are reviewed before
+  they are merged; releases are tagged by the maintainer.
 
 **Privacy:** this program will not transfer any information to other
 networked systems unless specifically requested by the user or the person
