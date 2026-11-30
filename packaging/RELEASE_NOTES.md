@@ -1,10 +1,24 @@
-# Donald D500 0.5.1
+# Donald D500 0.5.2
 
 A ROM-free LA (Linear Arithmetic) synthesizer: PCM attack transients plus
 band-limited synth partials, the seven classic structures with a continuous
 ring-modulation mix, Upper and Lower tones (Whole / Dual / Split), a TVF and
 TVA per partial, 2x oversampling, and an output chain with an 80s-DAC stage,
 chorus / ensemble / dimension / rotary, 4-band EQ and an FDN reverb.
+
+## New in 0.5.2
+
+- **No standalone app in the Windows release for now.** A generic
+  heuristic of Bitdefender's engine (Gen:Variant.Giant.Lazy), also used by
+  ALYac, Arcabit, Emsisoft, eScan, GData and VIPRE, flagged the Windows
+  standalone .exe of 0.5.0 and 0.5.1. Bitdefender has analysed it and
+  confirmed it is a false positive; the VST3 and CLAP, built from the same
+  code, were clean on every scanner. The standalone comes back once the
+  detection is gone or the binaries are signed; until then, build it
+  yourself with `-DDD500_STANDALONE=ON`. macOS and Linux keep it.
+- **Code signing policy** in the README, for free code signing through the
+  SignPath Foundation (applied for).
+- No changes to the sound, the presets or the program numbers.
 
 ## New in 0.5.1
 
