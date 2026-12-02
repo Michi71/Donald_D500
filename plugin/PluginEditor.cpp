@@ -4,6 +4,7 @@
 
 #include <la/structure.h>
 
+#include "FontData.h"
 #include "PluginProcessor.h"
 #include "SampleLoader.h"
 
@@ -51,15 +52,24 @@ void ruleTitle(Graphics& g, const String& s, Rectangle<float> r, Colour backgrou
     label(g, s, box, f, Theme::blue, Justification::centred);
 }
 
-const String& narrowFace() {
-    static const String name = [] {
-        const auto all = Font::findAllTypefaceNames();
-        for (const char* n : {"Arial Narrow", "Roboto Condensed", "Liberation Sans Narrow", "DejaVu Sans Condensed"})
-            if (all.contains(n)) return String(n);
-        return String();
-    }();
-    return name;
+// The fonts are compiled in (assets/fonts), so the panel looks the same on
+// every system.
+Typeface::Ptr embedded(const char* data, int size) {
+    return Typeface::createSystemTypefaceFor(data, static_cast<size_t>(size));
 }
+Typeface::Ptr narrowFace(bool bold) {
+    static const Typeface::Ptr regular =
+        embedded(FontData::RobotoCondensedRegular_ttf, FontData::RobotoCondensedRegular_ttfSize);
+    static const Typeface::Ptr heavy = embedded(FontData::RobotoCondensedBold_ttf, FontData::RobotoCondensedBold_ttfSize);
+    return bold ? heavy : regular;
+}
+Typeface::Ptr monoFace() {
+    static const Typeface::Ptr face = embedded(FontData::RobotoMonoRegular_ttf, FontData::RobotoMonoRegular_ttfSize);
+    return face;
+}
+
+// Roboto Condensed runs a little wider than the Arial Narrow of the design.
+constexpr float kNarrowScale = 0.93f;
 
 }  // namespace
 
@@ -79,15 +89,13 @@ const Colour Theme::panel{0xff171a1d};
 
 // `px` is the CSS size of the design; `kerning` its letter-spacing in pixels.
 Font Theme::font(float px, int style, float kerning) {
-    const float height = px * 1.2f;
-    const auto& face = narrowFace();
-    Font f(face.isEmpty() ? FontOptions(height, style) : FontOptions(face, height, style));
-    if (face.isEmpty()) f.setHorizontalScale(0.88f);
+    Font f(FontOptions(narrowFace((style & Font::bold) != 0)).withHeight(px * 1.2f));
+    f.setHorizontalScale(kNarrowScale);
     f.setExtraKerningFactor(kerning / px);
     return f;
 }
 
-Font Theme::mono(float px) { return Font(FontOptions(Font::getDefaultMonospacedFontName(), px * 1.2f, Font::plain)); }
+Font Theme::mono(float px) { return Font(FontOptions(monoFace()).withHeight(px * 1.2f)); }
 
 LookAndFeel::LookAndFeel() {
     setColour(ResizableWindow::backgroundColourId, rgb(0x080a0c));
@@ -192,6 +200,14 @@ Font LookAndFeel::getPopupMenuFont() { return Theme::font(13.0f); }
 
 LedButton::LedButton(const String& text) : Button(text) { setButtonText(text); }
 
+void LedButton::mouseDown(const MouseEvent& e) {
+    if (!e.mods.isPopupMenu()) Button::mouseDown(e);
+}
+
+void LedButton::mouseUp(const MouseEvent& e) {
+    if (!e.mods.isPopupMenu()) Button::mouseUp(e);
+}
+
 void LedButton::paintButton(Graphics& g, bool highlighted, bool down) {
     const auto r = getLocalBounds().toFloat();
     const bool lit = getToggleState() || down;
@@ -231,16 +247,40 @@ void Readout::paint(Graphics& g) {
     g.drawFittedText(text_, getLocalBounds().reduced(2, 0), Justification::centred, 1, 0.55f);
 }
 
-void Readout::mouseDown(const MouseEvent&) {
-    if (onClick) onClick();
+void Readout::mouseDown(const MouseEvent& e) {
+    if (!e.mods.isPopupMenu() && onClick) onClick();
 }
 
 // ---------------------------------------------------------------- one parameter
+
+namespace {
+// A slider that leaves right clicks to the context menu.
+class Fader final : public Slider {
+public:
+    using Slider::Slider;
+    void mouseDown(const MouseEvent& e) override {
+        context_ = e.mods.isPopupMenu();
+        if (!context_) Slider::mouseDown(e);
+    }
+    void mouseDrag(const MouseEvent& e) override {
+        if (!context_) Slider::mouseDrag(e);
+    }
+    void mouseUp(const MouseEvent& e) override {
+        if (!context_) Slider::mouseUp(e);
+        context_ = false;
+    }
+
+private:
+    bool context_ = false;
+};
+}  // namespace
 
 ParamControl::ParamControl(AudioProcessorValueTreeState& apvts, const String& id, const String& caption, Style style)
     : id_(id), style_(style) {
     auto* param = apvts.getParameter(id);
     jassert(param != nullptr);
+    name_ = param->getName(64);
+    addMouseListener(this, true);   // right clicks on the fader, the button, the value
     caption_.setText(caption.toUpperCase(), dontSendNotification);
     caption_.setJustificationType(style == Style::kKnob ? Justification::centredLeft : Justification::centredTop);
     caption_.setFont(Theme::font(10.5f, Font::bold, 0.4f));
@@ -262,7 +302,7 @@ ParamControl::ParamControl(AudioProcessorValueTreeState& apvts, const String& id
 
     auto* choice = dynamic_cast<AudioParameterChoice*>(param);
     const bool knob = style == Style::kKnob;
-    slider_ = std::make_unique<Slider>(knob ? Slider::RotaryHorizontalVerticalDrag : Slider::LinearVertical,
+    slider_ = std::make_unique<Fader>(knob ? Slider::RotaryHorizontalVerticalDrag : Slider::LinearVertical,
                                        choice != nullptr ? Slider::NoTextBox
                                                          : (knob ? Slider::TextBoxRight : Slider::TextBoxBelow));
     if (knob) slider_->setRotaryParameters(MathConstants<float>::pi * 1.25f, MathConstants<float>::pi * 2.75f, true);
@@ -323,6 +363,12 @@ void ParamControl::resized() {
         slider_->setTextBoxStyle(Slider::TextBoxBelow, false, jmin(r.getWidth() - 2, 72), 18);
         slider_->setBounds(r);
     }
+}
+
+void ParamControl::mouseDown(const MouseEvent& e) {
+    if (!e.mods.isPopupMenu()) return;
+    if (auto* editor = findParentComponentOfClass<DonaldD500Editor>())
+        editor->showMidiMenu(id_, name_, button_ ? static_cast<Component&>(*button_) : *this);
 }
 
 void ParamControl::setActive(bool active) {
@@ -651,7 +697,7 @@ struct TabName {
     const char* sub;
 };
 constexpr TabName kTabNames[kNumTabs] = {{"TONE", "COMMON"},     {"LFO", "MODULATION"},  {"WG", "OSCILLATOR"},
-                                         {"TVF", "FILTER"},      {"TVA", "AMPLIFIER"},   {"EFFECTS", "PROCESSING"},
+                                         {"TVF", "FILTER"},      {"TVA", "AMPLIFIER"},   {"FX 1", "CHORUS / EQ"}, {"FX 2", "REVERB / DELAY"},
                                          {"PERFORM", "KEYBOARD"}};
 }  // namespace
 
@@ -1000,6 +1046,11 @@ std::vector<GroupSpec> effectsGroups() {
                                {"eqHighFreq", "High Freq"}, {"eqHighGain", "High"}})},
         {"80s DAC", ids("", {{"lofiOn", "DAC"}, {"lofiBits", "Bits"}, {"lofiRate", "Rate"}, {"lofiTone", "Tone"},
                              {"lofiMix", "Mix"}})},
+    };
+}
+
+std::vector<GroupSpec> effects2Groups() {
+    return {
         {"REVERB", ids("", {{"reverbMix", "Mix"}, {"reverbDecay", "Decay"}, {"reverbSize", "Size"},
                             {"reverbDamping", "Damping"}, {"reverbPredelay", "Pre Delay"}, {"reverbWidth", "Width"}})},
         {"DELAY", ids("", {{"delayOn", "Delay"}, {"delaySync", "Sync"}, {"delayTime", "Time"},
@@ -1157,7 +1208,10 @@ DonaldD500Editor::DonaldD500Editor(DonaldD500Processor& proc)
     if (auto* constrainer = getConstrainer())
         constrainer->setFixedAspectRatio(static_cast<double>(kDesignWidth) / static_cast<double>(kDesignHeight));
     setResizeLimits(980, 623, 2400, 1526);
-    setSize(kDefaultWidth, kDefaultHeight);
+    // The size the user left it at (kept with the session), else the default.
+    const int width = proc_.editorWidth() > 0 ? jlimit(980, 2400, proc_.editorWidth()) : kDefaultWidth;
+    setSize(width, roundToInt(static_cast<double>(width) * kDesignHeight / kDesignWidth));
+    sized_ = true;
 }
 
 DonaldD500Editor::~DonaldD500Editor() { setLookAndFeel(nullptr); }
@@ -1184,6 +1238,7 @@ void DonaldD500Editor::buildPages() {
         add(tone, -1, ui::kTabLfo, name + "_LFO", ui::lfoGroups(t));
     }
     add(-1, -1, ui::kTabEffects, "Effects", ui::effectsGroups());
+    add(-1, -1, ui::kTabEffects2, "Effects_2", ui::effects2Groups());
 }
 
 String DonaldD500Editor::pageName(int page) const {
@@ -1227,7 +1282,7 @@ void DonaldD500Editor::showPage(int page) {
         }
     }
 
-    static const char* const kTabTitles[ui::kNumTabs] = {"TONE", "LFO", "WG", "TVF", "TVA", "EFFECTS", "PERFORM"};
+    static const char* const kTabTitles[ui::kNumTabs] = {"TONE", "LFO", "WG", "TVF", "TVA", "FX 1", "FX 2", "PERFORM"};
     const String tone = part_ == 0 ? "UPPER" : "LOWER";
     if (v.part < 0) editMode_ = String("PATCH / ") + kTabTitles[tab_];
     else if (v.partial < 0) editMode_ = tone + " / " + kTabTitles[tab_];
@@ -1307,9 +1362,13 @@ void DonaldD500Editor::updateContext() {
     auto value = [this](const String& id) { return apvts_.getRawParameterValue(id)->load(); };
     const bool whole = roundToInt(value("keyMode")) == 0;
     const bool toneView = views_[static_cast<std::size_t>(current_)].part >= 0;
-    const String hint = whole && part_ == 1 && toneView
-                            ? "The Lower tone is silent in the Whole key mode -- choose Dual or Split on the PERFORM tab"
-                            : String(CharPointer_UTF8("Move a control to edit \xc2\xb7 Double click to reset"));
+    String hint = whole && part_ == 1 && toneView
+                      ? "The Lower tone is silent in the Whole key mode -- choose Dual or Split on the PERFORM tab"
+                      : String(CharPointer_UTF8("Double click to reset \xc2\xb7 Right click for MIDI learn"));
+    if (const auto learning = proc_.midiLearn().learning(); learning.isNotEmpty())
+        if (auto* p = apvts_.getParameter(learning))
+            hint = "MIDI LEARN -- move a controller for " + p->getName(64).toUpperCase();
+    learning_ = hint.startsWith("MIDI LEARN");
     const int voices = roundToInt(value("polyphony"));
 
     const String t = part_ == 0 ? "u_" : "l_";
@@ -1355,7 +1414,30 @@ void DonaldD500Editor::timerCallback() {
 
 void DonaldD500Editor::paint(Graphics& g) { g.fillAll(rgb(0x080a0c)); }
 
+void DonaldD500Editor::showMidiMenu(const String& id, const String& name, Component& target) {
+    auto& learn = proc_.midiLearn();
+    const int cc = learn.controllerOf(id);
+    const bool armed = learn.learning() == id;
+    PopupMenu menu;
+    menu.setLookAndFeel(&lnf_);
+    menu.addSectionHeader(name + (cc >= 0 ? "  (CC " + String(cc) + ")" : String()));
+    menu.addItem(1, armed ? "Cancel MIDI learn" : "MIDI learn");
+    menu.addItem(2, cc >= 0 ? "Remove CC " + String(cc) : String("Remove controller"), cc >= 0);
+    menu.addSeparator();
+    menu.addItem(3, "Remove all controllers", learn.any());
+    menu.showMenuAsync(PopupMenu::Options().withTargetComponent(&target),
+                       [safe = Component::SafePointer<DonaldD500Editor>(this), id, armed](int result) {
+                           if (safe == nullptr) return;
+                           auto& l = safe->proc_.midiLearn();
+                           if (result == 1) l.learn(armed ? String() : id);
+                           else if (result == 2) l.clear(id);
+                           else if (result == 3) l.clearAll();
+                           safe->updateContext();
+                       });
+}
+
 void DonaldD500Editor::resized() {
+    if (sized_) proc_.setEditorWidth(getWidth());
     const float scale = jmin(static_cast<float>(getWidth()) / static_cast<float>(kDesignWidth),
                              static_cast<float>(getHeight()) / static_cast<float>(kDesignHeight));
     plate_.setTransform(AffineTransform::scale(scale).translated(
@@ -1498,9 +1580,9 @@ void DonaldD500Editor::paintFaceplate(Graphics& g) {
     g.setColour(rgb(0x050606));
     g.fillRect(prog.withTop(prog.getBottom() - 2.0f));
 
-    text("LINEAR SYNTHESIZER", {34.0f, 86.0f, 170.0f, 13.0f}, Theme::font(10.0f, Font::bold, 1.8f), rgb(0x87c9f4));
+    text("DIGITAL SYNTHESIZER", {34.0f, 86.0f, 170.0f, 13.0f}, Theme::font(10.0f, Font::bold, 1.8f), rgb(0x87c9f4));
     text("D500", {32.0f, 96.0f, 175.0f, 54.0f}, Theme::font(50.0f, Font::plain, -3.0f), rgb(0x87c9f4));
-    text("LA DIGITAL ENGINE", {34.0f, 147.0f, 170.0f, 13.0f}, Theme::font(10.0f, Font::bold, 1.2f), rgb(0xa1b4c0));
+    text("PARTIAL SYNTHESIS ENGINE", {34.0f, 147.0f, 170.0f, 13.0f}, Theme::font(10.0f, Font::bold, 1.2f), rgb(0xa1b4c0));
 
     title("PART SELECT", {911.0f, 119.0f, 258.0f, 14.0f}, Theme::panel);
     title("PARTIAL ON / OFF", {911.0f, 175.0f, 258.0f, 14.0f}, Theme::panel);
@@ -1512,7 +1594,8 @@ void DonaldD500Editor::paintFaceplate(Graphics& g) {
     text("EDIT MODE", head.withWidth(84.0f).withHeight(16.0f), Theme::font(10.0f, Font::plain, 1.0f), rgb(0x77848c));
     text(editMode_, head.withTrimmedLeft(86.0f).withWidth(360.0f).withHeight(16.0f),
          Theme::font(12.5f, Font::bold, 1.0f), rgb(0x8fc9ed));
-    text(hint_, head.withHeight(16.0f), Theme::font(11.0f, Font::plain, 0.6f), rgb(0x8a9399), Justification::centred);
+    text(hint_, head.withHeight(16.0f), Theme::font(11.0f, learning_ ? Font::bold : Font::plain, 0.6f),
+         learning_ ? Theme::blueBright : rgb(0x8a9399), Justification::centred);
     text("VOICES", head.withTrimmedRight(30.0f).withHeight(16.0f), Theme::font(10.0f, Font::plain, 1.0f),
          rgb(0x77848c), Justification::centredRight);
     text(String(voices_), head.withHeight(16.0f), Theme::font(14.0f, Font::bold), rgb(0xcad3d8),

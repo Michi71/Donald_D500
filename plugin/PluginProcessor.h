@@ -15,6 +15,7 @@
 #include <la/engine.h>
 #include <la/limiter.h>
 
+#include "MidiLearn.h"
 #include "Parameters.h"
 #include "PresetManager.h"
 
@@ -83,6 +84,11 @@ public:
     juce::MidiKeyboardState& keyboardState() noexcept { return keyboardState_; }
     // The highest output sample since the last call, for the editor's meter.
     float takeOutputPeak() noexcept { return outputPeak_.exchange(0.0f, std::memory_order_relaxed); }
+    // Control changes that move parameters (session state, not part of a preset).
+    dd500::MidiLearn& midiLearn() noexcept { return midiLearn_; }
+    // The editor's width as the user left it (0: never set); kept with the session.
+    int editorWidth() const noexcept { return editorWidth_; }
+    void setEditorWidth(int width) noexcept { editorWidth_ = width; }
     // The engine settings the parameters currently describe.
     dd500::EngineSettings currentSettings();
 
@@ -109,6 +115,8 @@ private:
     dd500::ParameterSet params_;
     juce::AudioProcessorValueTreeState apvts_;
     dd500::ParameterReader reader_;
+    dd500::MidiLearn midiLearn_{apvts_};
+    int editorWidth_ = 0;   // message thread
     la::Engine engine_;
     la::Limiter limiter_;
     juce::MidiKeyboardState keyboardState_;

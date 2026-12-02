@@ -85,7 +85,10 @@ file(GLOB DD500_FACTORY_SAMPLES CONFIGURE_DEPENDS
 juce_add_binary_data(DonaldD500Samples SOURCES ${DD500_FACTORY_SAMPLES})
 file(GLOB DD500_FACTORY_PRESETS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/presets/*.json")
 juce_add_binary_data(DonaldD500Presets HEADER_NAME PresetData.h NAMESPACE PresetData SOURCES ${DD500_FACTORY_PRESETS})
-set_target_properties(DonaldD500Samples DonaldD500Presets PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
+# The panel's fonts, so that it looks the same on every system.
+file(GLOB DD500_FONTS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/*.ttf")
+juce_add_binary_data(DonaldD500Fonts HEADER_NAME FontData.h NAMESPACE FontData SOURCES ${DD500_FONTS})
+set_target_properties(DonaldD500Samples DonaldD500Presets DonaldD500Fonts PROPERTIES POSITION_INDEPENDENT_CODE TRUE)
 
 # Plugin code shared by the plugin formats, the tests and the render tool.
 add_library(SharedCode INTERFACE)
@@ -113,6 +116,7 @@ target_link_libraries(SharedCode
     dd500::engine
     DonaldD500Samples
     DonaldD500Presets
+    DonaldD500Fonts
     juce_audio_utils
     juce_audio_processors
     juce_dsp

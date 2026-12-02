@@ -396,7 +396,7 @@ TEST_CASE("every factory preset is levelled, unclipped and well-behaved", "[plug
 
 // Writes a PNG of the editor to $DD500_SNAPSHOT (the README image), with the
 // factory preset $DD500_SNAPSHOT_PRESET (by name; default Init) on page
-// $DD500_SNAPSHOT_PAGE (0 Performance .. 6 Lower P2; default 2, Upper P1).
+// $DD500_SNAPSHOT_PAGE (0 Performance, 1 Upper Tone, 2 Upper P1 WG .. 17 FX 1, 18 FX 2; default 2).
 // Hidden: ./Builds/Tests "[.snapshot]"
 TEST_CASE("Editor snapshot", "[.snapshot]") {
     const auto path = juce::SystemStats::getEnvironmentVariable("DD500_SNAPSHOT", {});
@@ -594,4 +594,65 @@ TEST_CASE("Transpose shifts the keys, Tune the pitch; presets leave both alone",
     other.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
     CHECK(other.parameters().getRawParameterValue("transpose")->load() == Catch::Approx(7.0f));
     CHECK(other.parameters().getRawParameterValue("tune")->load() == Catch::Approx(12.5f));
+}
+
+TEST_CASE("MIDI learn: the next controller moves the armed parameter; kept with the session", "[plugin][midilearn]") {
+    JuceInit juce;
+    DonaldD500Processor proc;
+    proc.setPlayConfigDetails(0, 2, 48000.0, 256);
+    proc.prepareToPlay(48000.0, 256);
+    auto send = [&proc](int cc, int value) {
+        juce::AudioBuffer<float> buffer(2, 256);
+        buffer.clear();
+        juce::MidiBuffer midi;
+        midi.addEvent(juce::MidiMessage::controllerEvent(1, cc, value), 0);
+        proc.processBlock(buffer, midi);
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(40);   // the processor's timer applies it
+    };
+    auto* cutoff = proc.parameters().getParameter("u_p1_cutoff");
+    REQUIRE(cutoff != nullptr);
+    auto& learn = proc.midiLearn();
+
+    // Nothing is assigned at first: a controller changes nothing.
+    const float before = cutoff->getValue();
+    send(74, 100);
+    CHECK(cutoff->getValue() == before);
+    CHECK_FALSE(learn.any());
+
+    // Bank select and the sustain pedal cannot be learned; the next real controller is.
+    learn.learn("u_p1_cutoff");
+    CHECK(learn.learning() == "u_p1_cutoff");
+    send(0, 1);
+    send(64, 127);
+    CHECK(learn.learning() == "u_p1_cutoff");
+    send(74, 127);
+    CHECK(learn.learning().isEmpty());
+    CHECK(learn.controllerOf("u_p1_cutoff") == 74);
+    CHECK(cutoff->getValue() == Catch::Approx(1.0f));
+    send(74, 0);
+    CHECK(cutoff->getValue() == Catch::Approx(0.0f));
+
+    // A parameter has one controller: learning again moves it.
+    learn.learn("u_p1_cutoff");
+    send(21, 64);
+    CHECK(learn.controllerOf("u_p1_cutoff") == 21);
+    send(74, 127);
+    CHECK(cutoff->getValue() == Catch::Approx(64.0f / 127.0f).margin(0.01f));
+
+    // The session keeps the assignments and the editor's width; a preset does not.
+    proc.setEditorWidth(1500);
+    juce::MemoryBlock state;
+    proc.getStateInformation(state);
+    DonaldD500Processor other;
+    other.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+    CHECK(other.midiLearn().controllerOf("u_p1_cutoff") == 21);
+    CHECK(other.editorWidth() == 1500);
+    CHECK_FALSE(dd500::capturePreset(proc.parameters(), "Mine", "User").getDynamicObject()->hasProperty("midiLearn"));
+    {
+        std::unique_ptr<juce::AudioProcessorEditor> editor(other.createEditor());
+        CHECK(editor->getWidth() == 1500);
+    }
+
+    learn.clear("u_p1_cutoff");
+    CHECK_FALSE(learn.any());
 }

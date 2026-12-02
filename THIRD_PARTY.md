@@ -24,6 +24,18 @@ the per-preset sample credits are in `SAMPLE_SOURCES.csv` next to it.
 Released under the MIT license. The grand piano samples are public domain
 (AKAI "Splendid Grand", per SAMPLE_SOURCES.csv).
 
+## Fonts
+
+`assets/fonts/` holds the fonts of the editor; they are compiled into the
+plugin.
+
+- Roboto Condensed (Regular, Bold), Copyright 2011 Google Inc., Apache
+  License 2.0: [assets/fonts/LICENSE-RobotoCondensed.txt](assets/fonts/LICENSE-RobotoCondensed.txt).
+  Source: https://github.com/openmaptiles/fonts (roboto)
+- Roboto Mono (Regular), Copyright 2015 The Roboto Mono Project Authors,
+  SIL Open Font License 1.1: [assets/fonts/OFL-RobotoMono.txt](assets/fonts/OFL-RobotoMono.txt).
+  Source: https://github.com/googlefonts/RobotoMono
+
 ## Build dependencies (git submodules / fetched at build time)
 
 | Project | License | Shipped in the binary |

@@ -14,7 +14,8 @@
 //
 // The automation file has lines "seconds id value" (the value in the
 // parameter's own unit); the id "page" shows an editor page (0 Performance,
-// 1 Upper Tone, 2 Upper P1, ...). Program changes in the MIDI file select a
+// 1 Upper Tone, 2..4 Upper P1 WG/TVF/TVA, 5..7 Upper P2, 8 Upper LFO, 9..16
+// Lower likewise, 17 FX 1, 18 FX 2). Program changes in the MIDI file select a
 // factory preset between two blocks, as a host does.
 #include <catch2/catch_test_macros.hpp>
 

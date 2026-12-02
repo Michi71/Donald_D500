@@ -24,7 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "demo"))
 import dd500_demo_midi as demo  # noqa: E402
 
 FPS = 30
-PERFORMANCE, UPPER_TONE, UPPER_P1 = 0, 1, 2   # editor pages
+PERFORMANCE, UPPER_TONE, UPPER_P1 = 0, 1, 2   # editor pages (UPPER_P1: its WG tab)
+EFFECTS, EFFECTS_2 = 17, 18                   # FX 1 (chorus, EQ, DAC), FX 2 (reverb, delay)
 
 
 class Score:
@@ -80,7 +81,7 @@ def main(argv: list[str]) -> int:
 
     # 3. The 80s DAC on a brass stab.
     t = 21.5
-    s.preset(t, "Digital Brass 80s", PERFORMANCE)
+    s.preset(t, "Digital Brass 80s", EFFECTS)
     demo.st_stabs(s.song, t + 0.25, 9.5, {})
     s.ramp(t + 2.0, t + 7.5, "lofiBits", 16.0, 6.0)
     s.set(t + 9.4, "lofiBits", 12.0)
@@ -88,7 +89,7 @@ def main(argv: list[str]) -> int:
 
     # 4. The rotary speaker on the mod wheel.
     t = 31.5
-    s.preset(t, "Rock Organ Rotary", PERFORMANCE)
+    s.preset(t, "Rock Organ Rotary", EFFECTS)
     demo.st_organ(s.song, t + 0.25, 10.0, {"prog": demo.P_DARK})
     s.highlight("rotarySpeed", t + 3.0, t + 8.5)
     s.caption(t + 0.3, t + 10.0, "Rotary speaker", "The mod wheel spins horn and drum up -- each at its own pace")
@@ -102,20 +103,20 @@ def main(argv: list[str]) -> int:
 
     # 6. The delay: ping-pong echoes on a sparse mallet line.
     t = 51.0
-    s.preset(t, "Wooden Rain", PERFORMANCE)
+    s.preset(t, "Wooden Rain", EFFECTS_2)
     demo.st_arp(s.song, t + 0.25, 9.0, {"prog": demo.P_JAZZ, "oct": 1, "rate": demo.BEAT})
     s.ramp(t + 2.0, t + 6.5, "delayFeedback", 0.25, 0.6)
     s.highlight("delayMix", t + 0.5, t + 2.0)
     s.caption(t + 0.3, t + 9.0, "Delay, synced or free", "Ping-pong echoes, a little darker every time")
 
-    # 7. A big pad; the band settings in the title bar.
+    # 7. A big pad; the band settings.
     t = 60.5
     s.preset(t, "Dark Matter", PERFORMANCE)
     demo.st_pad(s.song, t + 0.25, 9.0, {"prog": demo.P_DARK, "vel": 76})
     s.highlight("transpose", t + 2.0, t + 7.5)
     s.highlight("tune", t + 2.0, t + 7.5)
     s.caption(t + 0.3, t + 8.8, "101 presets, ready for the band",
-              "Transpose and Tune in the title bar -- presets leave them alone")
+              "Transpose and Master Tune -- presets leave them alone")
 
     end = t + 9.5
     s.song.cc(end, 1, 0)

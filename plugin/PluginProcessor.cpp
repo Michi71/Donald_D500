@@ -33,7 +33,7 @@ DonaldD500Processor::DonaldD500Processor()
       factory_(dd500::factoryPresets()) {
     engine_.set_sample_bank(&bank_);
     reader_.bind(apvts_, params_.applies);
-    startTimerHz(50);   // picks up MIDI program changes within 20 ms
+    startTimerHz(100);   // picks up MIDI program changes and learned controllers within 10 ms
 }
 
 dd500::EngineSettings DonaldD500Processor::currentSettings() {
@@ -83,6 +83,8 @@ bool DonaldD500Processor::isBusesLayoutSupported(const BusesLayout& layouts) con
 }
 
 void DonaldD500Processor::handleMidi(const juce::MidiMessage& m) {
+    // A learned controller moves its parameter and keeps its own meaning (the mod wheel).
+    if (m.isController()) midiLearn_.controller(m.getControllerNumber(), m.getControllerValue());
     if (m.isNoteOn()) engine_.note_on(m.getNoteNumber(), m.getFloatVelocity());
     else if (m.isNoteOff()) engine_.note_off(m.getNoteNumber());
     else if (m.isPitchWheel()) engine_.set_pitch_bend(static_cast<float>(m.getPitchWheelValue() - 8192) / 8192.0f);
@@ -104,6 +106,7 @@ void DonaldD500Processor::handleMidi(const juce::MidiMessage& m) {
 }
 
 void DonaldD500Processor::timerCallback() {
+    midiLearn_.apply();
     const int pending = pendingProgram_.exchange(-1);
     if (pending < 0) return;
     const int bank = pending / 128, program = pending % 128;
@@ -186,7 +189,11 @@ juce::AudioProcessorEditor* DonaldD500Processor::createEditor() {
 // The state is a preset (choices by name), so a session survives a sample
 // bank that grew or shrank.
 void DonaldD500Processor::getStateInformation(juce::MemoryBlock& destData) {
-    const auto json = dd500::capturePreset(apvts_, "Session", "", true);   // with transpose and tune
+    auto json = dd500::capturePreset(apvts_, "Session", "", true);   // with transpose and tune
+    if (auto* root = json.getDynamicObject()) {
+        root->setProperty("midiLearn", midiLearn_.toVar());
+        if (editorWidth_ > 0) root->setProperty("editorWidth", editorWidth_);
+    }
     const auto text = juce::JSON::toString(json, true);
     destData.replaceAll(text.toRawUTF8(), text.getNumBytesAsUTF8());
 }
@@ -196,6 +203,8 @@ void DonaldD500Processor::setStateInformation(const void* data, int sizeInBytes)
     juce::StringArray problems;
     dd500::applyPreset(apvts_, json, &problems, true);
     setCurrentUserPreset({});   // the host's state, not a preset file
+    midiLearn_.fromVar(json["midiLearn"]);
+    if (const int width = static_cast<int>(json["editorWidth"]); width > 0) editorWidth_ = width;
     for (const auto& p : problems) {
         DBG("state: " << p);
         juce::ignoreUnused(p);

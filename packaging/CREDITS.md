@@ -16,6 +16,12 @@ Cut from MuseScore_General.sf2 v0.2 (MIT license):
 
 The full sample license is in SAMPLES_LICENSE.md.
 
+## Fonts
+
+- Roboto Condensed, Copyright 2011 Google Inc. (Apache License 2.0)
+- Roboto Mono, Copyright 2015 The Roboto Mono Project Authors (SIL Open
+  Font License 1.1)
+
 ## Built with
 
 - JUCE (AGPL-3.0), https://juce.com

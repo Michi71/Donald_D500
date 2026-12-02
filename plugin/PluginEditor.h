@@ -51,6 +51,9 @@ class LedButton final : public juce::Button {
 public:
     explicit LedButton(const juce::String& text);
     void paintButton(juce::Graphics&, bool highlighted, bool down) override;
+    // A right click is for the context menu, not a press.
+    void mouseDown(const juce::MouseEvent&) override;
+    void mouseUp(const juce::MouseEvent&) override;
 };
 
 // The value of a choice parameter in a small display; a click opens the list.
@@ -73,11 +76,14 @@ public:
     ParamControl(juce::AudioProcessorValueTreeState& apvts, const juce::String& id, const juce::String& caption,
                  Style style = Style::kAuto);
     void resized() override;
+    // A right click anywhere on the control opens the MIDI learn menu.
+    void mouseDown(const juce::MouseEvent&) override;
     const juce::String& parameterId() const noexcept { return id_; }
+    juce::String parameterName() const { return name_; }
     void setActive(bool active);
 
 private:
-    juce::String id_;
+    juce::String id_, name_;
     Style style_;
     juce::Label caption_;
     std::unique_ptr<juce::Slider> slider_;
@@ -158,6 +164,7 @@ struct GroupSpec {
 // The banks: patch-wide, per tone ("u_", "l_") and per partial ("u_p1_", ...).
 std::vector<GroupSpec> performGroups();
 std::vector<GroupSpec> effectsGroups();
+std::vector<GroupSpec> effects2Groups();
 std::vector<GroupSpec> toneGroups(const juce::String& tone);
 std::vector<GroupSpec> lfoGroups(const juce::String& tone);
 std::vector<GroupSpec> wgGroups(const juce::String& partial);
@@ -181,7 +188,7 @@ private:
     std::vector<Group> groups_;
 };
 
-enum Tab { kTabTone = 0, kTabLfo, kTabWg, kTabTvf, kTabTva, kTabEffects, kTabPerform, kNumTabs };
+enum Tab { kTabTone = 0, kTabLfo, kTabWg, kTabTvf, kTabTva, kTabEffects, kTabEffects2, kTabPerform, kNumTabs };
 
 class PageTabs final : public juce::Component {
 public:
@@ -274,6 +281,8 @@ public:
     bool isControlActive(const juce::String& id) const;
     void updateContext();
     dd500::ui::PresetBar& presetBar() noexcept { return presetBar_; }
+    // The MIDI learn menu of a parameter, at one of its controls.
+    void showMidiMenu(const juce::String& id, const juce::String& name, juce::Component& target);
 
     static constexpr int kKeyboardLow = 36;    // C2
     static constexpr int kKeyboardHigh = 96;   // C7
@@ -318,7 +327,7 @@ private:
     juce::String editMode_, hint_, status_[2];
     int voices_ = 0, tick_ = 0, meter_ = 0;
     float level_ = 0.0f;
-    bool midiOn_ = false;
+    bool midiOn_ = false, learning_ = false, sized_ = false;
     dd500::ui::Keyboard keyboard_;
     juce::TooltipWindow tooltips_{this, 700};
 
