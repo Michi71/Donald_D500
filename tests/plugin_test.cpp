@@ -264,6 +264,11 @@ TEST_CASE("editor shows every parameter exactly once", "[plugin][editor]") {
     REQUIRE(editor != nullptr);
     CHECK(editor->getWidth() == DonaldD500Editor::kDefaultWidth);
 
+    // The about box opens inside the editor and goes with it.
+    const int before = editor->getNumChildComponents();
+    editor->showAbout();
+    CHECK(editor->getNumChildComponents() == before + 1);
+
     juce::StringArray all;
     for (auto* p : proc.getParameters())
         if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(p)) all.add(r->getParameterID());
@@ -416,6 +421,11 @@ TEST_CASE("Editor snapshot", "[.snapshot]") {
     REQUIRE(editor != nullptr);
     editor->showPage(juce::SystemStats::getEnvironmentVariable("DD500_SNAPSHOT_PAGE", "2").getIntValue());
     editor->updateContext();
+    // With $DD500_SNAPSHOT_ABOUT set, the about box is open.
+    if (juce::SystemStats::getEnvironmentVariable("DD500_SNAPSHOT_ABOUT", {}).isNotEmpty()) {
+        editor->showAbout();
+        juce::MessageManager::getInstance()->runDispatchLoopUntil(50);   // (a box is dismissed after 200 ms while the process is in the background)
+    }
     const juce::File file(path);
     file.getParentDirectory().createDirectory();
     file.deleteFile();

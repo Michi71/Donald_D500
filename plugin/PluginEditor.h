@@ -44,6 +44,7 @@ public:
                           juce::Slider&) override;
     juce::Label* createSliderTextBox(juce::Slider&) override;
     juce::Font getPopupMenuFont() override;
+    void drawCallOutBoxBackground(juce::CallOutBox&, juce::Graphics&, const juce::Path&, juce::Image&) override;
 };
 
 // A push button with a lamp bar above its caption.
@@ -54,6 +55,13 @@ public:
     // A right click is for the context menu, not a press.
     void mouseDown(const juce::MouseEvent&) override;
     void mouseUp(const juce::MouseEvent&) override;
+};
+
+// An invisible button over a part of the painted panel (the brand).
+class ClickArea final : public juce::Button {
+public:
+    ClickArea() : Button({}) {}
+    void paintButton(juce::Graphics&, bool, bool) override {}
 };
 
 // The value of a choice parameter in a small display; a click opens the list.
@@ -282,6 +290,8 @@ public:
     void updateContext();
     dd500::ui::PresetBar& presetBar() noexcept { return presetBar_; }
     // The MIDI learn menu of a parameter, at one of its controls.
+    // The about box (a click on the brand): version, licence, credits.
+    void showAbout();
     void showMidiMenu(const juce::String& id, const juce::String& name, juce::Component& target);
 
     static constexpr int kKeyboardLow = 36;    // C2
@@ -311,6 +321,8 @@ private:
     dd500::ui::LookAndFeel lnf_;
     dd500::ui::Faceplate plate_;
     dd500::ui::PresetBar presetBar_;
+    dd500::ui::ClickArea about_;   // over the brand
+    juce::Component::SafePointer<juce::CallOutBox> aboutBox_;
     dd500::ui::Joystick joystick_;
     dd500::ui::ParamControl volume_, tune_;
     dd500::ui::LedButton upper_{"UPPER"}, lower_{"LOWER"}, partial1_{"P 1"}, partial2_{"P 2"};

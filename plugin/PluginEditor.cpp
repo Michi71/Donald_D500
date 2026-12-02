@@ -196,6 +196,14 @@ Label* LookAndFeel::createSliderTextBox(Slider& slider) {
 
 Font LookAndFeel::getPopupMenuFont() { return Theme::font(13.0f); }
 
+// The about box: an opaque panel with a thin edge.
+void LookAndFeel::drawCallOutBoxBackground(CallOutBox&, Graphics& g, const Path& path, Image&) {
+    g.setColour(rgb(0x1b1f23));
+    g.fillPath(path);
+    g.setColour(rgb(0x5b646b));
+    g.strokePath(path, PathStrokeType(1.0f));
+}
+
 // ---------------------------------------------------------------- small parts
 
 LedButton::LedButton(const String& text) : Button(text) { setButtonText(text); }
@@ -1115,6 +1123,70 @@ std::vector<GroupSpec> tvaGroups(const String& p) {
 
 }  // namespace dd500::ui
 
+// ---------------------------------------------------------------- about
+
+namespace dd500::ui {
+namespace {
+// Name, version, licence and credits (packaging/CREDITS.md in short), the links as buttons.
+class AboutPanel final : public Component {
+public:
+    AboutPanel() {
+        auto link = [this](const char* text, const char* url) {
+            auto& b = links_.emplace_back(std::make_unique<HyperlinkButton>(text, URL(url)));
+            b->setFont(Theme::font(12.0f, Font::bold, 0.4f), false, Justification::centredLeft);
+            b->setColour(HyperlinkButton::textColourId, Theme::blueBright);
+            addAndMakeVisible(*b);
+        };
+        link("Project page", "https://github.com/Michi71/Donald_D500");
+        link("JUCE", "https://juce.com");
+        link("MuseScore_General", "https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/");
+        setSize(440, 372);
+    }
+    void paint(Graphics& g) override {
+        label(g, "D500", {24.0f, 16.0f, 200.0f, 40.0f}, Theme::font(34.0f, Font::bold, -1.0f), rgb(0x8bcff8));
+        label(g, String(CharPointer_UTF8("DIGITAL SYNTHESIZER  \xc2\xb7  v")) + VERSION, {25.0f, 58.0f, 390.0f, 14.0f},
+              Theme::font(10.5f, Font::bold, 1.2f), Theme::caption);
+        paragraph(g, "A ROM-free synthesizer of sampled attacks and synthesized partials: seven structures, "
+                     "Upper and Lower tones, a filter and an amplifier per partial, and an effect chain.",
+                  84.0f, 34.0f);
+        heading(g, "LICENCE", 130.0f);
+        paragraph(g, String(CharPointer_UTF8("AGPL-3.0-or-later. Built with JUCE (AGPLv3). \xc2\xa9 2026 Michi71. An independent "
+                                             "project, not affiliated with or endorsed by Roland Corporation.")),
+                  148.0f, 34.0f);
+        heading(g, "CREDITS", 194.0f);
+        paragraph(g, "Factory samples: cut from MuseScore_General.sf2 (MIT). FluidR3 by Frank Wen, mono conversion by "
+                     "Michael Cowgill, adaptation by S. Christian Collins, temple blocks by Ethan Winer, drumline "
+                     "cymbals by Michael Schorsch.",
+                  212.0f, 50.0f);
+        paragraph(g, "Fonts: Roboto Condensed by Google (Apache License 2.0), Roboto Mono by The Roboto Mono Project "
+                     "Authors (SIL Open Font License 1.1).",
+                  268.0f, 34.0f);
+    }
+    void resized() override {
+        int x = 24;
+        for (auto& b : links_) {
+            b->setSize(10, 22);
+            b->changeWidthToFitText();
+            b->setTopLeftPosition(x, getHeight() - 40);
+            x += b->getWidth() + 16;
+        }
+    }
+
+private:
+    void heading(Graphics& g, const String& t, float y) {
+        label(g, t, {24.0f, y, 200.0f, 12.0f}, Theme::font(10.0f, Font::bold, 1.4f), Theme::blue);
+    }
+    void paragraph(Graphics& g, const String& t, float y, float h) {
+        g.setColour(Theme::text);
+        g.setFont(Theme::font(12.0f));
+        g.drawFittedText(t, Rectangle<int>(24, roundToInt(y), getWidth() - 48, roundToInt(h)), Justification::topLeft, 4, 1.0f);
+    }
+
+    std::vector<std::unique_ptr<HyperlinkButton>> links_;
+};
+}  // namespace
+}  // namespace dd500::ui
+
 // ---------------------------------------------------------------- editor
 
 using namespace juce;
@@ -1138,6 +1210,11 @@ DonaldD500Editor::DonaldD500Editor(DonaldD500Processor& proc)
     setLookAndFeel(&lnf_);
     plate_.onPaint = [this](Graphics& g) { paintFaceplate(g); };
     addAndMakeVisible(plate_);
+    about_.setTooltip("About Donald D500");
+    about_.setTitle("About Donald D500");
+    about_.setMouseCursor(MouseCursor::PointingHandCursor);
+    about_.onClick = [this] { showAbout(); };
+    plate_.addAndMakeVisible(about_);
 
     buildPages();
     for (auto& p : pages_) {
@@ -1214,7 +1291,18 @@ DonaldD500Editor::DonaldD500Editor(DonaldD500Processor& proc)
     sized_ = true;
 }
 
-DonaldD500Editor::~DonaldD500Editor() { setLookAndFeel(nullptr); }
+DonaldD500Editor::~DonaldD500Editor() {
+    // An open about box goes with the editor. It belongs to its modal
+    // callback, so it is dismissed here, not deleted.
+    if (aboutBox_ != nullptr) aboutBox_->dismiss();
+    setLookAndFeel(nullptr);
+}
+
+void DonaldD500Editor::showAbout() {
+    // Inside the editor: its look, and closed with it.
+    aboutBox_ = &CallOutBox::launchAsynchronously(std::make_unique<ui::AboutPanel>(),
+                                                  getLocalArea(&about_, about_.getLocalBounds()), this);
+}
 
 // The pages, in an order that keeps the first three where they always were
 // (Performance, Upper tone, Upper partial 1).
@@ -1447,6 +1535,7 @@ void DonaldD500Editor::resized() {
 }
 
 void DonaldD500Editor::layoutFaceplate() {
+    about_.setBounds(28, 82, 176, 82);
     joystick_.setBounds(213, 115, 112, 112);
     volume_.setBounds(344, 74, 78, 195);
     presetBar_.setBounds(441, 109, 451, 125);

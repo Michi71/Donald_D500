@@ -31,7 +31,7 @@ void MidiLearn::apply() {
         if (value < 0 || index < 0) continue;
         auto* p = params_[static_cast<std::size_t>(index)];
         const float to = static_cast<float>(value) / 127.0f;
-        if (p->getValue() != to) p->setValueNotifyingHost(to);
+        if (!exactlyEqual(p->getValue(), to)) p->setValueNotifyingHost(to);
     }
 }
 
