@@ -74,7 +74,7 @@ TEST_CASE("Render a MIDI file as sound and pictures of the editor", "[.video]") 
     const juce::File dir = cwd.getChildFile(env("DD500_VIDEO_DIR"));
     REQUIRE(dir.createDirectory());
     const int fps = juce::jlimit(1, 120, env("DD500_VIDEO_FPS").isEmpty() ? 30 : env("DD500_VIDEO_FPS").getIntValue());
-    const float scale = juce::jlimit(0.25f, 4.0f, env("DD500_VIDEO_SCALE").isEmpty() ? 1.2f : env("DD500_VIDEO_SCALE").getFloatValue());
+    const float scale = juce::jlimit(0.25f, 4.0f, env("DD500_VIDEO_SCALE").isEmpty() ? 1.1f : env("DD500_VIDEO_SCALE").getFloatValue());
     const bool pictures = env("DD500_VIDEO_PICTURES") != "0";
 
     juce::MidiFile file;
