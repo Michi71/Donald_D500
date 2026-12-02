@@ -58,7 +58,6 @@ void collectControls(juce::Component& c, juce::Component& editor, std::map<juce:
         if (!child->isVisible()) continue;   // (isShowing needs a window on screen)
         juce::String id;
         if (auto* p = dynamic_cast<dd500::ui::ParamControl*>(child)) id = p->parameterId();
-        if (auto* s = dynamic_cast<dd500::ui::SettingBar*>(child)) id = s->parameterId();
         if (id.isNotEmpty() && out.count(id) == 0) out[id] = editor.getLocalArea(child, child->getLocalBounds());
         collectControls(*child, editor, out);
     }

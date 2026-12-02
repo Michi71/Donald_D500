@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Michi71
-//
-// The Donald D500 editor.
-//
-//   header        title, preset bar
-//   architecture  Performance & FX | UPPER  Tone  P1 (+/x) P2 | LOWER  Tone  P1 (+/x) P2
-//                 the instrument at a glance -- S or P partials, on / off,
-//                 structure operator -- and the navigation: a click opens a page
-//   page          three fixed columns of sections, no scrolling at the
-//                 default size; controls that do nothing in the current
-//                 context (a waveform on a P partial, ring mix in Classic
-//                 mode, ...) are dimmed
-//   keyboard      on-screen keys, collapsible
 #pragma once
+
+// The editor, drawn as a hardware front panel on a fixed 1480 x 941 design
+// grid that is scaled to the window:
+//   top rail    vent, output level meter, power lamp
+//   programmer  brand, balance joystick, volume, LCD with the preset and its
+//               buttons, part and partial selection, structure
+//   tabs        TONE | LFO | WG | TVF | TVA | EFFECTS | PERFORM
+//   deck        one bank of faders for the selected part, partial and tab,
+//               and a strip with the envelope, the structure and the tuning
+//   keyboard    C2..C7
+// A control that does nothing in the current context is dimmed (waveform on
+// a P partial, ring mix in Classic mode, ...).
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
@@ -27,51 +27,71 @@ class DonaldD500Processor;
 
 namespace dd500::ui {
 
-// Colours, in one place. Upper is amber, Lower teal, the patch-wide pages amber.
+// Colours and fonts, in one place. Sizes are CSS pixels of the design.
 struct Theme {
-    static const juce::Colour background, panel, panelEdge, text, textDim, accent, accentLower, track;
-    static juce::Colour soft(juce::Colour c) { return c.withAlpha(0.3f); }
+    static const juce::Colour text, textDim, caption, blue, blueBright, blueLine, lcd, lcdDim, readout, deck, panel;
+    static juce::Font font(float px, int style = juce::Font::plain, float kerning = 0.0f);
+    static juce::Font mono(float px);
 };
 
 class LookAndFeel final : public juce::LookAndFeel_V4 {
 public:
     LookAndFeel();
+    void drawLinearSlider(juce::Graphics&, int x, int y, int w, int h, float pos, float min, float max,
+                          juce::Slider::SliderStyle, juce::Slider&) override;
+    int getSliderThumbRadius(juce::Slider&) override { return 16; }
     void drawRotarySlider(juce::Graphics&, int x, int y, int w, int h, float pos, float start, float end,
                           juce::Slider&) override;
-    void drawToggleButton(juce::Graphics&, juce::ToggleButton&, bool highlighted, bool down) override;
-    void drawComboBox(juce::Graphics&, int w, int h, bool down, int bx, int by, int bw, int bh,
-                      juce::ComboBox&) override;
-    juce::Font getComboBoxFont(juce::ComboBox&) override;
+    juce::Label* createSliderTextBox(juce::Slider&) override;
+    juce::Font getPopupMenuFont() override;
 };
 
-// One parameter: a caption above a knob, a menu or a switch.
+// A push button with a lamp bar above its caption.
+class LedButton final : public juce::Button {
+public:
+    explicit LedButton(const juce::String& text);
+    void paintButton(juce::Graphics&, bool highlighted, bool down) override;
+};
+
+// The value of a choice parameter in a small display; a click opens the list.
+class Readout final : public juce::Component, public juce::SettableTooltipClient {
+public:
+    std::function<void()> onClick;
+    void setText(const juce::String& text);
+    void paint(juce::Graphics&) override;
+    void mouseDown(const juce::MouseEvent&) override;
+
+private:
+    juce::String text_;
+};
+
+// One parameter: a fader with its caption and value, a lamp button for a
+// switch, or (kKnob) a knob with the value beside it.
 class ParamControl final : public juce::Component {
 public:
+    enum class Style { kAuto, kKnob, kLed };
     ParamControl(juce::AudioProcessorValueTreeState& apvts, const juce::String& id, const juce::String& caption,
-                 juce::Colour accent);
+                 Style style = Style::kAuto);
     void resized() override;
     const juce::String& parameterId() const noexcept { return id_; }
-    int span() const noexcept { return span_; }   // grid cells: 2 for menus with long entries
     void setActive(bool active);
-
-    static constexpr int kHeight = 78;
 
 private:
     juce::String id_;
-    int span_ = 1;
+    Style style_;
     juce::Label caption_;
     std::unique_ptr<juce::Slider> slider_;
-    std::unique_ptr<juce::ComboBox> combo_;
-    std::unique_ptr<juce::ToggleButton> toggle_;
+    std::unique_ptr<LedButton> button_;
+    std::unique_ptr<Readout> readout_;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> sliderAttachment_;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> comboAttachment_;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> toggleAttachment_;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> buttonAttachment_;
+    std::unique_ptr<juce::ParameterAttachment> readoutAttachment_;
 };
 
-// The seven structures as small circuit diagrams; a click picks one.
+// The structure of one tone as a signal map; a click on a number picks one.
 class StructurePicker final : public juce::Component, public juce::SettableTooltipClient {
 public:
-    StructurePicker(juce::AudioProcessorValueTreeState& apvts, const juce::String& id, juce::Colour accent);
+    StructurePicker(juce::AudioProcessorValueTreeState& apvts, const juce::String& id);
     void paint(juce::Graphics&) override;
     void mouseDown(const juce::MouseEvent&) override;
     const juce::String& parameterId() const noexcept { return id_; }
@@ -81,7 +101,6 @@ private:
     juce::Rectangle<float> cell(int index) const;
 
     juce::String id_;
-    juce::Colour accent_;
     int value_ = 1;
     std::unique_ptr<juce::ParameterAttachment> attachment_;
 };
@@ -92,8 +111,8 @@ public:
     // times: ids of T1..Tn (panel 0..100). levels: ids of the targets of
     // T1..T(n-1), the last being the sustain; endLevel: target of Tn (empty: 0);
     // startLevel: empty starts at 0.
-    EnvelopeView(juce::AudioProcessorValueTreeState& apvts, juce::StringArray times, juce::StringArray levels,
-                 juce::String startLevel, juce::String endLevel, bool bipolar, juce::Colour accent);
+    EnvelopeView(juce::AudioProcessorValueTreeState& apvts, juce::String name, juce::StringArray times,
+                 juce::StringArray levels, juce::String startLevel, juce::String endLevel, bool bipolar);
     void paint(juce::Graphics&) override;
 
 private:
@@ -101,118 +120,91 @@ private:
     std::vector<float> read() const;
 
     juce::AudioProcessorValueTreeState& apvts_;
+    juce::String name_;
     juce::StringArray times_, levels_;
     juce::String start_, end_;
     bool bipolar_;
-    juce::Colour accent_;
     std::vector<float> last_;
 };
 
-struct SectionSpec {
-    juce::String title;
-    juce::String toggle;                                           // a bool parameter switched in the title bar
-    std::vector<std::pair<juce::String, juce::String>> controls;   // id, caption; in grid order
-    int columns = 5;
-    int topHeight = 0;                                             // height of `top`
-    std::function<std::unique_ptr<juce::Component>()> top;        // graph or picker above the controls
-};
-
-class Section final : public juce::Component {
+// The two balances on one stick: up/down Upper against Lower, left/right
+// partial 1 against partial 2 of the tone being edited.
+class Joystick final : public juce::Component, public juce::SettableTooltipClient {
 public:
-    Section(juce::AudioProcessorValueTreeState& apvts, SectionSpec spec, juce::Colour accent);
+    explicit Joystick(juce::AudioProcessorValueTreeState& apvts);
+    void setTone(const juce::String& prefix);   // "u_" or "l_"
+    void setVerticalActive(bool active);         // the tone balance only counts in Dual mode
+    juce::StringArray parameterIds() const { return {"toneBalance", "u_balance", "l_balance"}; }
     void paint(juce::Graphics&) override;
-    void resized() override;
-    int preferredHeight() const;
-    void collectIds(juce::StringArray& out) const;
-    void collectControls(std::map<juce::String, ParamControl*>& out);
+    void mouseDown(const juce::MouseEvent&) override;
+    void mouseDrag(const juce::MouseEvent&) override;
+    void mouseUp(const juce::MouseEvent&) override;
+    void mouseDoubleClick(const juce::MouseEvent&) override;
 
 private:
-    std::vector<juce::Point<int>> cells(int& rows) const;
+    void moveTo(juce::Point<float> position);
 
-    SectionSpec spec_;
-    juce::Colour accent_;
-    std::vector<std::unique_ptr<ParamControl>> controls_;
-    std::unique_ptr<juce::Component> top_;
-    std::unique_ptr<juce::ToggleButton> toggle_;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> toggleAttachment_;
+    juce::AudioProcessorValueTreeState& apvts_;
+    float x_ = 50.0f, y_ = 50.0f;   // panel values 0..100
+    bool verticalActive_ = true, dragging_ = false;
+    std::unique_ptr<juce::ParameterAttachment> xAttachment_, yAttachment_;
 };
 
-// Sections in fixed, equal-width columns; scrolls only below the default size.
+struct GroupSpec {
+    juce::String title;
+    std::vector<std::pair<juce::String, juce::String>> controls;   // id, caption
+};
+
+// The banks: patch-wide, per tone ("u_", "l_") and per partial ("u_p1_", ...).
+std::vector<GroupSpec> performGroups();
+std::vector<GroupSpec> effectsGroups();
+std::vector<GroupSpec> toneGroups(const juce::String& tone);
+std::vector<GroupSpec> lfoGroups(const juce::String& tone);
+std::vector<GroupSpec> wgGroups(const juce::String& partial);
+std::vector<GroupSpec> tvfGroups(const juce::String& partial);
+std::vector<GroupSpec> tvaGroups(const juce::String& partial);
+
+// One bank of faders: groups side by side, each as wide as its controls need.
 class Page final : public juce::Component {
 public:
-    Page(juce::AudioProcessorValueTreeState& apvts, const std::vector<std::vector<SectionSpec>>& columns,
-         juce::Colour accent);
+    Page(juce::AudioProcessorValueTreeState& apvts, const std::vector<GroupSpec>& groups);
+    void paint(juce::Graphics&) override;
     void resized() override;
-    void setNotice(const juce::String& text);   // a hint line above the columns; empty hides it
-    void collectIds(juce::StringArray& out) const;
     void collectControls(std::map<juce::String, ParamControl*>& out);
 
 private:
-    class Content final : public juce::Component {
-    public:
-        std::vector<std::vector<std::unique_ptr<Section>>> columns;
-        juce::Label notice;
-        int layout(int width);   // returns the height used
+    struct Group {
+        juce::String title;
+        std::vector<std::unique_ptr<ParamControl>> controls;
+        juce::Rectangle<int> bounds;
     };
-    Content content_;
-    juce::Viewport viewport_;
+    std::vector<Group> groups_;
 };
 
-// Pages, in the order the architecture strip addresses them.
-enum PageId { kPerformance = 0, kUpperTone, kUpperP1, kUpperP2, kLowerTone, kLowerP1, kLowerP2, kNumPages };
+enum Tab { kTabTone = 0, kTabLfo, kTabWg, kTabTvf, kTabTva, kTabEffects, kTabPerform, kNumTabs };
 
-// The instrument at a glance, and the navigation.
-class ArchitectureStrip final : public juce::Component, private juce::Timer {
+class PageTabs final : public juce::Component {
 public:
-    explicit ArchitectureStrip(juce::AudioProcessorValueTreeState& apvts);
     std::function<void(int)> onSelect;
-    void setSelected(int page);
+    void setSelected(int tab);
     void paint(juce::Graphics&) override;
-    void resized() override;
     void mouseDown(const juce::MouseEvent&) override;
 
 private:
-    struct State {
-        int keyMode = 0;
-        int structure[2] = {1, 1};
-        bool ringContinuous[2] = {false, false};
-        int ringMix[2] = {50, 50};
-        bool on[2][2] = {{true, true}, {true, true}};
-        bool operator==(const State&) const = default;
-    };
-    void timerCallback() override;
-    State read() const;
-    void paintTone(juce::Graphics&, int tone, juce::Rectangle<float> area);
-
-    juce::AudioProcessorValueTreeState& apvts_;
-    State state_;
-    int selected_ = kPerformance;
-    juce::Rectangle<float> perfRect_;
-    juce::Rectangle<float> nodeRects_[kNumPages];
+    juce::Rectangle<float> cell(int tab) const;
+    int selected_ = kTabTone;
 };
 
-// A player's setting in the title bar (Transpose, Tune): its name on the
-// left, the value inside a compact bar; drag or type, double-click for 0.
-class SettingBar final : public juce::Component {
-public:
-    SettingBar(juce::AudioProcessorValueTreeState& apvts, const juce::String& id, const juce::String& name,
-               const juce::String& tooltip);
-    void resized() override;
-    const juce::String& parameterId() const noexcept { return id_; }
-
-private:
-    juce::String id_;
-    juce::Label label_;
-    juce::Slider bar_{juce::Slider::LinearBar, juce::Slider::TextBoxLeft};
-    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment_;
-};
-
+// The LCD with the preset, its two step buttons and the memory buttons below.
 class PresetBar final : public juce::Component, private juce::ChangeListener {
 public:
     explicit PresetBar(DonaldD500Processor& proc);
     ~PresetBar() override;
-    juce::String selectedName() const { return combo_.getText(); }
+    juce::String selectedName() const { return name_; }
+    void setInfo(const juce::String& text);   // the LCD's second line
+    void paint(juce::Graphics&) override;
     void resized() override;
+    void mouseDown(const juce::MouseEvent&) override;
     void refresh();
     int numEntries() const noexcept { return static_cast<int>(entries_.size()); }
     void select(int index);
@@ -224,18 +216,41 @@ private:
         juce::File file;         // user preset
     };
     void step(int delta);
+    void show(int index);   // what the LCD says, without loading anything
+    void showMenu();
     // Follows a program change that did not come from this bar (MIDI, host).
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
     int entryForProgram(int program) const;   // -1 if none
     void save();
     void load();
+    juce::Rectangle<int> lcdBounds() const;
 
     DonaldD500Processor& proc_;
     std::vector<Entry> entries_;
     int current_ = 0;
-    juce::ComboBox combo_;
-    juce::TextButton prev_{"<"}, next_{">"}, save_{"Save"}, load_{"Load"}, samples_{"Samples"};
+    juce::String name_{"Init"}, number_, info_;
+    juce::ArrowButton prev_, next_;
+    LedButton patch_{"PATCH"}, save_{"SAVE"}, load_{"LOAD"}, samples_{"SAMPLES"};
     std::unique_ptr<juce::FileChooser> chooser_;
+};
+
+// The keys, drawn like the panel's.
+class Keyboard final : public juce::MidiKeyboardComponent {
+public:
+    using juce::MidiKeyboardComponent::MidiKeyboardComponent;
+    void drawWhiteNote(int note, juce::Graphics&, juce::Rectangle<float> area, bool down, bool over,
+                       juce::Colour line, juce::Colour text) override;
+    void drawBlackNote(int note, juce::Graphics&, juce::Rectangle<float> area, bool down, bool over,
+                       juce::Colour fill) override;
+};
+
+// The panel itself; the editor paints it and scales it to the window.
+class Faceplate final : public juce::Component {
+public:
+    std::function<void(juce::Graphics&)> onPaint;
+    void paint(juce::Graphics& g) override {
+        if (onPaint) onPaint(g);
+    }
 };
 
 }  // namespace dd500::ui
@@ -247,8 +262,8 @@ public:
     void paint(juce::Graphics&) override;
     void resized() override;
 
-    // Navigation (also used by the tests).
-    int numPages() const noexcept { return dd500::ui::kNumPages; }
+    // Navigation (also used by the tests): every bank of faders is a page.
+    int numPages() const noexcept { return static_cast<int>(pages_.size()); }
     juce::String pageName(int page) const;
     void showPage(int page);
     int currentPage() const noexcept { return current_; }
@@ -260,28 +275,51 @@ public:
     void updateContext();
     dd500::ui::PresetBar& presetBar() noexcept { return presetBar_; }
 
-    static constexpr int kKeyboardLow = 24;    // C1
-    static constexpr int kKeyboardHigh = 108;  // C8
-    static constexpr int kDefaultWidth = 1180;
-    static constexpr int kDefaultHeight = 780;
+    static constexpr int kKeyboardLow = 36;    // C2
+    static constexpr int kKeyboardHigh = 96;   // C7
+    static constexpr int kDesignWidth = 1480;  // the grid everything is laid out on
+    static constexpr int kDesignHeight = 941;
+    static constexpr int kDefaultWidth = 1330;
+    static constexpr int kDefaultHeight = 846;
 
 private:
-    void timerCallback() override { updateContext(); }
+    struct View {
+        int part;      // 0 Upper, 1 Lower, -1 patch-wide
+        int partial;   // 0, 1, or -1 for the whole tone
+        int tab;
+        juce::String name;
+    };
+    void timerCallback() override;
+    void buildPages();
     void buildRules();
+    void select(int part, int partial, int tab);
+    void paintFaceplate(juce::Graphics&);
+    void layoutFaceplate();
+    juce::String structureText(int part) const;
 
+    DonaldD500Processor& proc_;
     juce::AudioProcessorValueTreeState& apvts_;
     dd500::ui::LookAndFeel lnf_;
+    dd500::ui::Faceplate plate_;
     dd500::ui::PresetBar presetBar_;
-    dd500::ui::SettingBar transposeBar_, tuneBar_;   // the player's, left of the presets
-    dd500::ui::ArchitectureStrip strip_;
+    dd500::ui::Joystick joystick_;
+    dd500::ui::ParamControl volume_, tune_;
+    dd500::ui::LedButton upper_{"UPPER"}, lower_{"LOWER"}, partial1_{"P 1"}, partial2_{"P 2"};
+    std::unique_ptr<dd500::ui::ParamControl> partialOn_[2][2];
+    std::unique_ptr<dd500::ui::StructurePicker> structure_[2];
+    dd500::ui::PageTabs tabs_;
+    std::vector<View> views_;
     std::vector<std::unique_ptr<dd500::ui::Page>> pages_;
+    std::unique_ptr<dd500::ui::EnvelopeView> pitchEnv_[2], tvfEnv_[2][2], tvaEnv_[2][2];
     std::map<juce::String, dd500::ui::ParamControl*> controls_;
     std::vector<std::pair<juce::String, std::function<bool()>>> rules_;
     std::map<juce::String, bool> active_;
-    juce::StringArray pickerIds_;
-    int current_ = dd500::ui::kPerformance;
-    juce::MidiKeyboardComponent keyboard_;
-    juce::TextButton keysButton_{"Keys"};
+    int current_ = 0, part_ = 0, partial_ = 0, tab_ = dd500::ui::kTabPerform;
+    juce::String editMode_, hint_, status_[2];
+    int voices_ = 0, tick_ = 0, meter_ = 0;
+    float level_ = 0.0f;
+    bool midiOn_ = false;
+    dd500::ui::Keyboard keyboard_;
     juce::TooltipWindow tooltips_{this, 700};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(DonaldD500Editor)

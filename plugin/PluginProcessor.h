@@ -81,6 +81,8 @@ public:
     const std::vector<dd500::Preset>& factoryPresets() const noexcept { return factory_; }
     // Notes played on the editor's keyboard.
     juce::MidiKeyboardState& keyboardState() noexcept { return keyboardState_; }
+    // The highest output sample since the last call, for the editor's meter.
+    float takeOutputPeak() noexcept { return outputPeak_.exchange(0.0f, std::memory_order_relaxed); }
     // The engine settings the parameters currently describe.
     dd500::EngineSettings currentSettings();
 
@@ -110,6 +112,7 @@ private:
     la::Engine engine_;
     la::Limiter limiter_;
     juce::MidiKeyboardState keyboardState_;
+    std::atomic<float> outputPeak_{0.0f};
     std::vector<dd500::Preset> factory_;
     std::atomic<int> currentProgram_{0};   // hosts may set programs off the message thread
     std::atomic<int> pendingProgram_{-1};   // bank * 128 + program, -1 = none

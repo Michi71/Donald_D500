@@ -1,6 +1,6 @@
 # Donald D500
 
-![Donald D500: the title bar with Transpose, Tune and the presets, the architecture strip with Upper and Lower tones and their partials, the source, pitch, filter and amplifier of a synth partial with its envelopes, and the on-screen keyboard](docs/images/donald_d500.png)
+![Donald D500 as a hardware front panel: the balance joystick, the volume fader, the LCD with the preset, the part and partial buttons and the structure, the tabs, a bank of faders for the oscillator of a partial with its envelope, and the on-screen keyboard](docs/images/donald_d500.png)
 
 Donald D500 is a ROM-free LA (Linear Arithmetic) synthesizer as a plugin and
 standalone app. It keeps the signal flow that made late-80s LA synths sound
@@ -75,17 +75,18 @@ continuously between mix and ring.
 
 ## Usage
 
-- **Architecture strip:** Upper and Lower with Tone, P1 and P2 at a glance -- synth or PCM, on or off, `+` or `×` for mix or ring. Click a box to open its page; **Performance** opens keys, effects and output. Lower is marked silent in the Whole key mode.
-- **Structure:** the seven structures as small circuit diagrams on each Tone page.
+- **Part select and tabs:** **UPPER** / **LOWER** and **P 1** / **P 2** choose the tone and the partial being edited; the tabs choose what the faders show -- **TONE** and **LFO** for the whole tone, **WG**, **TVF** and **TVA** for the partial, **EFFECTS** and **PERFORM** for the patch. **U1 U2 L1 L2** switch the four partials on and off. A hint above the faders says when Lower is silent (Whole key mode).
+- **Structure:** the panel on the right shows the structure of the tone being edited -- synth or PCM, `+` or `×` for mix or ring; click a number to pick one of the seven.
+- **Joystick:** left / right balances partial 1 against partial 2 of the tone being edited, up / down Upper against Lower (Dual mode); double-click centres it.
 - **Dimmed controls** do nothing in the current context: a waveform on a PCM partial, the sample on a synth partial, pulse width off the square wave, ring mix in Classic mode, the filter when the TVF is off, a switched-off partial, and the effect controls of an effect that is off.
-- **Knobs:** drag up and down, double-click for the default, type a value into the field below.
-- **Presets:** previous / next, the menu (grouped by category), **Save** and **Load**. User presets are `~/Music/Donald D500/Presets/<name>.d500` (JSON; samples are stored by name). The host's program list holds the factory presets; the plugin state uses the same format.
-- **Own samples:** **Samples** opens `~/Music/Donald D500/Samples`. WAV, AIFF and FLAC files there are loaded when the plugin starts (mono-mixed, up to 30 s). The root key comes from the file's metadata, or from a note name at the end of the file name (`Bell_C5.wav`), or defaults to C4; loops from the metadata.
-- **Transpose and Tune** in the title bar, for playing in a band: Transpose shifts the keys by up to an octave either way (the split stays on the keys, fixed-pitch drums stay put, a held note keeps its pitch), Tune moves the whole instrument by up to a semitone in cents. They are yours: presets and program changes leave them alone, the host's session keeps them.
-- **Levels:** every preset carries its own **Patch Level** (the factory bank is levelled with it); **Master** on the Performance page is yours and starts at 0 dB. A **safety limiter** after Master (on by default) keeps even the hardest playing below -1 dBFS; below that it changes nothing.
-- **Keys:** the on-screen keyboard spans the window and can be folded away.
+- **Faders:** drag, double-click for the default, type a value into the display below. A fader with a list (waveform, sample, LFO, ...) also opens that list with a click on its display; switches are lamp buttons.
+- **Presets:** the arrows in the LCD step to the previous / next one, a click on the LCD or **PATCH** opens the menu (grouped by category), **SAVE** and **LOAD** write and read preset files. User presets are `~/Music/Donald D500/Presets/<name>.d500` (JSON; samples are stored by name). The host's program list holds the factory presets; the plugin state uses the same format.
+- **Own samples:** **SAMPLES** opens `~/Music/Donald D500/Samples`. WAV, AIFF and FLAC files there are loaded when the plugin starts (mono-mixed, up to 30 s). The root key comes from the file's metadata, or from a note name at the end of the file name (`Bell_C5.wav`), or defaults to C4; loops from the metadata.
+- **Transpose and Tune** (Transpose on the PERFORM tab, the **Master Tune** knob below the faders), for playing in a band: Transpose shifts the keys by up to an octave either way (the split stays on the keys, fixed-pitch drums stay put, a held note keeps its pitch), Tune moves the whole instrument by up to a semitone in cents. They are yours: presets and program changes leave them alone, the host's session keeps them.
+- **Levels:** every preset carries its own **Patch Level** (the factory bank is levelled with it); **Master**, the **VOLUME** fader beside the joystick, is yours and starts at 0 dB. The meter in the top rail shows the output level. A **safety limiter** after Master (on by default) keeps even the hardest playing below -1 dBFS; below that it changes nothing.
+- **Keys:** the on-screen keyboard spans the panel (C2 to C7). The window scales as a whole when resized.
 - **MIDI:** program change (selects a factory preset; the numbers are fixed, see `tools/presets/programs.json`, and new presets get new numbers at the end), bank select (bank 0 = factory, bank 1 = your user presets in file-name order; CC 0 = 1 or CC 32 = 1), pitch bend (range per patch), mod wheel (vibrato, or the rotor speed when the rotary is set to Wheel), channel aftertouch (vibrato), sustain pedal, all notes off / all sound off.
-- **Turning a knob** changes held notes too (levels, filter, pulse width, modulation depths, ring mix, balances); envelope times, LFO rates and the structure apply to the next note.
+- **Moving a fader** changes held notes too (levels, filter, pulse width, modulation depths, ring mix, balances); envelope times, LFO rates and the structure apply to the next note.
 
 ## How it works
 

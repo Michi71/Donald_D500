@@ -161,6 +161,8 @@ void DonaldD500Processor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     lastGain_ = gain_;
     limiter_.process(buffer.getWritePointer(0), buffer.getNumChannels() > 1 ? buffer.getWritePointer(1) : nullptr,
                      numSamples);
+    const float peak = buffer.getMagnitude(0, numSamples);
+    if (peak > outputPeak_.load(std::memory_order_relaxed)) outputPeak_.store(peak, std::memory_order_relaxed);
 }
 
 void DonaldD500Processor::setCurrentProgram(int index) {
