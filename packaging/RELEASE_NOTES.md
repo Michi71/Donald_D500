@@ -1,10 +1,27 @@
-# Donald D500 0.5.2
+# Donald D500 0.6.0
 
 A ROM-free LA (Linear Arithmetic) synthesizer: PCM attack transients plus
 band-limited synth partials, the seven classic structures with a continuous
 ring-modulation mix, Upper and Lower tones (Whole / Dual / Split), a TVF and
 TVA per partial, 2x oversampling, and an output chain with an 80s-DAC stage,
 chorus / ensemble / dimension / rotary, 4-band EQ and an FDN reverb.
+
+## New in 0.6.0
+
+- **A new editor:** a hardware front panel. A joystick balances the
+  partials and the tones, the LCD shows the preset, **UPPER** / **LOWER**
+  and **P 1** / **P 2** with the tabs **TONE**, **LFO**, **WG**, **TVF**,
+  **TVA**, **FX 1**, **FX 2** and **PERFORM** choose what the bank of
+  faders shows, the structure of the tone is a small signal map, and a
+  meter in the top rail shows the output level. The panel scales with the
+  window, and the session remembers the size.
+- **MIDI learn:** right-click a fader, knob or lamp button, choose **MIDI
+  learn** and move a controller. The assignments are kept with the host's
+  session.
+- **Its own fonts** (Roboto Condensed, Roboto Mono), compiled in, so the
+  panel looks the same on macOS, Windows and Linux.
+- No changes to the sound, the presets or the program numbers: projects
+  and presets from 0.5 load and sound the same.
 
 ## New in 0.5.2
 
