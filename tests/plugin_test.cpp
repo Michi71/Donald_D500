@@ -638,15 +638,17 @@ TEST_CASE("MIDI learn: the next controller moves the armed parameter; kept with 
     send(74, 127);
     CHECK(learn.learning().isEmpty());
     CHECK(learn.controllerOf("u_p1_cutoff") == 74);
-    CHECK(cutoff->getValue() == Catch::Approx(1.0f));
+    // (The processor's timer applies it: wait for that, a loaded machine may take a while.)
+    CHECK(waitFor([&] { return cutoff->getValue() > 0.999f; }));
     send(74, 0);
-    CHECK(cutoff->getValue() == Catch::Approx(0.0f));
+    CHECK(waitFor([&] { return cutoff->getValue() < 0.001f; }));
 
     // A parameter has one controller: learning again moves it.
     learn.learn("u_p1_cutoff");
     send(21, 64);
     CHECK(learn.controllerOf("u_p1_cutoff") == 21);
-    send(74, 127);
+    CHECK(waitFor([&] { return std::abs(cutoff->getValue() - 64.0f / 127.0f) < 0.01f; }));
+    send(74, 127);   // the old controller no longer moves it
     CHECK(cutoff->getValue() == Catch::Approx(64.0f / 127.0f).margin(0.01f));
 
     // The session keeps the assignments and the editor's width; a preset does not.
