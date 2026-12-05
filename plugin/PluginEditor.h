@@ -44,6 +44,10 @@ public:
                           juce::Slider&) override;
     juce::Label* createSliderTextBox(juce::Slider&) override;
     juce::Font getPopupMenuFont() override;
+    // Menus open inside the editor, not as windows of their own: a host that
+    // runs the plugin in another process (GarageBand) shows such windows
+    // late or not at all and passes no click to a submenu's.
+    juce::Component* getParentComponentForMenuOptions(const juce::PopupMenu::Options&) override;
     void drawCallOutBoxBackground(juce::CallOutBox&, juce::Graphics&, const juce::Path&, juce::Image&) override;
 };
 

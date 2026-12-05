@@ -306,6 +306,71 @@ TEST_CASE("editor shows every parameter exactly once", "[plugin][editor]") {
     }
 }
 
+namespace {
+// The first component of a type below `root` that `accept` takes, at any depth.
+template <typename T, typename Accept>
+T* firstOfType(juce::Component& root, Accept accept) {
+    for (auto* c : root.getChildren()) {
+        if (auto* t = dynamic_cast<T*>(c); t != nullptr && accept(*t)) return t;
+        if (auto* t = firstOfType<T>(*c, accept)) return t;
+    }
+    return nullptr;
+}
+}  // namespace
+
+// A menu in a window of its own fails in GarageBand, which runs the plugin in
+// another process: no click reaches the window of a submenu.
+TEST_CASE("menus open inside the editor, not as windows of their own", "[plugin][editor]") {
+    JuceInit juce;
+    DonaldD500Processor proc;
+    std::unique_ptr<juce::AudioProcessorEditor> base(proc.createEditor());
+    auto* editor = dynamic_cast<DonaldD500Editor*>(base.get());
+    REQUIRE(editor != nullptr);
+    const int windows = juce::Desktop::getInstance().getNumComponents();
+    const auto pump = [] { juce::MessageManager::getInstance()->runDispatchLoopUntil(20); };
+    const auto openMenu = [&]() -> juce::Component* {
+        auto* menu = juce::Component::getCurrentlyModalComponent();
+        REQUIRE(menu != nullptr);
+        CHECK(menu->getParentComponent() == editor);
+        CHECK(juce::Desktop::getInstance().getNumComponents() == windows);
+        return menu;
+    };
+    const auto close = [&] {
+        juce::PopupMenu::dismissAllActiveMenus();
+        pump();
+        REQUIRE(juce::Component::getCurrentlyModalComponent() == nullptr);
+    };
+
+    SECTION("the preset list of the LCD") {
+        auto& bar = editor->presetBar();
+        const auto at = juce::Point<float>(40.0f, 40.0f);   // on the LCD
+        const auto now = juce::Time::getCurrentTime();
+        bar.mouseDown(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys(),
+                                       0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &bar, &bar, now, at, now, 1, false));
+        auto* menu = openMenu();
+        // it stands at the LCD, inside the editor
+        const auto barArea = editor->getLocalArea(&bar, bar.getLocalBounds());
+        CHECK(editor->getLocalBounds().contains(menu->getBounds()));
+        CHECK(menu->getX() < barArea.getRight());
+        CHECK(menu->getRight() > barArea.getX());
+        close();
+    }
+    SECTION("the list of a choice") {
+        auto* readout = firstOfType<dd500::ui::Readout>(*editor, [](auto& r) { return r.onClick != nullptr; });
+        REQUIRE(readout != nullptr);
+        readout->onClick();
+        openMenu();
+        close();
+    }
+    SECTION("the MIDI learn menu") {
+        const auto ids = editor->boundParameterIds();
+        REQUIRE(ids.size() > 0);
+        editor->showMidiMenu(ids[0], "Parameter", *editor);
+        openMenu();
+        close();
+    }
+}
+
 TEST_CASE("editor dims what does nothing in the current context", "[plugin][editor]") {
     JuceInit juce;
     DonaldD500Processor proc;

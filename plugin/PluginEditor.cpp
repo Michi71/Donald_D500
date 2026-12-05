@@ -195,6 +195,12 @@ Label* LookAndFeel::createSliderTextBox(Slider& slider) {
 }
 
 Font LookAndFeel::getPopupMenuFont() { return Theme::font(13.0f); }
+Component* LookAndFeel::getParentComponentForMenuOptions(const PopupMenu::Options& options) {
+    if (auto* parent = options.getParentComponent()) return parent;
+    auto* target = options.getTargetComponent();
+    if (auto* editor = dynamic_cast<AudioProcessorEditor*>(target)) return editor;
+    return target != nullptr ? target->findParentComponentOfClass<AudioProcessorEditor>() : nullptr;
+}
 
 // The about box: an opaque panel with a thin edge.
 void LookAndFeel::drawCallOutBoxBackground(CallOutBox&, Graphics& g, const Path& path, Image&) {
