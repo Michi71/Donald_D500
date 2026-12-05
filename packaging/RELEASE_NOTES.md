@@ -1,10 +1,20 @@
-# Donald D500 0.6.1
+# Donald D500 0.6.2
 
 A ROM-free LA (Linear Arithmetic) synthesizer: PCM attack transients plus
 band-limited synth partials, the seven classic structures with a continuous
 ring-modulation mix, Upper and Lower tones (Whole / Dual / Split), a TVF and
 TVA per partial, 2x oversampling, and an output chain with an 80s-DAC stage,
 chorus / ensemble / dimension / rotary, 4-band EQ and an FDN reverb.
+
+## Fixed in 0.6.2
+
+- **GarageBand:** a preset can be chosen from the list of the LCD. The
+  list used to come up late or only on a second click, and no click on a
+  preset name did anything; only the arrows changed the preset. All menus
+  (the preset list, the lists of the choices, the MIDI learn menu) now
+  open inside the plugin window instead of in windows of their own. A menu
+  no longer reaches beyond the plugin window; a long list scrolls.
+- No changes to the sound, the presets or the program numbers.
 
 ## New in 0.6.1
 
