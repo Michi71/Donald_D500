@@ -1,10 +1,17 @@
-# Donald D500 0.6.2
+# Donald D500 0.6.3
 
 A ROM-free LA (Linear Arithmetic) synthesizer: PCM attack transients plus
 band-limited synth partials, the seven classic structures with a continuous
 ring-modulation mix, Upper and Lower tones (Whole / Dual / Split), a TVF and
 TVA per partial, 2x oversampling, and an output chain with an 80s-DAC stage,
 chorus / ensemble / dimension / rotary, 4-band EQ and an FDN reverb.
+
+## Fixed in 0.6.3
+
+- **macOS 10.15 Catalina:** the plugins are now built for macOS 10.15 and
+  later. Until now they required macOS 11 Big Sur, and on Catalina they did
+  not load reliably ([issue #1 of Donald SH1010](https://github.com/Michi71/Donald_SH1010/issues/1)).
+- Nothing else changed: the sound, the presets and the program numbers are those of 0.6.2.
 
 ## Fixed in 0.6.2
 
