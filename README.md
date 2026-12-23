@@ -131,8 +131,6 @@ optimisation runs only for `v*` tags; a tag publishes a GitHub release with
 with a hyphen is a pre-release). On a tag, and on a run
 started by hand, the macOS bundles are signed with a Developer ID and
 notarized by Apple ([docs/signing.md](docs/signing.md)); all other builds are signed ad hoc.
-Releases up to 0.6.4 are not notarized: allow them under System Settings >
-Privacy & Security, or run `xattr -dr com.apple.quarantine <plugin>`.
 
 ### Verifying a download
 
@@ -161,7 +159,7 @@ yourself with `-DDD500_STANDALONE=ON`.
 
 ## Code signing policy
 
-The macOS binaries of releases after 0.6.4 are signed with the maintainer's
+The macOS binaries are signed with the maintainer's
 Developer ID and notarized by Apple ([docs/signing.md](docs/signing.md)). The Windows and
 Linux binaries are not code-signed. That a file is the one this project
 built, the signed build attestations prove on every platform (see [Verifying a download](#verifying-a-download)):
