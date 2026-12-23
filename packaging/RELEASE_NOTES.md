@@ -1,10 +1,20 @@
-# Donald D500 0.6.3
+# Donald D500 0.6.4
 
 A ROM-free LA (Linear Arithmetic) synthesizer: PCM attack transients plus
 band-limited synth partials, the seven classic structures with a continuous
 ring-modulation mix, Upper and Lower tones (Whole / Dual / Split), a TVF and
 TVA per partial, 2x oversampling, and an output chain with an 80s-DAC stage,
 chorus / ensemble / dimension / rotary, 4-band EQ and an FDN reverb.
+
+## Fixed in 0.6.4
+
+- **macOS, "damaged" VST3:** macOS could refuse the downloaded VST3 as a
+  damaged file. Its signature was made before the last file was added to the
+  bundle, and so was not valid. All macOS bundles are now signed when they are
+  complete, and every build checks the signatures. They are signed ad hoc, not
+  notarized by Apple: macOS may still ask you to allow them once under System
+  Settings > Privacy & Security.
+- Nothing else changed: the sound, the presets and the program numbers are those of 0.6.3.
 
 ## Fixed in 0.6.3
 
