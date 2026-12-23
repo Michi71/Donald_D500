@@ -128,9 +128,11 @@ and that the presets match their generator, then builds and tests on macOS
 strictness 10, and zips the binaries with the licence files. Link-time
 optimisation runs only for `v*` tags; a tag publishes a GitHub release with
 `packaging/RELEASE_NOTES.md` (update it and `VERSION` before tagging; a tag
-with a hyphen is a pre-release). The builds are not code-signed: on macOS,
-allow them under System Settings > Privacy & Security, or run
-`xattr -dr com.apple.quarantine <plugin>`.
+with a hyphen is a pre-release). On a tag, and on a run
+started by hand, the macOS bundles are signed with a Developer ID and
+notarized by Apple ([docs/signing.md](docs/signing.md)); all other builds are signed ad hoc.
+Releases up to 0.6.4 are not notarized: allow them under System Settings >
+Privacy & Security, or run `xattr -dr com.apple.quarantine <plugin>`.
 
 ### Verifying a download
 
@@ -159,9 +161,10 @@ yourself with `-DDD500_STANDALONE=ON`.
 
 ## Code signing policy
 
-The binaries are not code-signed: there is no certificate yet. What a
-signature would prove -- that a file is the one this project built -- the
-signed build attestations prove instead (see [Verifying a download](#verifying-a-download)):
+The macOS binaries of releases after 0.6.4 are signed with the maintainer's
+Developer ID and notarized by Apple ([docs/signing.md](docs/signing.md)). The Windows and
+Linux binaries are not code-signed. That a file is the one this project
+built, the signed build attestations prove on every platform (see [Verifying a download](#verifying-a-download)):
 every release file and every executable in it was built by this
 repository's GitHub Actions workflow (`.github/workflows/build.yml`) from
 the release tag, from the public source.

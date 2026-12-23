@@ -121,8 +121,8 @@ chorus / ensemble / dimension / rotary, 4-band EQ and an FDN reverb.
 - Formats: VST3, AU (macOS), CLAP, Standalone (macOS and Linux; the
   Windows release has no standalone app for now, see the README).
 - Your own WAV / AIFF / FLAC files go into ~/Music/Donald D500/Samples.
-- The binaries are not code-signed yet: on macOS, allow them in System
-  Settings > Privacy & Security after the first launch.
+- The macOS binaries are signed with a Developer ID and notarized by Apple.
+  The Windows binaries are not code-signed.
 - Verify a download: `SHA256SUMS.txt` lists the zips,
   `SHA256SUMS-contents.txt` every file inside them, and
   `gh attestation verify <file> -R Michi71/Donald_D500` proves that a zip
