@@ -81,7 +81,7 @@ continuously between mix and ring.
 - **Dimmed controls** do nothing in the current context: a waveform on a PCM partial, the sample on a synth partial, pulse width off the square wave, ring mix in Classic mode, the filter when the TVF is off, a switched-off partial, and the effect controls of an effect that is off.
 - **Faders:** drag, double-click for the default, type a value into the display below. A fader with a list (waveform, sample, LFO, ...) also opens that list with a click on its display; switches are lamp buttons.
 - **MIDI learn:** right-click a fader, knob or lamp button, choose **MIDI learn** and move a controller on your keyboard: that controller now moves the parameter (the hint above the faders says which one is waiting). The same menu removes an assignment. One controller moves one parameter; bank select, the sustain pedal and the channel mode messages cannot be assigned, and the mod wheel keeps its own job when it is. The assignments belong to the host's session (the standalone app's settings), not to a preset.
-- **About:** a click on the **D500** name shows the version, the licence and the credits.
+- **About:** a click on the **Donald D500** name shows the version, the licence and the credits.
 - **Window:** drag a corner to scale the panel; the session remembers the size.
 - **Presets:** the arrows in the LCD step to the previous / next one, a click on the LCD or **PATCH** opens the menu (grouped by category), **SAVE** and **LOAD** write and read preset files. User presets are `~/Music/Donald D500/Presets/<name>.d500` (JSON; samples are stored by name). The host's program list holds the factory presets; the plugin state uses the same format.
 - **Own samples:** **SAMPLES** opens `~/Music/Donald D500/Samples`. WAV, AIFF and FLAC files there are loaded when the plugin starts (mono-mixed, up to 30 s). The root key comes from the file's metadata, or from a note name at the end of the file name (`Bell_C5.wav`), or defaults to C4; loops from the metadata.
@@ -118,7 +118,7 @@ Donald D500 contains no ROM data, no firmware-derived tables and no
 measurements of third-party software: every table is computed from a
 formula written here, and every sample is listed with its licence in the
 manifest of its folder. [docs/PROVENANCE.md](docs/PROVENANCE.md) records
-the audit; `tools/check_provenance.sh` enforces it in CI.
+the rules and the sources; `tools/check_provenance.sh` enforces it in CI.
 
 ## CI
 
