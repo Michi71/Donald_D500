@@ -1,10 +1,16 @@
-# Donald D500 0.6.5
+# Donald D500 0.6.6
 
 A ROM-free LA (Linear Arithmetic) synthesizer: PCM attack transients plus
 band-limited synth partials, the seven classic structures with a continuous
 ring-modulation mix, Upper and Lower tones (Whole / Dual / Split), a TVF and
 TVA per partial, 2x oversampling, and an output chain with an 80s-DAC stage,
 chorus / ensemble / dimension / rotary, 4-band EQ and an FDN reverb.
+
+## Changed in 0.6.6
+
+- **The full name:** the front panel, the about box and the icon read
+  "Donald D500" instead of "D500".
+- Nothing else changed: the sound, the presets and the program numbers are those of 0.6.5.
 
 ## Changed in 0.6.5
 
