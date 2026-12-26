@@ -2,7 +2,7 @@
 
 ## Factory samples: MuseScore_General.sf2 v0.2 (MIT)
 
-`assets/samples/musescore_general/` holds 99 attack transients (including a
+`assets/samples/musescore_general/` holds 105 attack transients (including a
 drum kit) and loops cut
 from MuseScore_General.sf2 v0.2 with `tools/extract/sf2_extract.py`
 (job: `tools/extract/jobs/musescore_general.json`). They are compiled into
