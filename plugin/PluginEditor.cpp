@@ -1149,7 +1149,7 @@ public:
         setSize(440, 372);
     }
     void paint(Graphics& g) override {
-        label(g, "D500", {24.0f, 16.0f, 200.0f, 40.0f}, Theme::font(34.0f, Font::bold, -1.0f), rgb(0x8bcff8));
+        label(g, "Donald D500", {24.0f, 16.0f, 390.0f, 40.0f}, Theme::font(34.0f, Font::bold, -1.0f), rgb(0x8bcff8));
         label(g, String(CharPointer_UTF8("DIGITAL SYNTHESIZER  \xc2\xb7  v")) + VERSION, {25.0f, 58.0f, 390.0f, 14.0f},
               Theme::font(10.5f, Font::bold, 1.2f), Theme::caption);
         paragraph(g, "A ROM-free synthesizer of sampled attacks and synthesized partials: seven structures, "
@@ -1676,7 +1676,7 @@ void DonaldD500Editor::paintFaceplate(Graphics& g) {
     g.fillRect(prog.withTop(prog.getBottom() - 2.0f));
 
     text("DIGITAL SYNTHESIZER", {34.0f, 86.0f, 170.0f, 13.0f}, Theme::font(10.0f, Font::bold, 1.8f), rgb(0x87c9f4));
-    text("D500", {32.0f, 96.0f, 175.0f, 54.0f}, Theme::font(50.0f, Font::plain, -3.0f), rgb(0x87c9f4));
+    text("Donald D500", {33.0f, 96.0f, 175.0f, 54.0f}, Theme::font(38.0f, Font::plain, -1.2f), rgb(0x87c9f4));
     text("PARTIAL SYNTHESIS ENGINE", {34.0f, 147.0f, 170.0f, 13.0f}, Theme::font(10.0f, Font::bold, 1.2f), rgb(0xa1b4c0));
 
     title("PART SELECT", {911.0f, 119.0f, 258.0f, 14.0f}, Theme::panel);
@@ -1717,7 +1717,7 @@ void DonaldD500Editor::paintFaceplate(Graphics& g) {
     g.fillRect(foot);
     const auto footFont = Theme::font(10.0f, Font::plain, 1.3f);
     const auto footText = foot.reduced(28.0f, 0.0f);
-    text("D500 SOFTWARE INSTRUMENT", footText, footFont, rgb(0x7d8990));
+    text("DONALD D500 SOFTWARE INSTRUMENT", footText, footFont, rgb(0x7d8990));
     const double rate = proc_.getSampleRate();
     text(String("V") + VERSION + (rate > 0.0 ? String(CharPointer_UTF8(" \xc2\xb7 ")) + String(rate / 1000.0, 1) + " KHZ"
                                               : String()),

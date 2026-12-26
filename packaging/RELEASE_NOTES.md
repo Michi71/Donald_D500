@@ -43,7 +43,7 @@ chorus / ensemble / dimension / rotary, 4-band EQ and an FDN reverb.
 
 ## New in 0.6.1
 
-- **About box:** a click on the **D500** name shows the version, the
+- **About box:** a click on the **Donald D500** name shows the version, the
   licence and the credits.
 - No changes to the sound, the presets or the program numbers.
 
