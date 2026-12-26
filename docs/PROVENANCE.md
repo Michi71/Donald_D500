@@ -124,7 +124,7 @@ attribution.
 
 | Folder | Source | License | Status |
 |---|---|---|---|
-| `assets/samples/musescore_general/` | MuseScore_General.sf2 v0.2 (FluidR3 lineage) | MIT; piano, trumpet and synth bass 2 public domain; marching cymbals CC0 / MIT | 99 samples shipped (62 attacks incl. a drum kit, 37 loops), see `THIRD_PARTY.md` |
+| `assets/samples/musescore_general/` | MuseScore_General.sf2 v0.2 (FluidR3 lineage) | MIT; piano, trumpet and synth bass 2 public domain; marching cymbals CC0 / MIT | 105 samples shipped (68 attacks incl. a drum kit, 37 loops), see `THIRD_PARTY.md` |
 
 Sources checked and not used yet:
 
