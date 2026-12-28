@@ -147,6 +147,60 @@ TEST_CASE("state round-trips through the host, samples by name", "[plugin][state
     CHECK(bs->getCurrentChoiceName() == "loop_flute");
 }
 
+TEST_CASE("a CLAP host hears that a loaded state changed the values", "[plugin][state]") {
+    JuceInit juce;
+    struct Listener : juce::AudioProcessorListener {
+        void audioProcessorParameterChanged(juce::AudioProcessor*, int, float) override {}
+        void audioProcessorChanged(juce::AudioProcessor*, const ChangeDetails& d) override { rescans += d.programChanged; }
+        int rescans = 0;
+    };
+    // The CLAP wrapper sets no wrapper type, like a processor made directly.
+    for (const auto& [type, rescans] : {std::pair{juce::AudioProcessor::wrapperType_Undefined, 1},
+                                        std::pair{juce::AudioProcessor::wrapperType_VST3, 0}}) {
+        juce::AudioProcessor::setTypeOfNextNewPlugin(type);
+        DonaldD500Processor proc;
+        juce::AudioProcessor::setTypeOfNextNewPlugin(juce::AudioProcessor::wrapperType_Undefined);
+        juce::MemoryBlock state;
+        proc.getStateInformation(state);
+        Listener listener;
+        proc.addListener(&listener);
+        proc.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+        proc.removeListener(&listener);
+        CHECK(listener.rescans == rescans);
+    }
+}
+
+TEST_CASE("every parameter reads back the text it shows", "[plugin][params]") {
+    JuceInit juce;
+    DonaldD500Processor proc;
+    for (auto* p : proc.getParameters()) {
+        int wrong = 0;
+        juce::String first;
+        for (int i = 0; i <= 500; ++i) {
+            const auto text = p->getText(static_cast<float>(i) / 500.0f, 64);
+            const auto again = p->getText(p->getValueForText(text), 64);
+            if (text != again && wrong++ == 0) first = text + " -> " + again;
+        }
+        INFO(p->getName(64) << ": " << first);
+        CHECK(wrong == 0);
+    }
+
+    // Typed by hand: with and without the unit.
+    auto typed = [&](const char* id, const char* text) {
+        auto* p = proc.parameters().getParameter(id);
+        return p->getText(p->getValueForText(text), 64);
+    };
+    for (const auto& [text, value] : {std::pair{"0 %", 0.0f}, std::pair{"100", 1.0f}})   // the ends exactly: off is off
+        CHECK(juce::exactlyEqual(proc.parameters().getParameter("reverbMix")->getValueForText(text), value));
+    CHECK(typed("u_p1_cutoff", "1000") == typed("u_p1_cutoff", "1 kHz"));
+    CHECK(typed("u_p1_tvaT2", "0.5 s") == typed("u_p1_tvaT2", "500 ms"));
+    CHECK(typed("delayTime", "250").startsWith("250"));
+    CHECK(typed("reverbDecay", "3") == "3.00 s");
+    CHECK(typed("u_p1_level", "-inf") == "-inf dB");
+    CHECK(typed("splitPoint", "c3") == "C3");
+    CHECK(typed("transpose", "3") == "+3 st");
+}
+
 TEST_CASE("parameter table: complete, unique, mapped onto the engine", "[plugin][params]") {
     JuceInit juce;
     DonaldD500Processor proc;
