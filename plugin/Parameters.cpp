@@ -24,18 +24,51 @@ String num(float v, int decimals) {
     return decimals <= 0 ? String(roundToInt(v)) : String(v, decimals);
 }
 String seconds(float s) {
+    // The limits are where the rounded number needs another digit: never "10.0 ms" beside "10 ms".
     if (s <= 0.0f) return "0 ms";
-    if (s < 0.01f) return num(s * 1000.0f, 1) + " ms";
-    if (s < 1.0f) return num(s * 1000.0f, 0) + " ms";
+    if (s < 0.00995f) return num(s * 1000.0f, 1) + " ms";
+    if (s < 0.9995f) return num(s * 1000.0f, 0) + " ms";
     return num(s, 2) + " s";
 }
 String hertz(float hz) {
-    if (hz < 100.0f) return num(hz, 1) + " Hz";
-    if (hz < 1000.0f) return num(hz, 0) + " Hz";
+    if (hz < 99.95f) return num(hz, 1) + " Hz";
+    if (hz < 999.5f) return num(hz, 0) + " Hz";
     return num(hz / 1000.0f, 2) + " kHz";
 }
 String percent(float x01) { return num(x01 * 100.0f, 0) + " %"; }
 String noteName(int n) { return MidiMessage::getMidiNoteName(n, true, true, 4); }
+
+// The number in a parameter's text, in Hz, seconds or its own unit.
+// `bare` scales a number typed without a unit.
+double quantity(const String& text, double bare = 1.0) {
+    if (text.containsIgnoreCase("-inf")) return -std::numeric_limits<double>::infinity();
+    const String number = text.substring(jmax(0, text.indexOfAnyOf("+-.0123456789")));
+    const String unit = number.trimCharactersAtStart("+-.0123456789 ").trim();
+    const double scale = unit.isEmpty() ? bare : unit.equalsIgnoreCase("kHz") ? 1000.0 : unit.equalsIgnoreCase("ms") ? 0.001 : 1.0;
+    return number.getDoubleValue() * scale;
+}
+
+// The value whose text comes closest to `typed`: the inverse of `text`, which
+// must rise or fall over the whole range. Many values share one rounded text;
+// this finds both ends of that stretch and takes the middle, unless an end of
+// the range or the default is among them.
+float valueForText(const Range& r, float def, const Text& text, const String& typed) {
+    const double wanted = quantity(typed, text(def).endsWith(" ms") ? 0.001 : 1.0);
+    for (const float v : {r.start, r.end, def})
+        if (exactlyEqual(quantity(text(v)), wanted)) return v;
+    const bool falling = quantity(text(r.end)) < quantity(text(r.start));
+    auto edge = [&](bool upper) {
+        float lo = r.start, hi = r.end;
+        for (int i = 0; i < 32; ++i) {
+            const float mid = 0.5f * (lo + hi);
+            const double q = quantity(text(r.snapToLegalValue(mid)));
+            const bool below = falling ? (upper ? q >= wanted : q > wanted) : (upper ? q <= wanted : q < wanted);
+            (below ? lo : hi) = mid;
+        }
+        return lo;
+    };
+    return 0.5f * (edge(false) + edge(true));
+}
 
 const StringArray kLfoNames{"LFO 1", "LFO 2", "LFO 3"};
 
@@ -55,14 +88,26 @@ public:
             const String unit = label.isEmpty() ? String() : " " + label;
             text = [decimals, unit](float v) { return num(v, decimals) + unit; };
         }
-        attr = attr.withStringFromValueFunction([text](float v, int) { return text(v); });
+        // "-0.00" is "0.00"
+        text = [text](float v) {
+            const String t = text(v);
+            return t.startsWithChar('-') && exactlyEqual(quantity(t), 0.0) ? t.substring(1) : t;
+        };
+        attr = attr.withStringFromValueFunction([text](float v, int) { return text(v); })
+                   .withValueFromStringFunction([r, def, text](const String& t) { return valueForText(r, def, text, t); });
         add(std::make_unique<AudioParameterFloat>(ParameterID{id, version_}, name, r, def, attr), std::move(a));
     }
 
     void integer(const String& id, const String& name, int lo, int hi, int def, Apply a,
                  std::function<String(int)> text = nullptr) {
         auto attr = AudioParameterIntAttributes();
-        if (text) attr = attr.withStringFromValueFunction([text](int v, int) { return text(v); });
+        if (text)
+            attr = attr.withStringFromValueFunction([text](int v, int) { return text(v); })
+                       .withValueFromStringFunction([lo, hi, text](const String& t) {
+                           for (int v = lo; v <= hi; ++v)
+                               if (text(v).equalsIgnoreCase(t.trim())) return v;
+                           return t.getIntValue();
+                       });
         add(std::make_unique<AudioParameterInt>(ParameterID{id, version_}, name, lo, hi, def, attr), std::move(a));
     }
 

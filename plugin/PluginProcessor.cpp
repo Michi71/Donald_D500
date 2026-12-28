@@ -209,6 +209,10 @@ void DonaldD500Processor::setStateInformation(const void* data, int sizeInBytes)
         DBG("state: " << p);
         juce::ignoreUnused(p);
     }
+    // Asks a CLAP host to read the values again; its wrapper leaves the type undefined.
+    // Not in a VST3: there it would send the program number, and a host that sends it
+    // back would load that program over this state.
+    if (wrapperType == wrapperType_Undefined) updateHostDisplay(ChangeDetails().withProgramChanged(true));
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() {
