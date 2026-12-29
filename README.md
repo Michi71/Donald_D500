@@ -28,6 +28,9 @@ brew install --cask michi71/tap/donald-d500
 
 `brew upgrade` updates them. If you copied the plugin into place by hand before, add `--force`.
 
+On Linux, unpack the zip and run `./install.sh` in it (in releases after 0.6.6). It copies the plugins to
+`~/.vst3` and `~/.clap`, without root; run it again with a newer zip to update.
+
 ## Repository layout
 
 | Folder | Contents |
