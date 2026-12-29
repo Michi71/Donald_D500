@@ -16,6 +16,18 @@ notes on virus scanners below).
 Donald D500 is an independent project. It is not affiliated with or endorsed
 by Roland Corporation; "D-50" is mentioned only to describe the inspiration.
 
+## Download
+
+The [latest release](https://github.com/Michi71/Donald_D500/releases/latest) has a zip for macOS, Windows and Linux.
+
+On macOS, [Homebrew](https://brew.sh) installs the AU, VST3, CLAP and standalone app with one line:
+
+```bash
+brew install --cask michi71/tap/donald-d500
+```
+
+`brew upgrade` updates them. If you copied the plugin into place by hand before, add `--force`.
+
 ## Repository layout
 
 | Folder | Contents |
