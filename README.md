@@ -18,9 +18,36 @@ by Roland Corporation; "D-50" is mentioned only to describe the inspiration.
 
 ## Download
 
-The [latest release](https://github.com/Michi71/Donald_D500/releases/latest) has a zip for macOS, Windows and Linux.
+**[Download the latest release](https://github.com/Michi71/Donald_D500/releases/latest)** -- free, ready to use,
+no account needed. On that page, under **Assets**, take the zip for your system:
 
-On macOS, [Homebrew](https://brew.sh) installs the AU, VST3, CLAP and standalone app with one line:
+| System | File | Contains |
+|---|---|---|
+| Windows | `DonaldD500-<version>-Windows.zip` | VST3, CLAP |
+| macOS | `DonaldD500-<version>-macOS.zip` | AU, VST3, CLAP, standalone app |
+| Linux | `DonaldD500-<version>-Linux.zip` | VST3, CLAP, standalone app |
+
+The green **Code** button at the top of this page downloads the source code, not the plugin.
+
+## Installing
+
+Unpack the zip and copy what your host uses, then restart the host and let it scan for new plugins.
+
+**Windows**
+
+- `VST3\Donald D500.vst3` to `C:\Program Files\Common Files\VST3`
+- `CLAP\Donald D500.clap` to `C:\Program Files\Common Files\CLAP`
+
+**macOS**
+
+- `AU/Donald D500.component` to `~/Library/Audio/Plug-Ins/Components`
+- `VST3/Donald D500.vst3` to `~/Library/Audio/Plug-Ins/VST3`
+- `CLAP/Donald D500.clap` to `~/Library/Audio/Plug-Ins/CLAP`
+- `Standalone/Donald D500.app` to `Applications`
+
+`~/Library` is hidden: in the Finder, choose **Go > Go to Folder** and paste the path.
+
+Or let [Homebrew](https://brew.sh) install the AU, VST3, CLAP and standalone app with one line:
 
 ```bash
 brew install --cask michi71/tap/donald-d500
@@ -28,8 +55,26 @@ brew install --cask michi71/tap/donald-d500
 
 `brew upgrade` updates them. If you copied the plugin into place by hand before, add `--force`.
 
-On Linux, unpack the zip and run `./install.sh` in it (in releases after 0.6.6). It copies the plugins to
-`~/.vst3` and `~/.clap`, without root; run it again with a newer zip to update.
+**Linux**
+
+Unpack the zip and run `./install.sh` in it (in releases after 0.6.6). It copies the plugins to
+`~/.vst3` and `~/.clap`, without root; run it again with a newer zip to update. By hand, copy
+`VST3/Donald D500.vst3` to `~/.vst3` and `CLAP/Donald D500.clap` to `~/.clap`.
+
+## Questions
+
+**Do I need a GitHub account?** No. The release page and its zips are open to everyone.
+
+**Does it cost anything?** No. Donald D500 is free and open source (AGPL-3.0-or-later).
+
+**What does ROM-free mean?** A hardware LA synth keeps its attack samples and control tables in ROM chips.
+Donald D500 has none of that data: its samples come from freely licensed sources, and its control curves are
+computed from formulas written for this project.
+
+**Does it contain Roland samples?** No. Every factory sample is listed with its source and licence
+([THIRD_PARTY.md](THIRD_PARTY.md), [docs/PROVENANCE.md](docs/PROVENANCE.md)), and CI checks that on every build.
+
+**Why is there no standalone app for Windows?** See [Verifying a download](#verifying-a-download).
 
 ## Repository layout
 
