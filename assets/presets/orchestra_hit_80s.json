@@ -63,6 +63,7 @@
     "lofiBits": 10.0,
     "lofiRate": 22000.0,
     "lofiTone": 9000.0,
-    "patchLevel": 6.8
+    "reverbCharacter": "Vintage",
+    "patchLevel": 7.2
   }
 }

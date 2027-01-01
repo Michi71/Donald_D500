@@ -60,7 +60,7 @@ brew install --cask michi71/tap/donald-d500
 
 **Linux**
 
-Unpack the zip and run `./install.sh` in it (in releases after 0.6.6). It copies the plugins to
+Unpack the zip and run `./install.sh` in it (from 0.7.0). It copies the plugins to
 `~/.vst3` and `~/.clap`, without root; run it again with a newer zip to update. By hand, copy
 `VST3/Donald D500.vst3` to `~/.vst3` and `CLAP/Donald D500.clap` to `~/.clap`.
 

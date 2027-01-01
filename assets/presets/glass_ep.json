@@ -53,6 +53,7 @@
     "reverbSize": 0.7,
     "reverbDamping": 5500.0,
     "reverbPredelay": 15.0,
-    "patchLevel": 4.6
+    "reverbCharacter": "Vintage",
+    "patchLevel": 3.5
   }
 }

@@ -158,11 +158,29 @@ def room(category: str, name: str, params: dict) -> None:
     params["reverbDecay"] = round(min(params.get("reverbDecay", 2.2), max_decay), 2)
 
 
+# Character policy (0.7.0). The vintage reverb is band-limited and drifts: it
+# suits the 80s sounds with a body in the middle, not the bells and chimes
+# whose room lives from the highs. Warmth rounds off what was analog or brass
+# in the originals; the number is the fader (0..1).
+VINTAGE = {"LA Piano", "Tine Dream", "Glass EP", "Digital Grand Layer", "Breath Pad", "Warm Analog Pad",
+           "Starlit Layer", "Sweep Pad", "LA Strings", "Choir Aah", "Voices Ooh", "Orchestra Hit 80s",
+           "Synth Strings 80s", "Digital Brass 80s", "Synth Brass Stab", "Brass Swell", "Square Lead",
+           "Mono Saw Lead", "Digital Pluck", "DAC Choir"}
+WARMTH = {"Digital Brass 80s": 0.4, "Synth Brass Stab": 0.4, "Brass Choir": 0.3, "Brass Swell": 0.3,
+          "Warm Analog Pad": 0.4, "Sweep Pad": 0.3, "Synth Strings 80s": 0.3, "Saw Bass": 0.5,
+          "Slap Synth Bass": 0.4, "Pulse Bass": 0.4, "Mono Saw Lead": 0.4, "Square Lead": 0.3,
+          "Rock Organ Rotary": 0.5, "Drawbar Organ": 0.3, "Clavi Funk": 0.4}
+
+
 def preset(category: str, name: str, *parts: dict) -> None:
     params: dict = {}
     for p in parts:
         params |= p
     room(category, name, params)
+    if name in VINTAGE:
+        params["reverbCharacter"] = "Vintage"
+    if name in WARMTH:
+        params["warmth"] = WARMTH[name]
     PRESETS.append((category, name, params))
 
 
@@ -868,6 +886,9 @@ def main(argv: list[str]) -> int:
     names = [name for _, name, _ in PRESETS]
     if len(names) != len(set(names)):
         print("error: duplicate preset names", file=sys.stderr)
+        return 1
+    if unknown := sorted((VINTAGE | set(WARMTH)) - set(names)):
+        print(f"error: character policy names no preset: {unknown}", file=sys.stderr)
         return 1
 
     fixed: list[str] = json.loads(PROGRAMS_FILE.read_text()) if PROGRAMS_FILE.exists() else []

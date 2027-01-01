@@ -110,6 +110,7 @@
     "delayDamping": 4500.0,
     "delayMix": 0.25,
     "delayPingPong": true,
-    "patchLevel": -5.3
+    "reverbCharacter": "Vintage",
+    "patchLevel": -5.0
   }
 }

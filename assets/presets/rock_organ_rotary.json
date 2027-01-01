@@ -51,6 +51,7 @@
     "reverbPredelay": 15.0,
     "rotarySpeed": "Wheel",
     "wheelVibrato": 0,
-    "patchLevel": 3.5
+    "warmth": 0.5,
+    "patchLevel": 3.8
   }
 }
