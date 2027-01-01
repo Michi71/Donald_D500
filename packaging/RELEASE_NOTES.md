@@ -1,10 +1,33 @@
-# Donald D500 0.7.0
+# Donald D500 0.8.0
 
 A ROM-free LA (Linear Arithmetic) synthesizer: PCM attack transients plus
 band-limited synth partials, the seven classic structures with a continuous
 ring-modulation mix, Upper and Lower tones (Whole / Dual / Split), a TVF and
 TVA per partial, 2x oversampling, and an output chain with an 80s-DAC stage,
 chorus / ensemble / dimension / rotary, 4-band EQ and an FDN reverb.
+
+## New in 0.8.0
+
+- **Preset browser:** **PATCH** or a click on the LCD opens it in place of the
+  faders; it replaces the nested menu. Search by name or category ("brass 80s"),
+  pick a category, and play through the list: a click or the up / down keys load
+  a sound at once, and the browser stays open.
+- **Favorites:** the star in front of a preset keeps it under Favorites, in
+  every project.
+- **Undo and redo:** they step back and forth through what you did in the
+  editor, up to 100 steps, loading a preset included. An edited sound is not
+  lost any more when another preset goes over it.
+- **A/B:** two versions of a sound to compare. B starts as a copy of A, and
+  **COPY** puts the sound you hear into the other one. The project saves the
+  sound you hear, not the other one and not the undo steps.
+- **The joystick** sits in the panel instead of lying on it.
+- **Saving a preset:** the display keeps its name when the window is closed and
+  opened again, and a file that cannot be written gives a message.
+- **Keyboard:** the plugin window now takes key presses, for the search field.
+  While the cursor is in it, the space bar types a space instead of starting
+  the host.
+- The sound, the presets, the parameters and the program numbers are those of
+  0.7.0.
 
 ## New in 0.7.0
 
