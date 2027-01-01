@@ -1,10 +1,31 @@
-# Donald D500 0.6.6
+# Donald D500 0.7.0
 
 A ROM-free LA (Linear Arithmetic) synthesizer: PCM attack transients plus
 band-limited synth partials, the seven classic structures with a continuous
 ring-modulation mix, Upper and Lower tones (Whole / Dual / Split), a TVF and
 TVA per partial, 2x oversampling, and an output chain with an 80s-DAC stage,
 chorus / ensemble / dimension / rotary, 4-band EQ and an FDN reverb.
+
+## New in 0.7.0
+
+- **Reverb Character** (FX 2): *Modern* is the reverb as it was. *Vintage*
+  is closer to a reverb unit of the late 80s: the tail drifts slowly, six early
+  reflections come before it, and the reverb is limited to 160 Hz - 9 kHz. Both
+  are equally loud.
+- **Warmth** (FX 1): a soft, slightly asymmetric saturation of all voices
+  together. Quiet notes keep their level, loud playing is rounded off.
+- **Factory presets:** 20 presets with a body in the middle (pianos, pads,
+  strings, choirs, brass, leads) now use the vintage reverb, and 15 use Warmth
+  (brass, analog pads, basses, leads, organs, the clavinet). Those 27 presets
+  sound different from 0.6.6 and are levelled again; the other 74 are
+  unchanged, and so are all program numbers.
+- **Your projects and presets sound as before:** both controls are off unless
+  you or a factory preset turn them on. A project keeps the sound it saved; only
+  a program change to one of the 27 presets brings the new version.
+- **Linux:** the zip contains `install.sh`, which copies the plugins to
+  `~/.vst3` and `~/.clap` without root.
+- **Website:** downloads, installation steps and answers to common questions
+  are at https://d500.michi71.com.
 
 ## Changed in 0.6.6
 
