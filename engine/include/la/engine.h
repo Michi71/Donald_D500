@@ -27,6 +27,10 @@ public:
     // a frequency makes a true DC component, and hardware outputs are AC
     // coupled. A one-pole high-pass, far below anything audible.
     static constexpr double kDcBlockHz = 5.0;
+    // Warmth: the drive of the saturation at full warmth, and the offset that
+    // makes it asymmetric (even harmonics; the DC it adds is blocked below).
+    static constexpr float kWarmthDrive = 4.0f;
+    static constexpr float kWarmthBias = 0.05f;
 
     // oversampling 1 or 2: the voices (oscillators, ring, TVF, TVA) run at
     // oversampling x sample_rate; the voice sum is decimated once.
@@ -167,6 +171,7 @@ private:
         std::fill(buf, buf + m, 0.0f);
         for (auto& v : voices_)
             if (v.active()) v.render_add(buf, m, ctl_);
+        saturate(buf, m);
         if (os_ == 2) decimator_.process(buf, out, n);
         for (int i = 0; i < n; ++i) {
             const float x = out[i] * kVoiceGain;
@@ -174,6 +179,23 @@ private:
             dc_x1_ = x;
             out[i] = dc_y1_;
         }
+    }
+
+    // Warmth: tanh on the voice sum, before the decimator so that its
+    // harmonics are filtered with everything else (with oversampling off they
+    // can alias). Scaled for unity gain at low level: quiet notes keep their
+    // level, loud ones are rounded off. At 0 the samples are not touched.
+    void saturate(float* buf, int m) noexcept {
+        const float target = kWarmthDrive * std::clamp(patch_.warmth, 0.0f, 1.0f);
+        // shortcut: the drive moves in steps of one chunk (a few ms); smooth it per sample if a fader sweep is heard as steps.
+        drive_ += 0.5f * (target - drive_);
+        if (target <= 0.0f && drive_ < 1.0e-3f) {
+            drive_ = 0.0f;
+            return;
+        }
+        const float d = drive_, offset = std::tanh(d * kWarmthBias);
+        const float in = d * kVoiceGain, out = 1.0f / (d * (1.0f - offset * offset) * kVoiceGain);
+        for (int i = 0; i < m; ++i) buf[i] = (std::tanh(in * buf[i] + d * kWarmthBias) - offset) * out;
     }
 
     // A key already sounding takes its own voice back; then a free voice;
@@ -213,6 +235,7 @@ private:
     HalfbandDecimator decimator_;
     FxChain fx_;
     float dc_r_ = 0.9993f, dc_x1_ = 0.0f, dc_y1_ = 0.0f;
+    float drive_ = 0.0f;
     std::array<float, kChunk> mono_r_{};
     int os_ = 2;
     PatchSpec patch_{};

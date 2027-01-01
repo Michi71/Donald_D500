@@ -1060,13 +1060,15 @@ std::vector<GroupSpec> effectsGroups() {
                                {"eqHighFreq", "High Freq"}, {"eqHighGain", "High"}})},
         {"80s DAC", ids("", {{"lofiOn", "DAC"}, {"lofiBits", "Bits"}, {"lofiRate", "Rate"}, {"lofiTone", "Tone"},
                              {"lofiMix", "Mix"}})},
+        {"DRIVE", ids("", {{"warmth", "Warmth"}})},
     };
 }
 
 std::vector<GroupSpec> effects2Groups() {
     return {
-        {"REVERB", ids("", {{"reverbMix", "Mix"}, {"reverbDecay", "Decay"}, {"reverbSize", "Size"},
-                            {"reverbDamping", "Damping"}, {"reverbPredelay", "Pre Delay"}, {"reverbWidth", "Width"}})},
+        {"REVERB", ids("", {{"reverbMix", "Mix"}, {"reverbCharacter", "Character"}, {"reverbDecay", "Decay"},
+                            {"reverbSize", "Size"}, {"reverbDamping", "Damping"}, {"reverbPredelay", "Pre Delay"},
+                            {"reverbWidth", "Width"}})},
         {"DELAY", ids("", {{"delayOn", "Delay"}, {"delaySync", "Sync"}, {"delayTime", "Time"},
                            {"delayFeedback", "Feedback"}, {"delayDamping", "Damping"}, {"delayMix", "Mix"},
                            {"delayPingPong", "Ping Pong"}})},
@@ -1405,7 +1407,7 @@ void DonaldD500Editor::buildRules() {
         rule(id, [value] { return value("delayOn") > 0.5f; });
     // The time fader only counts when the echo is on and not synced to the host.
     rule("delayTime", [value] { return value("delayOn") > 0.5f && roundToInt(value("delaySync")) == 0; });
-    for (const char* id : {"reverbDecay", "reverbSize", "reverbDamping", "reverbPredelay", "reverbWidth"})
+    for (const char* id : {"reverbCharacter", "reverbDecay", "reverbSize", "reverbDamping", "reverbPredelay", "reverbWidth"})
         rule(id, [value] { return value("reverbMix") > 0.0005f; });
 
     for (const String t : {"u_", "l_"}) {

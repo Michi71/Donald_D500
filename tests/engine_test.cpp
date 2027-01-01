@@ -4,6 +4,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
+#include <initializer_list>
 #include <vector>
 
 #include <la/engine.h>
@@ -359,4 +360,40 @@ TEST_CASE("tune moves every partial by its cents, whatever its keyfollow", "[eng
         const double expected = 440.0 * std::pow(2.0, (64.5 - 69.0 + tune / 100.0) / 12.0);
         CHECK(frequency(render(e, 48000), 48000.0) == Approx(expected).epsilon(2e-3));
     }
+}
+
+namespace {
+
+// Keys held on a plain sine patch with the given warmth, after the attack.
+std::vector<float> warm(float warmth, std::initializer_list<int> keys) {
+    la::Engine e;
+    e.prepare(48000.0);
+    auto p = plain_patch();
+    p.warmth = warmth;
+    e.set_patch(p);
+    for (int k : keys) e.note_on(k, 1.0f);
+    render(e, 4800);
+    return render(e, 24000);
+}
+
+}  // namespace
+
+TEST_CASE("warmth: off changes nothing, on rounds off loud playing more than quiet", "[engine][warmth]") {
+    const auto one = warm(0.0f, {57}), one_warm = warm(1.0f, {57});
+    const auto chord = warm(0.0f, {45, 52, 57, 61, 64, 69}), chord_warm = warm(1.0f, {45, 52, 57, 61, 64, 69});
+
+    CHECK(warm(0.0f, {57}) == one);   // and a render is repeatable
+    CHECK(one_warm != one);
+    for (float v : chord_warm) REQUIRE(std::isfinite(v));
+
+    // Unity gain at low level: one voice loses little, a six-note chord more.
+    const double single = rms(one_warm) / rms(one), full = rms(chord_warm) / rms(chord);
+    CHECK(single > 0.6);
+    CHECK(single < 1.05);
+    CHECK(full < single - 0.1);
+
+    // The saturation is asymmetric, but its DC does not reach the output.
+    double mean = 0;
+    for (float v : chord_warm) mean += v;
+    CHECK(std::abs(mean / static_cast<double>(chord_warm.size())) < 0.01 * rms(chord_warm));
 }

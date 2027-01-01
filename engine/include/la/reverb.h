@@ -6,6 +6,10 @@
 // matrix, a one-pole damping filter in every line and per-line feedback
 // gains set from the decay time (T60). Delay lengths are our own,
 // mutually incommensurate choices. Class A.
+//
+// The vintage character adds what a late-80s reverb unit does beyond that,
+// again with numbers chosen here: every line's length drifts slowly, six
+// early reflections come before the tail, and the wet signal is band-limited.
 #pragma once
 
 #include <algorithm>
@@ -27,6 +31,7 @@ struct ReverbSpec {
     float damping_hz = 7000.0f;  // high-frequency decay
     float predelay_ms = 12.0f;
     float width = 1.0f;          // 0 mono .. 1 full
+    bool vintage = false;        // off: the plain network, exactly as before
 };
 
 class Reverb {
@@ -38,10 +43,10 @@ public:
         sr_ = sample_rate;
         const float ms = 0.001f * sample_rate;
         for (std::size_t i = 0; i < kLines; ++i)
-            lines_[i].allocate(static_cast<int>(kLineMs[i] * ms) + 8);
+            lines_[i].allocate(static_cast<int>((kLineMs[i] + 2.0f * kModMs) * ms) + 8);   // room for the drift
         for (std::size_t i = 0; i < diff_.size(); ++i)
             diff_[i].allocate(static_cast<int>(kDiffMs[i] * ms) + 8);
-        pre_.allocate(static_cast<int>(kMaxPredelayMs * ms) + 8);
+        pre_.allocate(static_cast<int>((kMaxPredelayMs + kErMs.back()) * ms) + 8);
         set(spec_);
         reset();
     }
@@ -51,6 +56,11 @@ public:
         for (auto& d : diff_) d.clear();
         pre_.clear();
         lp_.fill(0.0f);
+        for (std::size_t i = 0; i < kLines; ++i) {   // the drifts start spread over the circle
+            mod_s_[i] = std::sin(0.785398f * static_cast<float>(i));
+            mod_c_[i] = std::cos(0.785398f * static_cast<float>(i));
+        }
+        band_ = {};
     }
 
     void set(const ReverbSpec& spec) noexcept {
@@ -70,6 +80,12 @@ public:
         damp_ = spec.damping_hz >= 0.45f * sr_
                     ? 1.0f
                     : 1.0f - std::exp(-2.0f * curves::kPi * std::max(spec.damping_hz, 200.0f) / sr_);
+        for (std::size_t i = 0; i < kLines; ++i) mod_eps_[i] = 2.0f * curves::kPi * kModHz[i] / sr_;
+        mod_depth_ = kModMs * ms;
+        for (std::size_t k = 0; k < kErMs.size(); ++k)
+            er_len_[k] = std::min(pre_len_ - 1 + static_cast<int>(kErMs[k] * ms), pre_.capacity());
+        low_cut_ = 1.0f - std::exp(-2.0f * curves::kPi * kWetLowHz / sr_);
+        high_cut_ = 1.0f - std::exp(-2.0f * curves::kPi * std::min(kWetHighHz, 0.45f * sr_) / sr_);
     }
 
     void process(float* l, float* r, int n) noexcept {
@@ -78,6 +94,7 @@ public:
         const float dry = std::min(1.0f, 2.0f * (1.0f - mix));
         const float wet = std::min(1.0f, 2.0f * mix);
         const float width = std::clamp(spec_.width, 0.0f, 1.0f);
+        const bool vintage = spec_.vintage;
         for (int s = 0; s < n; ++s) {
             pre_.push(0.5f * (l[s] + r[s]));
             float x = pre_.tap(pre_len_ - 1);
@@ -90,7 +107,14 @@ public:
 
             std::array<float, kLines> y{}, f{};
             for (std::size_t i = 0; i < kLines; ++i) {
-                y[i] = lines_[i].tap(len_[i] - 1);
+                if (vintage) {
+                    // A coupled-form sine per line: two multiplications, no table.
+                    mod_s_[i] += mod_eps_[i] * mod_c_[i];
+                    mod_c_[i] -= mod_eps_[i] * mod_s_[i];
+                    y[i] = lines_[i].read(static_cast<float>(len_[i] - 1) + mod_depth_ * (1.0f + mod_s_[i]));
+                } else {
+                    y[i] = lines_[i].tap(len_[i] - 1);
+                }
                 lp_[i] += damp_ * (y[i] - lp_[i]);
                 f[i] = lp_[i];
             }
@@ -103,6 +127,19 @@ public:
             }
             wl *= kOutGain;
             wr *= kOutGain;
+            if (vintage) {
+                for (std::size_t k = 0; k < kErMs.size(); ++k) {
+                    const float t = kErGain[k] * pre_.tap(er_len_[k]);
+                    wl += (k % 2 == 0 ? 1.0f : kErFar) * t;
+                    wr += (k % 2 == 0 ? kErFar : 1.0f) * t;
+                }
+                for (float* w : {&wl, &wr}) {
+                    auto& b = band_[w == &wl ? 0 : 1];
+                    b.low += low_cut_ * (*w - b.low);
+                    b.high += high_cut_ * (*w - b.low - b.high);
+                    *w = kVintageGain * b.high;
+                }
+            }
             const float mid = 0.5f * (wl + wr), side = 0.5f * (wl - wr) * width;
             l[s] = dry * l[s] + wet * (mid + side);
             r[s] = dry * r[s] + wet * (mid - side);
@@ -129,6 +166,17 @@ private:
     static constexpr std::array<float, kLines> kOutL{1, 1, -1, -1, 1, 1, -1, -1};
     static constexpr std::array<float, kLines> kOutR{1, -1, 1, -1, -1, 1, -1, 1};
     static constexpr float kOutGain = 0.5f;
+    // Vintage: drift rates (Hz) and depth of the lines, the early reflections
+    // (ms after the pre-delay, gain, level on the far side) and the wet band.
+    static constexpr std::array<float, kLines> kModHz{0.31f, 0.43f, 0.53f, 0.67f, 0.79f, 0.89f, 1.03f, 1.19f};
+    static constexpr float kModMs = 0.35f;
+    static constexpr std::array<float, 6> kErMs{7.1f, 11.9f, 17.3f, 23.9f, 31.1f, 41.3f};
+    static constexpr std::array<float, 6> kErGain{0.25f, 0.21f, 0.18f, 0.15f, 0.12f, 0.09f};
+    static constexpr float kErFar = 0.35f;
+    static constexpr float kWetLowHz = 160.0f, kWetHighHz = 9000.0f;
+    // What the band limit takes away, measured as the loudness of the wet
+    // signal across the factory bank (median 1.5 LU): both characters are equally loud.
+    static constexpr float kVintageGain = 1.19f;
 
     ReverbSpec spec_{};
     float sr_ = 48000.0f;
@@ -141,6 +189,14 @@ private:
     std::array<int, 4> diff_len_{};
     int pre_len_ = 1;
     float damp_ = 1.0f;
+    struct Band {
+        float low = 0.0f, high = 0.0f;
+    };
+    std::array<float, kLines> mod_s_{}, mod_c_{}, mod_eps_{};
+    float mod_depth_ = 0.0f;
+    std::array<int, 6> er_len_{};
+    std::array<Band, 2> band_{};
+    float low_cut_ = 0.0f, high_cut_ = 1.0f;
 };
 
 }  // namespace la

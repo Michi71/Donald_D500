@@ -221,6 +221,10 @@ TEST_CASE("parameter table: complete, unique, mapped onto the engine", "[plugin]
     set(proc, "u_ringMode", 1.0f);
     set(proc, "u_ringMix", 30.0f);
     set(proc, "reverbDecay", 6.0f);
+    CHECK_FALSE(proc.currentSettings().fx.reverb.vintage);   // both new in 0.7.0 and off by default
+    CHECK(proc.currentSettings().patch.warmth == 0.0f);
+    set(proc, "reverbCharacter", 1.0f);
+    set(proc, "warmth", 0.6f);
     const auto s = proc.currentSettings();
     namespace c = la::curves;
     CHECK(s.patch.tone[la::kUpper].partial[0].tvf.cutoff_hz == Catch::Approx(c::cutoff_hz(50.0f)));
@@ -231,6 +235,8 @@ TEST_CASE("parameter table: complete, unique, mapped onto the engine", "[plugin]
     CHECK(s.patch.tone[la::kUpper].ring_override);
     CHECK(s.patch.tone[la::kUpper].ring_mix == Catch::Approx(0.3f));
     CHECK(s.fx.reverb.decay_s == Catch::Approx(6.0f).margin(0.01));
+    CHECK(s.fx.reverb.vintage);
+    CHECK(s.patch.warmth == Catch::Approx(0.6f));
 
     // Display text speaks the unit.
     auto* t = proc.parameters().getParameter("u_p1_tvaT2");
