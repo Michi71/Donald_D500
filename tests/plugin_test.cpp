@@ -401,19 +401,17 @@ TEST_CASE("menus open inside the editor, not as windows of their own", "[plugin]
         REQUIRE(juce::Component::getCurrentlyModalComponent() == nullptr);
     };
 
-    SECTION("the preset list of the LCD") {
+    SECTION("the preset browser of the LCD") {
         auto& bar = editor->presetBar();
         const auto at = juce::Point<float>(40.0f, 40.0f);   // on the LCD
         const auto now = juce::Time::getCurrentTime();
         bar.mouseDown(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys(),
                                        0.0f, 0.0f, 0.0f, 0.0f, 0.0f, &bar, &bar, now, at, now, 1, false));
-        auto* menu = openMenu();
-        // it stands at the LCD, inside the editor
-        const auto barArea = editor->getLocalArea(&bar, bar.getLocalBounds());
-        CHECK(editor->getLocalBounds().contains(menu->getBounds()));
-        CHECK(menu->getX() < barArea.getRight());
-        CHECK(menu->getRight() > barArea.getX());
-        close();
+        auto& browser = editor->presetBrowser();
+        CHECK(browser.isVisible());
+        CHECK(juce::Desktop::getInstance().getNumComponents() == windows);
+        CHECK(editor->getLocalBounds().contains(editor->getLocalArea(&browser, browser.getLocalBounds())));
+        browser.close();
     }
     SECTION("the list of a choice") {
         auto* readout = firstOfType<dd500::ui::Readout>(*editor, [](auto& r) { return r.onClick != nullptr; });
@@ -429,6 +427,85 @@ TEST_CASE("menus open inside the editor, not as windows of their own", "[plugin]
         openMenu();
         close();
     }
+}
+
+TEST_CASE("preset browser: search, categories, favorites", "[plugin][editor][presets]") {
+    JuceInit juce;
+    juce::TemporaryFile tmp;
+    const auto dir = tmp.getFile();
+    REQUIRE(dir.createDirectory());
+    DonaldD500Processor proc;
+    proc.setUserPresetDirectory(dir);
+    std::unique_ptr<juce::AudioProcessorEditor> base(proc.createEditor());
+    auto* editor = dynamic_cast<DonaldD500Editor*>(base.get());
+    REQUIRE(editor != nullptr);
+    auto& bar = editor->presetBar();
+    auto& browser = editor->presetBrowser();
+    CHECK_FALSE(browser.isVisible());
+
+    // A preset saved after the editor opened is there, and the current one stays current.
+    proc.setCurrentProgram(5);
+    REQUIRE(waitFor([&] { return bar.selectedName() == proc.factoryPresets()[5].name; }));
+    REQUIRE(dd500::savePresetFile(dir.getChildFile("My Brass.d500"),
+                                  dd500::capturePreset(proc.parameters(), "My Brass", "User")));
+    browser.open();
+    CHECK(browser.shownNames().size() == static_cast<int>(proc.factoryPresets().size()) + 1);
+    CHECK(bar.entries()[static_cast<std::size_t>(bar.current())].factoryIndex == 5);
+
+    // Every word has to match, in the name or the category, in any case and order.
+    browser.setSearch("80S brass");
+    CHECK(browser.shownNames().contains("Digital Brass 80s"));
+    CHECK_FALSE(browser.shownNames().contains("My Brass"));
+    browser.setSearch("no such preset");
+    CHECK(browser.shownNames().isEmpty());
+    browser.setSearch({});
+    browser.setCategory("User");
+    CHECK(browser.shownNames() == juce::StringArray{"My Brass"});
+    browser.setCategory("Bass");
+    for (const auto& name : browser.shownNames())
+        for (const auto& e : bar.entries())
+            if (e.name == name) CHECK(e.category == "Bass");
+
+    // Filtering and starring load nothing; the arrow keys do.
+    CHECK(proc.getCurrentProgram() == 5);
+    const auto entry = [&](const juce::String& name) {
+        for (int i = 0; i < bar.numEntries(); ++i)
+            if (bar.entries()[static_cast<std::size_t>(i)].name == name) return i;
+        return -1;
+    };
+    browser.setCategory("Favorites");
+    CHECK(browser.shownNames().isEmpty());
+    browser.toggleFavorite(entry("Warm Analog Pad"));
+    browser.toggleFavorite(entry("My Brass"));
+    CHECK(browser.shownNames() == juce::StringArray{"Warm Analog Pad", "My Brass"});
+    CHECK(proc.getCurrentProgram() == 5);
+    auto* list = firstOfType<juce::ListBox>(browser, [](auto& l) { return l.getName() == "Presets"; });
+    REQUIRE(list != nullptr);
+    list->keyPressed(juce::KeyPress(juce::KeyPress::downKey));
+    CHECK(bar.selectedName() == "Warm Analog Pad");
+    CHECK(proc.getProgramName(proc.getCurrentProgram()) == "Pads: Warm Analog Pad");
+
+    // The favorites are on disk, for every other instance, and come off again.
+    DonaldD500Processor other;
+    other.setUserPresetDirectory(dir);
+    std::unique_ptr<juce::AudioProcessorEditor> base2(other.createEditor());
+    auto& browser2 = dynamic_cast<DonaldD500Editor&>(*base2).presetBrowser();
+    browser2.setCategory("Favorites");
+    browser2.open();
+    browser2.setCategory("Favorites");
+    CHECK(browser2.shownNames() == juce::StringArray{"Warm Analog Pad", "My Brass"});
+    browser2.toggleFavorite(entry("My Brass"));
+    browser.toggleFavorite(entry("Warm Analog Pad"));   // must not bring the other one back
+    CHECK(browser.shownNames().isEmpty());
+    CHECK(dd500::loadFavorites(dir).isEmpty());
+
+    // Esc clears the search first, then closes.
+    browser.setSearch("pad");
+    browser.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+    CHECK(browser.isVisible());
+    browser.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+    CHECK_FALSE(browser.isVisible());
+    dir.deleteRecursively();
 }
 
 TEST_CASE("editor dims what does nothing in the current context", "[plugin][editor]") {
@@ -546,6 +623,11 @@ TEST_CASE("Editor snapshot", "[.snapshot]") {
     REQUIRE(editor != nullptr);
     editor->showPage(juce::SystemStats::getEnvironmentVariable("DD500_SNAPSHOT_PAGE", "2").getIntValue());
     editor->updateContext();
+    // With $DD500_SNAPSHOT_BROWSER set (to a search, or "*" for none), the preset browser is open.
+    if (const auto search = juce::SystemStats::getEnvironmentVariable("DD500_SNAPSHOT_BROWSER", {}); search.isNotEmpty()) {
+        editor->presetBrowser().open();
+        editor->presetBrowser().setSearch(search == "*" ? juce::String() : search);
+    }
     // With $DD500_SNAPSHOT_ABOUT set, the about box is open.
     if (juce::SystemStats::getEnvironmentVariable("DD500_SNAPSHOT_ABOUT", {}).isNotEmpty()) {
         editor->showAbout();

@@ -69,7 +69,7 @@ juce_add_plugin("${PROJECT_NAME}"
     NEEDS_MIDI_INPUT TRUE
     NEEDS_MIDI_OUTPUT FALSE
     IS_MIDI_EFFECT FALSE
-    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS TRUE   # for the preset search: without it a VST3 on macOS gets no keys
     VST3_CATEGORIES Instrument Synth
     AU_MAIN_TYPE kAudioUnitType_MusicDevice
     ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon/donald_d500_icon.png"

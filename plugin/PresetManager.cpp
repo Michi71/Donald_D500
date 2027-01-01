@@ -113,4 +113,24 @@ var loadPresetFile(const File& file) {
     return file.existsAsFile() ? JSON::parse(file.loadFileAsString()) : var();
 }
 
+String favoriteKey(int factoryProgram, const File& userFile) {
+    return factoryProgram >= 0 ? "factory " + String(factoryProgram) : "user " + userFile.getFileNameWithoutExtension();
+}
+
+StringArray loadFavorites(const File& folder) {
+    StringArray keys;
+    keys.addLines(folder.getChildFile("Favorites.txt").loadFileAsString());
+    keys.removeEmptyStrings();
+    return keys;
+}
+
+bool setFavorite(const File& folder, const String& key, bool on) {
+    const auto file = folder.getChildFile("Favorites.txt");
+    if (file.exists() && !file.hasReadAccess()) return false;   // never replace a list that could not be read
+    auto keys = loadFavorites(folder);   // read again: another instance may have changed it
+    if (on) keys.addIfNotAlreadyThere(key);
+    else keys.removeString(key);
+    return folder.createDirectory() && file.replaceWithText(keys.joinIntoString("\n") + "\n");
+}
+
 }  // namespace dd500
