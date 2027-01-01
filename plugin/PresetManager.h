@@ -52,4 +52,11 @@ juce::File userPresetFolder();
 bool savePresetFile(const juce::File& file, const juce::var& json);
 juce::var loadPresetFile(const juce::File& file);
 
+// The player's favourites: Favorites.txt in the user preset folder, one key a
+// line, so every instance and project shares them. A factory preset goes by its
+// program number, which outlives a renaming, a user preset by its file name.
+juce::String favoriteKey(int factoryProgram, const juce::File& userFile);
+juce::StringArray loadFavorites(const juce::File& folder);
+bool setFavorite(const juce::File& folder, const juce::String& key, bool on);
+
 }  // namespace dd500

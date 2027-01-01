@@ -212,7 +212,10 @@ void LookAndFeel::drawCallOutBoxBackground(CallOutBox&, Graphics& g, const Path&
 
 // ---------------------------------------------------------------- small parts
 
-LedButton::LedButton(const String& text) : Button(text) { setButtonText(text); }
+LedButton::LedButton(const String& text) : Button(text) {
+    setButtonText(text);
+    setMouseClickGrabsKeyboardFocus(false);   // a click leaves the keys to the host (Return, its shortcuts)
+}
 
 void LedButton::mouseDown(const MouseEvent& e) {
     if (!e.mods.isPopupMenu()) Button::mouseDown(e);
@@ -782,8 +785,8 @@ PresetBar::PresetBar(DonaldD500Processor& proc)
     prev_.setTooltip("Previous preset");
     next_.setTooltip("Next preset");
     patch_.setToggleState(true, dontSendNotification);
-    patch_.setTooltip("Choose a preset from the list");
-    patch_.onClick = [this] { showMenu(); };
+    patch_.setTooltip("Browse, search and star the presets");
+    patch_.onClick = [this] { NullCheckedInvocation::invoke(onBrowse); };
     save_.setTooltip("Save the current sound as a preset file");
     save_.onClick = [this] { save(); };
     load_.setTooltip("Load a preset file");
@@ -825,6 +828,7 @@ void PresetBar::show(int index) {
         }
     }
     repaint();
+    NullCheckedInvocation::invoke(onChange);
 }
 
 void PresetBar::setInfo(const String& text) {
@@ -849,17 +853,22 @@ void PresetBar::changeListenerCallback(ChangeBroadcaster*) {
 }
 
 void PresetBar::refresh() {
+    const Entry was = current_ >= 0 && current_ < numEntries() ? entries_[static_cast<std::size_t>(current_)] : Entry();
     entries_.clear();
     const auto& factory = proc_.factoryPresets();
     for (std::size_t i = 0; i < factory.size(); ++i)
         entries_.push_back({factory[i].name, factory[i].category, static_cast<int>(i), {}});
-    // The menu groups by category and name; program numbers stay fixed apart from it.
+    // The list goes by category and name; program numbers stay fixed apart from it.
     std::stable_sort(entries_.begin(), entries_.end(), [](const Entry& a, const Entry& b) {
         if ((a.category == "Init") != (b.category == "Init")) return a.category == "Init";
         if (a.category != b.category) return a.category < b.category;
         return a.name < b.name;
     });
     for (const auto& f : proc_.userPresetFiles()) entries_.push_back({f.getFileNameWithoutExtension(), "User", -1, f});
+    current_ = -1;
+    for (std::size_t i = 0; i < entries_.size(); ++i)
+        if (entries_[i].factoryIndex == was.factoryIndex && entries_[i].file == was.file) current_ = static_cast<int>(i);
+    NullCheckedInvocation::invoke(onChange);
 }
 
 void PresetBar::select(int index) {
@@ -873,34 +882,6 @@ void PresetBar::select(int index) {
 void PresetBar::step(int delta) {
     const int n = static_cast<int>(entries_.size());
     if (n > 0) select(((current_ + delta) % n + n) % n);
-}
-
-void PresetBar::showMenu() {
-    PopupMenu menu;
-    menu.setLookAndFeel(&getLookAndFeel());
-    PopupMenu sub;
-    String category;
-    bool ticked = false;
-    auto flush = [&] {
-        if (sub.getNumItems() > 0) menu.addSubMenu(category, sub, true, nullptr, ticked);
-        sub = PopupMenu();
-        ticked = false;
-    };
-    for (std::size_t i = 0; i < entries_.size(); ++i) {
-        if (entries_[i].category != category) {
-            flush();
-            category = entries_[i].category;
-        }
-        const bool current = static_cast<int>(i) == current_;
-        ticked = ticked || current;
-        sub.addItem(static_cast<int>(i) + 1, entries_[i].name, true, current);
-    }
-    flush();
-    menu.showMenuAsync(PopupMenu::Options().withTargetComponent(this).withTargetScreenArea(
-                           localAreaToGlobal(lcdBounds())),
-                       [safe = Component::SafePointer<PresetBar>(this)](int result) {
-                           if (safe != nullptr && result > 0) safe->select(result - 1);
-                       });
 }
 
 void PresetBar::save() {
@@ -989,7 +970,258 @@ void PresetBar::paint(Graphics& g) {
 }
 
 void PresetBar::mouseDown(const MouseEvent& e) {
-    if (lcdBounds().contains(e.getPosition())) showMenu();
+    if (lcdBounds().contains(e.getPosition())) NullCheckedInvocation::invoke(onBrowse);
+}
+
+// ---------------------------------------------------------------- preset browser
+
+namespace {
+class StarButton final : public Button {
+public:
+    StarButton() : Button("Favorite") {
+        setTooltip("Favorite");
+        setWantsKeyboardFocus(false);
+    }
+    void paintButton(Graphics& g, bool highlighted, bool) override {
+        Path star;
+        star.addStar(getLocalBounds().toFloat().getCentre(), 5, 3.2f, 7.0f);
+        g.setColour(getToggleState() ? rgb(0xf0c541) : (highlighted ? Theme::text : rgb(0x59636a)));
+        if (getToggleState()) g.fillPath(star);
+        else g.strokePath(star, PathStrokeType(1.0f));
+    }
+};
+
+// Lies over a row of the list and takes only the clicks on its star, so a
+// star can be set without loading the preset.
+class StarRow final : public Component {
+public:
+    StarRow() {
+        setInterceptsMouseClicks(false, true);
+        addAndMakeVisible(star);
+    }
+    void resized() override { star.setBounds(getLocalBounds().withWidth(34)); }
+    StarButton star;
+};
+
+constexpr int kBrowserHead = 48, kBrowserRow = 20;
+constexpr const char* kAll = "All";
+constexpr const char* kFavorites = "Favorites";
+constexpr const char* kUser = "User";
+}  // namespace
+
+PresetBrowser::PresetBrowser(DonaldD500Processor& proc, PresetBar& bar) : proc_(proc), bar_(bar) {
+    setTitle("Preset browser");
+    for (auto* l : {&categoryList_, &list_}) {
+        l->setRowHeight(kBrowserRow);
+        l->setColour(ListBox::backgroundColourId, rgb(0x12181a));
+        l->setColour(ListBox::outlineColourId, rgb(0x3b4248));
+        l->setOutlineThickness(1);
+        l->getVerticalScrollBar().setColour(ScrollBar::thumbColourId, rgb(0x59636a));
+        addAndMakeVisible(*l);
+    }
+    categoryList_.setTitle("Categories");
+    list_.setTitle("Presets");
+    search_.setTitle("Search presets");
+    search_.setFont(Theme::font(14.0f));
+    search_.setTextToShowWhenEmpty("Search name or category", Theme::textDim);
+    search_.setColour(TextEditor::backgroundColourId, rgb(0x12181a));
+    search_.setColour(TextEditor::textColourId, Theme::readout);
+    search_.setColour(TextEditor::outlineColourId, rgb(0x3b4248));
+    search_.setColour(TextEditor::focusedOutlineColourId, Theme::blue);
+    search_.onTextChange = [this] { filter(); };
+    search_.onReturnKey = [this] { close(); };
+    search_.onEscapeKey = [this] { keyPressed(KeyPress(KeyPress::escapeKey)); };
+    search_.addKeyListener(this);
+    addAndMakeVisible(search_);
+    close_.setTooltip("Back to the faders");
+    close_.onClick = [this] { close(); };
+    addAndMakeVisible(close_);
+}
+
+void PresetBrowser::open() {
+    bar_.refresh();   // presets may have come or gone in the folder
+    favorites_ = loadFavorites(proc_.userPresetDirectory());
+    categories_.names = {kAll, kFavorites};
+    for (const auto& e : bar_.entries())
+        if (e.category != "Init" && e.category != kUser) categories_.names.addIfNotAlreadyThere(e.category);
+    categories_.names.add(kUser);
+    categoryList_.updateContent();
+    setVisible(true);
+    setCategory(category_);
+    setSearch({});
+    if (isShowing()) search_.grabKeyboardFocus();
+}
+
+void PresetBrowser::close() { setVisible(false); }
+
+void PresetBrowser::setSearch(const String& text) {
+    search_.setText(text, false);
+    filter();
+}
+
+void PresetBrowser::setCategory(const String& category) {
+    const int row = jmax(0, categories_.names.indexOf(category));
+    category_ = categories_.names[row];
+    SparseSet<int> rows;
+    rows.addRange({row, row + 1});
+    categoryList_.setSelectedRows(rows, dontSendNotification);
+    filter();
+}
+
+void PresetBrowser::filter() {
+    const auto words = StringArray::fromTokens(search_.getText(), true);
+    list_.setSelectedRows({}, dontSendNotification);   // a shorter list must not load what slips under the selection
+    shown_.clear();
+    for (int i = 0; i < bar_.numEntries(); ++i) {
+        const auto& e = bar_.entries()[static_cast<std::size_t>(i)];
+        if (category_ == kFavorites ? !isFavorite(i) : (category_ != kAll && category_ != e.category)) continue;
+        const String text = e.name + " " + e.category;
+        if (std::all_of(words.begin(), words.end(), [&](const String& w) { return text.containsIgnoreCase(w); }))
+            shown_.push_back(i);
+    }
+    list_.updateContent();
+    sync();
+    repaint();
+}
+
+void PresetBrowser::sync() {
+    if (!isVisible()) return;
+    SparseSet<int> rows;
+    const auto it = std::find(shown_.begin(), shown_.end(), bar_.current());
+    const int row = static_cast<int>(it - shown_.begin());
+    if (it != shown_.end()) rows.addRange({row, row + 1});
+    list_.setSelectedRows(rows, dontSendNotification);
+    if (it != shown_.end()) list_.scrollToEnsureRowIsOnscreen(row);
+}
+
+int PresetBrowser::entryAt(int row) const {
+    const int entry = row >= 0 && row < static_cast<int>(shown_.size()) ? shown_[static_cast<std::size_t>(row)] : -1;
+    return entry < bar_.numEntries() ? entry : -1;
+}
+
+StringArray PresetBrowser::shownNames() const {
+    StringArray names;
+    for (const int i : shown_) names.add(bar_.entries()[static_cast<std::size_t>(i)].name);
+    return names;
+}
+
+bool PresetBrowser::isFavorite(int entry) const {
+    const auto& e = bar_.entries()[static_cast<std::size_t>(entry)];
+    return favorites_.contains(favoriteKey(e.factoryIndex, e.file));
+}
+
+void PresetBrowser::toggleFavorite(int entry) {
+    const auto& e = bar_.entries()[static_cast<std::size_t>(entry)];
+    const auto folder = proc_.userPresetDirectory();
+    if (!setFavorite(folder, favoriteKey(e.factoryIndex, e.file), !isFavorite(entry)))
+        AlertWindow::showMessageBoxAsync(MessageBoxIconType::WarningIcon, "Favorites",
+                                         "Cannot write " + folder.getChildFile("Favorites.txt").getFullPathName());
+    favorites_ = loadFavorites(folder);   // what the file says, so a star is never only on the screen
+    filter();
+}
+
+void PresetBrowser::Categories::paintListBoxItem(int row, Graphics& g, int w, int h, bool selected) {
+    const auto r = Rectangle<int>(w, h).toFloat();
+    if (selected) g.fillAll(rgb(0x2b5d7c));
+    label(g, names[row], r.withTrimmedLeft(12.0f), Theme::font(13.0f, row < 2 ? Font::bold : Font::plain),
+          selected ? Colours::white : Theme::text);
+}
+
+void PresetBrowser::Categories::selectedRowsChanged(int row) {
+    if (row >= 0 && row < names.size()) browser.setCategory(names[row]);
+}
+
+void PresetBrowser::paintListBoxItem(int row, Graphics& g, int w, int h, bool selected) {
+    const int entry = entryAt(row);
+    if (entry < 0) return;
+    const auto& e = bar_.entries()[static_cast<std::size_t>(entry)];
+    const auto r = Rectangle<int>(w, h).toFloat();
+    if (selected) g.fillAll(rgb(0x2b5d7c));
+    else if (row % 2 == 1) g.fillAll(rgb(0x161d20));
+    const auto dim = selected ? Theme::text : Theme::textDim;
+    label(g, e.name, r.withTrimmedLeft(36.0f).withWidth(360.0f), Theme::font(14.0f), selected ? Colours::white : Theme::lcd);
+    label(g, e.category, r.withTrimmedLeft(410.0f).withWidth(200.0f), Theme::font(12.5f), dim);
+    if (e.factoryIndex >= 0)
+        label(g, "P-" + String(e.factoryIndex + 1).paddedLeft('0', 2), r.withTrimmedRight(16.0f), Theme::font(12.5f), dim,
+              Justification::centredRight);
+}
+
+String PresetBrowser::getNameForRow(int row) {
+    const int entry = entryAt(row);
+    if (entry < 0) return {};
+    const auto& e = bar_.entries()[static_cast<std::size_t>(entry)];
+    return e.name + ", " + e.category + (isFavorite(entry) ? ", favorite" : "");
+}
+
+Component* PresetBrowser::refreshComponentForRow(int row, bool, Component* existing) {
+    std::unique_ptr<Component> old(existing);
+    const int entry = entryAt(row);
+    if (entry < 0) return nullptr;
+    auto* stars = dynamic_cast<StarRow*>(old.get());
+    if (stars == nullptr) {
+        old = std::make_unique<StarRow>();
+        stars = static_cast<StarRow*>(old.get());
+    }
+    stars->star.setToggleState(isFavorite(entry), dontSendNotification);
+    // Later, not in the click: in Favorites the row goes away with its button.
+    stars->star.onClick = [safe = SafePointer<PresetBrowser>(this), entry] {
+        MessageManager::callAsync([safe, entry] {
+            if (safe != nullptr && entry < safe->bar_.numEntries()) safe->toggleFavorite(entry);
+        });
+    };
+    return old.release();
+}
+
+void PresetBrowser::selectedRowsChanged(int row) {
+    if (const int entry = entryAt(row); entry >= 0) bar_.select(entry);
+}
+
+void PresetBrowser::listBoxItemDoubleClicked(int row, const MouseEvent&) { returnKeyPressed(row); }
+
+void PresetBrowser::returnKeyPressed(int row) {
+    selectedRowsChanged(row);   // also brings back the saved sound of the current preset
+    close();
+}
+
+bool PresetBrowser::keyPressed(const KeyPress& key) {
+    if (key != KeyPress::escapeKey) return false;
+    if (search_.isEmpty()) close();
+    else setSearch({});
+    return true;
+}
+
+bool PresetBrowser::keyPressed(const KeyPress& key, Component*) {
+    for (const int code : {KeyPress::upKey, KeyPress::downKey, KeyPress::pageUpKey, KeyPress::pageDownKey})
+        if (key == KeyPress(code)) return list_.keyPressed(key);
+    return false;
+}
+
+void PresetBrowser::resized() {
+    auto r = getLocalBounds().reduced(24, 8);
+    auto head = r.removeFromTop(kBrowserHead - 8);
+    search_.setBounds(head.removeFromLeft(430).withSizeKeepingCentre(430, 26));
+    close_.setBounds(head.removeFromRight(58).withSizeKeepingCentre(58, 26));
+    categoryList_.setBounds(r.removeFromLeft(190));
+    r.removeFromLeft(12);
+    list_.setBounds(r);
+}
+
+void PresetBrowser::paint(Graphics& g) {
+    g.fillAll(Theme::deck);
+    const auto head = getLocalBounds().reduced(24, 8).removeFromTop(kBrowserHead - 8).toFloat();
+    const auto n = static_cast<int>(shown_.size());
+    label(g, String(n) + (n == 1 ? " PRESET" : " PRESETS"), head.withTrimmedLeft(450.0f).withWidth(110.0f),
+          Theme::font(11.0f, Font::bold, 1.0f), Theme::blue);
+    label(g, "Up / down: try the next sound   |   Return or double-click: take it   |   Esc: clear, close",
+          head.withTrimmedLeft(570.0f).withTrimmedRight(80.0f), Theme::font(12.0f), Theme::caption);
+}
+
+void PresetBrowser::paintOverChildren(Graphics& g) {
+    if (!shown_.empty()) return;
+    const String text = search_.isEmpty() && category_ == kFavorites ? "No favorites yet: click the star of a preset."
+                        : search_.isEmpty() && category_ == kUser    ? "No presets of your own yet: SAVE stores the current sound."
+                                                                     : "No preset in " + category_ + " matches the search.";
+    label(g, text, list_.getBounds().toFloat(), Theme::font(14.0f), Theme::caption, Justification::centred);
 }
 
 // ---------------------------------------------------------------- keys
@@ -1212,7 +1444,8 @@ Colour rgb(uint32 v) { return Colour(0xff000000u | v); }
 }  // namespace
 
 DonaldD500Editor::DonaldD500Editor(DonaldD500Processor& proc)
-    : AudioProcessorEditor(proc), proc_(proc), apvts_(proc.parameters()), presetBar_(proc), joystick_(apvts_),
+    : AudioProcessorEditor(proc), proc_(proc), apvts_(proc.parameters()), presetBar_(proc), browser_(proc, presetBar_),
+      joystick_(apvts_),
       volume_(apvts_, "master", "Volume"), tune_(apvts_, "tune", "Master Tune", ui::ParamControl::Style::kKnob),
       keyboard_(proc.keyboardState(), MidiKeyboardComponent::horizontalKeyboard) {
     setLookAndFeel(&lnf_);
@@ -1282,6 +1515,12 @@ DonaldD500Editor::DonaldD500Editor(DonaldD500Processor& proc)
                     static_cast<Component*>(&partial1_), static_cast<Component*>(&partial2_),
                     static_cast<Component*>(&tabs_), static_cast<Component*>(&keyboard_)})
         plate_.addAndMakeVisible(*c);
+    plate_.addChildComponent(browser_);   // last: over the faders
+    presetBar_.onBrowse = [this] {
+        if (browser_.isVisible()) browser_.close();
+        else browser_.open();
+    };
+    presetBar_.onChange = [this] { browser_.sync(); };
 
     layoutFaceplate();
     buildRules();
@@ -1342,6 +1581,7 @@ String DonaldD500Editor::pageName(int page) const {
 }
 
 void DonaldD500Editor::select(int part, int partial, int tab) {
+    browser_.close();   // a tab or part button asks for the faders
     part_ = part;
     partial_ = partial;
     for (int i = 0; i < numPages(); ++i) {
@@ -1567,6 +1807,7 @@ void DonaldD500Editor::layoutFaceplate() {
     for (auto& s : structure_) s->setBounds(1188, 74, 258, 195);
 
     tabs_.setBounds(10, 291, 1460, 62);
+    browser_.setBounds(10, 353, 1460, 404);   // the deck and the strip below it
     for (auto& p : pages_) p->setBounds(34, 419, 1412, 223);
 
     const Rectangle<int> envelope(50, 667, 590, 67);

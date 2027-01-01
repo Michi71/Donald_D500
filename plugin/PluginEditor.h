@@ -224,19 +224,23 @@ public:
     void paint(juce::Graphics&) override;
     void resized() override;
     void mouseDown(const juce::MouseEvent&) override;
-    void refresh();
+    void refresh();   // reads the user presets again; the current one stays current
     int numEntries() const noexcept { return static_cast<int>(entries_.size()); }
     void select(int index);
 
-private:
     struct Entry {
         juce::String name, category;
         int factoryIndex = -1;   // >= 0: factory program
         juce::File file;         // user preset
     };
+    const std::vector<Entry>& entries() const noexcept { return entries_; }
+    int current() const noexcept { return current_; }
+    std::function<void()> onBrowse;   // PATCH or a click on the LCD
+    std::function<void()> onChange;   // another preset or another list
+
+private:
     void step(int delta);
     void show(int index);   // what the LCD says, without loading anything
-    void showMenu();
     // Follows a program change that did not come from this bar (MIDI, host).
     void changeListenerCallback(juce::ChangeBroadcaster*) override;
     int entryForProgram(int program) const;   // -1 if none
@@ -251,6 +255,58 @@ private:
     juce::ArrowButton prev_, next_;
     LedButton patch_{"PATCH"}, save_{"SAVE"}, load_{"LOAD"}, samples_{"SAMPLES"};
     std::unique_ptr<juce::FileChooser> chooser_;
+};
+
+// The preset browser, over the faders while it is open (the keys stay free to
+// try a sound): categories, a search field and the presets with a star each.
+// A component of the editor, not a window, for the reason the menus are.
+class PresetBrowser final : public juce::Component, private juce::ListBoxModel, private juce::KeyListener {
+public:
+    PresetBrowser(DonaldD500Processor& proc, PresetBar& bar);
+    void open();
+    void close();
+    void setSearch(const juce::String& text);
+    void setCategory(const juce::String& category);   // "All", "Favorites" or a preset's category
+    juce::StringArray shownNames() const;
+    bool isFavorite(int entry) const;
+    void toggleFavorite(int entry);
+    void sync();   // marks the bar's current preset in the list
+    void paint(juce::Graphics&) override;
+    void paintOverChildren(juce::Graphics&) override;   // the word for an empty list
+    void resized() override;
+    bool keyPressed(const juce::KeyPress&) override;
+
+private:
+    struct Categories final : juce::ListBoxModel {
+        explicit Categories(PresetBrowser& b) : browser(b) {}
+        int getNumRows() override { return names.size(); }
+        void paintListBoxItem(int row, juce::Graphics&, int w, int h, bool selected) override;
+        juce::String getNameForRow(int row) override { return names[row]; }
+        void selectedRowsChanged(int row) override;
+        PresetBrowser& browser;
+        juce::StringArray names;
+    };
+    int getNumRows() override { return static_cast<int>(shown_.size()); }
+    void paintListBoxItem(int row, juce::Graphics&, int w, int h, bool selected) override;
+    juce::String getNameForRow(int row) override;
+    juce::Component* refreshComponentForRow(int row, bool selected, juce::Component* existing) override;
+    void selectedRowsChanged(int row) override;
+    void listBoxItemDoubleClicked(int row, const juce::MouseEvent&) override;
+    void returnKeyPressed(int row) override;
+    // Up and down in the search field move through the list.
+    bool keyPressed(const juce::KeyPress&, juce::Component*) override;
+    void filter();
+    int entryAt(int row) const;   // -1 if none
+
+    DonaldD500Processor& proc_;
+    PresetBar& bar_;
+    juce::StringArray favorites_;
+    juce::String category_{"All"};
+    std::vector<int> shown_;   // indices into the bar's entries
+    Categories categories_{*this};
+    juce::ListBox categoryList_{"Categories", &categories_}, list_{"Presets", this};
+    juce::TextEditor search_;
+    LedButton close_{"CLOSE"};
 };
 
 // The keys, drawn like the panel's.
@@ -293,6 +349,7 @@ public:
     bool isControlActive(const juce::String& id) const;
     void updateContext();
     dd500::ui::PresetBar& presetBar() noexcept { return presetBar_; }
+    dd500::ui::PresetBrowser& presetBrowser() noexcept { return browser_; }
     // The MIDI learn menu of a parameter, at one of its controls.
     // The about box (a click on the brand): version, licence, credits.
     void showAbout();
@@ -325,6 +382,7 @@ private:
     dd500::ui::LookAndFeel lnf_;
     dd500::ui::Faceplate plate_;
     dd500::ui::PresetBar presetBar_;
+    dd500::ui::PresetBrowser browser_;
     dd500::ui::ClickArea about_;   // over the brand
     juce::Component::SafePointer<juce::CallOutBox> aboutBox_;
     dd500::ui::Joystick joystick_;
