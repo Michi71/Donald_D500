@@ -15,6 +15,7 @@
 #include <la/engine.h>
 #include <la/limiter.h>
 
+#include "EditHistory.h"
 #include "MidiLearn.h"
 #include "Parameters.h"
 #include "PresetManager.h"
@@ -57,7 +58,9 @@ public:
     void setUserPresetDirectory(const juce::File& dir) { userPresetDir_ = dir; }
     juce::Array<juce::File> userPresetFiles() const;
     bool loadUserPreset(const juce::File& file, juce::StringArray* problems = nullptr);
-    // The user preset last loaded, or none while a factory program is active.
+    // Writes the current sound; the file is the current user preset from then on.
+    bool saveUserPreset(const juce::File& file);
+    // The user preset last loaded or saved, or none while a factory program is active.
     juce::File currentUserPreset() const {
         const juce::ScopedLock lock(userPresetLock_);
         return currentUserPreset_;
@@ -86,6 +89,8 @@ public:
     float takeOutputPeak() noexcept { return outputPeak_.exchange(0.0f, std::memory_order_relaxed); }
     // Control changes that move parameters (session state, not part of a preset).
     dd500::MidiLearn& midiLearn() noexcept { return midiLearn_; }
+    // Undo / redo and the A/B comparison (not saved).
+    dd500::EditHistory& history() noexcept { return history_; }
     // The editor's width as the user left it (0: never set); kept with the session.
     int editorWidth() const noexcept { return editorWidth_; }
     void setEditorWidth(int width) noexcept { editorWidth_ = width; }
@@ -129,6 +134,12 @@ private:
     juce::File currentUserPreset_;   // guarded: hosts may set programs off the message thread
     juce::CriticalSection userPresetLock_;
     juce::ChangeBroadcaster programChanges_;
+    dd500::EditHistory history_{*this, [this] { return dd500::SoundSource{currentProgram_.load(), currentUserPreset()}; },
+                                [this](const dd500::SoundSource& s) {
+                                    currentProgram_ = s.program;
+                                    setCurrentUserPreset(s.userPreset);
+                                    programChanges_.sendChangeMessage();
+                                }};
     float gain_ = 1.0f;
     float lastGain_ = 1.0f;
     double sampleRate_ = 48000.0;

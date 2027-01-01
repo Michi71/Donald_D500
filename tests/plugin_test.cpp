@@ -429,6 +429,137 @@ TEST_CASE("menus open inside the editor, not as windows of their own", "[plugin]
     }
 }
 
+TEST_CASE("undo and A/B: the player's steps, not the host's", "[plugin][editor][history]") {
+    JuceInit juce;
+    juce::TemporaryFile tmp;
+    const auto dir = tmp.getFile();
+    REQUIRE(dir.createDirectory());
+    DonaldD500Processor proc;
+    proc.setUserPresetDirectory(dir);
+    auto& history = proc.history();
+    const auto param = [&](const char* id) { return proc.parameters().getParameter(id); };
+    const auto value = [&](const char* id) { return param(id)->getValue(); };
+    const auto edit = [&](const char* id, float v) {   // as an attachment does it
+        param(id)->beginChangeGesture();
+        param(id)->setValueNotifyingHost(v);
+        param(id)->endChangeGesture();
+    };
+    const float warmth = value("warmth"), mix = value("reverbMix");
+    CHECK_FALSE(history.canUndo());
+
+    SECTION("edits undo and redo; automation makes no step and is left alone") {
+        edit("warmth", 0.5f);
+        edit("reverbMix", 0.9f);
+        param("chorusMix")->setValueNotifyingHost(0.77f);   // the host's
+        history.undo();
+        CHECK(value("reverbMix") == Catch::Approx(mix));
+        CHECK(value("warmth") == Catch::Approx(0.5f));
+        history.undo();
+        CHECK(value("warmth") == Catch::Approx(warmth).margin(1e-6));
+        CHECK_FALSE(history.canUndo());
+        CHECK(value("chorusMix") == Catch::Approx(0.77f).margin(0.01));
+        history.redo();
+        CHECK(value("warmth") == Catch::Approx(0.5f));
+        edit("reverbMix", 0.3f);   // a new edit ends the redo
+        CHECK_FALSE(history.canRedo());
+    }
+    SECTION("a mouse wheel and a joystick make one step each") {
+        for (const float v : {0.1f, 0.2f, 0.3f}) edit("warmth", v);
+        history.undo();
+        CHECK(value("warmth") == Catch::Approx(warmth).margin(1e-6));
+        CHECK_FALSE(history.canUndo());
+        for (auto* id : {"u_balance", "toneBalance"}) param(id)->beginChangeGesture();
+        for (auto* id : {"u_balance", "toneBalance"}) param(id)->setValueNotifyingHost(0.2f);
+        for (auto* id : {"u_balance", "toneBalance"}) param(id)->endChangeGesture();
+        history.undo();
+        CHECK(value("u_balance") == Catch::Approx(0.5f).margin(0.01));
+        CHECK(value("toneBalance") == Catch::Approx(0.5f).margin(0.01));
+        CHECK_FALSE(history.canUndo());
+    }
+    SECTION("a preset over an edited sound can be taken back, with its name") {
+        proc.setCurrentProgram(5);
+        edit("warmth", 0.66f);
+        const auto file = dir.getChildFile("Mine.d500");
+        REQUIRE(dd500::savePresetFile(file, dd500::capturePreset(proc.parameters(), "Mine", "User")));
+        edit("tune", 0.7f);
+        proc.setCurrentProgram(9);
+        REQUIRE(proc.loadUserPreset(file));
+        history.undo();
+        CHECK(proc.getCurrentProgram() == 9);
+        CHECK(proc.currentUserPreset() == juce::File());
+        history.undo();
+        CHECK(proc.getCurrentProgram() == 5);
+        CHECK(value("warmth") == Catch::Approx(0.66f));
+        CHECK(value("tune") == Catch::Approx(0.7f).margin(0.01));
+        history.redo();
+        history.redo();
+        CHECK(proc.currentUserPreset() == file);
+    }
+    SECTION("A and B: two sounds with a history each; COPY can be undone") {
+        edit("warmth", 0.4f);
+        history.selectSlot(1);   // starts as a copy
+        CHECK(value("warmth") == Catch::Approx(0.4f));
+        CHECK_FALSE(history.canUndo());
+        proc.setCurrentProgram(7);
+        edit("warmth", 0.9f);
+        edit("transpose", 1.0f);   // the player's, in neither sound
+        history.selectSlot(0);
+        CHECK(value("warmth") == Catch::Approx(0.4f));
+        CHECK(proc.getCurrentProgram() == 0);
+        CHECK(value("transpose") == Catch::Approx(1.0f));
+        history.copyToOther();
+        history.selectSlot(1);
+        CHECK(value("warmth") == Catch::Approx(0.4f));
+        history.undo();
+        CHECK(value("warmth") == Catch::Approx(0.9f));
+        CHECK(proc.getCurrentProgram() == 7);
+        // another session starts over
+        juce::MemoryBlock state;
+        proc.getStateInformation(state);
+        proc.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+        CHECK(history.slot() == 0);
+        CHECK_FALSE(history.canUndo());
+        CHECK(value("warmth") == Catch::Approx(0.9f));
+    }
+    SECTION("the buttons and the LCD") {
+        std::unique_ptr<juce::AudioProcessorEditor> base(proc.createEditor());
+        auto& bar = dynamic_cast<DonaldD500Editor&>(*base).presetBar();
+        const auto button = [&](const char* text) {
+            auto* b = firstOfType<dd500::ui::LedButton>(bar, [&](auto& x) { return x.getButtonText() == text; });
+            REQUIRE(b != nullptr);
+            return b;
+        };
+        CHECK_FALSE(button("UNDO")->isEnabled());
+        bar.select(3);
+        const auto name = bar.selectedName();
+        button("B")->onClick();
+        CHECK(button("B")->getToggleState());
+        bar.select(4);
+        button("UNDO")->onClick();
+        CHECK(waitFor([&] { return bar.selectedName() == name; }));
+        CHECK(button("REDO")->isEnabled());
+        // A saved sound keeps its name through a look at the other one.
+        REQUIRE(proc.saveUserPreset(dir.getChildFile("Kept.d500")));
+        bar.refresh();
+        CHECK(waitFor([&] { return bar.selectedName() == "Kept"; }));
+        bar.select(4);
+        button("UNDO")->onClick();
+        CHECK(waitFor([&] { return bar.selectedName() == "Kept"; }));
+        button("A")->onClick();
+        CHECK(waitFor([&] { return bar.selectedName() == name; }));
+        button("B")->onClick();
+        CHECK(waitFor([&] { return bar.selectedName() == "Kept"; }));
+        // A file from outside the preset folder shows its name, and goes again.
+        const auto outside = dir.getChildFile("elsewhere").getChildFile("Far Away.d500");
+        REQUIRE(dd500::savePresetFile(outside, dd500::capturePreset(proc.parameters(), "Far Away", "User")));
+        REQUIRE(proc.loadUserPreset(outside));
+        CHECK(waitFor([&] { return bar.selectedName() == "Far Away"; }));
+        button("UNDO")->onClick();
+        CHECK(waitFor([&] { return bar.selectedName() == "Kept"; }));
+    }
+    dir.deleteRecursively();
+}
+
 TEST_CASE("preset browser: search, categories, favorites", "[plugin][editor][presets]") {
     JuceInit juce;
     juce::TemporaryFile tmp;
