@@ -593,42 +593,58 @@ void Joystick::setVerticalActive(bool active) {
     repaint();
 }
 
+// A stick in a round opening of the panel, lit from above like the faders.
 void Joystick::paint(Graphics& g) {
     const auto r = getLocalBounds().toFloat();
-    ColourGradient plate(rgb(0x777d81), 0.0f, 0.0f, rgb(0x565c60), r.getRight(), r.getBottom(), false);
-    plate.addColour(0.16, rgb(0x131517));
-    plate.addColour(0.84, rgb(0x131517));
-    g.setGradientFill(plate);
-    g.fillRect(r);
-    g.setColour(rgb(0x555b60));
-    g.drawRect(r, 1.0f);
+    const auto centre = r.getCentre();
+    const auto disc = [](Point<float> c, float radius) { return Rectangle<float>(radius * 2.0f, radius * 2.0f).withCentre(c); };
+    // A round shade that fades out towards its edge.
+    const auto soft = [&g, disc](Point<float> c, float radius, Colour colour, float solid) {
+        ColourGradient sg(colour, c.x, c.y, colour.withAlpha(0.0f), c.x + radius, c.y, true);
+        sg.addColour(solid, colour);
+        g.setGradientFill(sg);
+        g.fillEllipse(disc(c, radius));
+    };
+    const auto upright = [&g](Rectangle<float> e, Colour top, Colour bottom) {
+        g.setGradientFill(ColourGradient(top, 0.0f, e.getY(), bottom, 0.0f, e.getBottom(), false));
+        g.fillEllipse(e);
+    };
 
+    // printed on the panel
     const auto f = Theme::font(10.5f, Font::bold);
-    const Colour axis = rgb(0xdce2e5);
-    label(g, "U", r.withHeight(15.0f), f, axis.withAlpha(verticalActive_ ? 1.0f : 0.35f), Justification::centred);
-    label(g, "L", r.withTop(r.getBottom() - 15.0f), f, axis.withAlpha(verticalActive_ ? 1.0f : 0.35f),
+    const Colour axis = rgb(0xaeb6bb);
+    label(g, "U", r.withHeight(13.0f), f, axis.withAlpha(verticalActive_ ? 1.0f : 0.35f), Justification::centred);
+    label(g, "L", r.withTop(r.getBottom() - 13.0f), f, axis.withAlpha(verticalActive_ ? 1.0f : 0.35f),
           Justification::centred);
-    label(g, "1", r.withWidth(14.0f), f, axis, Justification::centred);
-    label(g, "2", r.withLeft(r.getRight() - 14.0f), f, axis, Justification::centred);
+    label(g, "1", r.withWidth(12.0f), f, axis, Justification::centred);
+    label(g, "2", r.withLeft(r.getRight() - 12.0f), f, axis, Justification::centred);
 
-    const auto well = Rectangle<float>(82.0f, 82.0f).withCentre(r.getCentre());
-    ColourGradient wg(rgb(0x43494e), well.getX() + 29.0f, well.getY() + 25.0f, rgb(0x050606),
-                      well.getX() + 29.0f + 57.0f, well.getY() + 25.0f, true);
-    wg.addColour(0.4, rgb(0x111315));
-    g.setGradientFill(wg);
-    g.fillEllipse(well);
-    g.setColour(rgb(0x090a0b));
-    g.drawEllipse(well, 1.0f);
+    // the collar around the opening: its shade on the panel, a lit upper edge
+    soft(centre.translated(0.0f, 2.0f), 46.0f, Colours::black.withAlpha(0.55f), 0.84f);
+    upright(disc(centre, 41.0f), rgb(0x6b7378), rgb(0x1a1d20));
+    upright(disc(centre, 40.0f), rgb(0x33383c), rgb(0x1d2023));
+    // the opening: dark under its upper edge, light caught on the lower one
+    upright(disc(centre, 36.5f), rgb(0x020303), rgb(0x596166));
+    upright(disc(centre, 35.5f), rgb(0x040505), rgb(0x1b1e21));
 
-    const Point<float> c(r.getCentreX() + (x_ - 50.0f) / 50.0f * 22.0f, r.getCentreY() - (y_ - 50.0f) / 50.0f * 22.0f);
-    const auto stick = Rectangle<float>(25.0f, 25.0f).withCentre(c);
-    g.setColour(Colours::black.withAlpha(0.6f));
-    g.fillEllipse(stick.translated(0.0f, 3.0f));
-    ColourGradient sg(rgb(0xaeb4b7), stick.getX() + 16.0f, stick.getY() + 9.0f, rgb(0x050606), stick.getX() + 34.0f,
-                      stick.getY() + 9.0f, true);
-    sg.addColour(0.5, rgb(0x26292c));
-    g.setGradientFill(sg);
-    g.fillEllipse(stick);
+    // the rubber boot, its folds drawn along with the stick
+    // (the square of the two balances fitted into the round opening)
+    const float sx = (x_ - 50.0f) / 50.0f, sy = -(y_ - 50.0f) / 50.0f;
+    const Point<float> tilt(sx * std::sqrt(1.0f - sy * sy * 0.5f), sy * std::sqrt(1.0f - sx * sx * 0.5f));
+    for (int i = 0; i < 4; ++i) {
+        const float k = static_cast<float>(i) / 3.0f;
+        const auto fold = disc(centre + tilt * (11.0f * k), 30.0f - 16.0f * k);
+        upright(fold, rgb(0x2b2f33), rgb(0x0b0c0d));
+        upright(fold.reduced(1.2f), rgb(0x15181a), rgb(0x101214));
+    }
+
+    // the cap with its shade
+    const auto cap = centre + tilt * 22.0f;
+    soft(cap.translated(0.0f, 5.0f), 18.0f, Colours::black.withAlpha(0.7f), 0.5f);
+    upright(disc(cap, 13.0f), rgb(0x7d858a), rgb(0x08090a));    // the rim
+    upright(disc(cap, 12.0f), rgb(0x3d4347), rgb(0x131517));    // the shoulder
+    upright(disc(cap, 8.5f), rgb(0x0d0f10), rgb(0x50575c));     // the dished top
+    upright(disc(cap, 7.7f), rgb(0x1b1e21), rgb(0x31363a));
 }
 
 void Joystick::moveTo(Point<float> position) {
