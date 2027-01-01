@@ -237,6 +237,7 @@ public:
     int current() const noexcept { return current_; }
     std::function<void()> onBrowse;   // PATCH or a click on the LCD
     std::function<void()> onChange;   // another preset or another list
+    void updateHistory();             // the lamps and the dimming of UNDO, REDO, A and B
 
 private:
     void step(int delta);
@@ -254,6 +255,7 @@ private:
     juce::String name_{"Init"}, number_, info_;
     juce::ArrowButton prev_, next_;
     LedButton patch_{"PATCH"}, save_{"SAVE"}, load_{"LOAD"}, samples_{"SAMPLES"};
+    LedButton undo_{"UNDO"}, redo_{"REDO"}, a_{"A"}, b_{"B"}, copy_{"COPY"};
     std::unique_ptr<juce::FileChooser> chooser_;
 };
 

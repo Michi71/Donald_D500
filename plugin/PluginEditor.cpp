@@ -244,7 +244,7 @@ void LedButton::paintButton(Graphics& g, bool highlighted, bool down) {
     g.setColour(rgb(0x050505));
     g.drawRect(lamp, 1.0f);
     label(g, getButtonText(), r.withTrimmedTop(11.0f), Theme::font(10.5f, Font::bold, 0.6f),
-          lit || highlighted ? rgb(0xdce5ea) : rgb(0xaeb6bb), Justification::centred);
+          !isEnabled() ? rgb(0x5d656a) : (lit || highlighted ? rgb(0xdce5ea) : rgb(0xaeb6bb)), Justification::centred);
 }
 
 void Readout::setText(const String& text) {
@@ -659,8 +659,10 @@ void Joystick::mouseUp(const MouseEvent&) {
 }
 
 void Joystick::mouseDoubleClick(const MouseEvent&) {
-    xAttachment_->setValueAsCompleteGesture(50.0f);
+    xAttachment_->beginGesture();   // both in one gesture: one step to undo
     if (verticalActive_) yAttachment_->setValueAsCompleteGesture(50.0f);
+    xAttachment_->setValueAsPartOfGesture(50.0f);
+    xAttachment_->endGesture();
 }
 
 // ---------------------------------------------------------------- fader banks
@@ -778,7 +780,9 @@ PresetBar::PresetBar(DonaldD500Processor& proc)
     : proc_(proc), prev_("Previous preset", 0.75f, Theme::lcd), next_("Next preset", 0.25f, Theme::lcd) {
     for (auto* c : {static_cast<Component*>(&prev_), static_cast<Component*>(&next_),
                     static_cast<Component*>(&patch_), static_cast<Component*>(&save_),
-                    static_cast<Component*>(&load_), static_cast<Component*>(&samples_)})
+                    static_cast<Component*>(&load_), static_cast<Component*>(&samples_),
+                    static_cast<Component*>(&undo_), static_cast<Component*>(&redo_), static_cast<Component*>(&a_),
+                    static_cast<Component*>(&b_), static_cast<Component*>(&copy_)})
         addAndMakeVisible(*c);
     prev_.onClick = [this] { step(-1); };
     next_.onClick = [this] { step(+1); };
@@ -797,6 +801,22 @@ PresetBar::PresetBar(DonaldD500Processor& proc)
         auto folder = userSampleFolder();
         if (folder.createDirectory()) folder.startAsProcess();
     };
+    undo_.setTooltip("Undo the last change or preset");
+    redo_.setTooltip("Redo");
+    a_.setTooltip("Sound A, to compare with B");
+    b_.setTooltip("Sound B, to compare with A; it starts as a copy of A");
+    const auto button = [this](LedButton& target, std::function<void(EditHistory&)> f) {
+        target.onClick = [this, action = std::move(f)] {
+            action(proc_.history());
+            updateHistory();
+        };
+    };
+    button(undo_, [](EditHistory& h) { h.undo(); });
+    button(redo_, [](EditHistory& h) { h.redo(); });
+    button(a_, [](EditHistory& h) { h.selectSlot(0); });
+    button(b_, [](EditHistory& h) { h.selectSlot(1); });
+    button(copy_, [](EditHistory& h) { h.copyToOther(); });
+    updateHistory();
     refresh();
     current_ = entryForProgram(proc_.getCurrentProgram());
     for (std::size_t i = 0; i < entries_.size(); ++i)   // a user preset loaded last wins
@@ -831,6 +851,16 @@ void PresetBar::show(int index) {
     NullCheckedInvocation::invoke(onChange);
 }
 
+void PresetBar::updateHistory() {
+    const auto& h = proc_.history();
+    undo_.setEnabled(h.canUndo());
+    redo_.setEnabled(h.canRedo());
+    const bool b = h.slot() == 1;
+    a_.setToggleState(!b, dontSendNotification);
+    b_.setToggleState(b, dontSendNotification);
+    copy_.setTooltip(b ? "Copy this sound (B) to A" : "Copy this sound (A) to B");
+}
+
 void PresetBar::setInfo(const String& text) {
     if (text == info_) return;
     info_ = text;
@@ -841,14 +871,16 @@ void PresetBar::changeListenerCallback(ChangeBroadcaster*) {
     const auto user = proc_.currentUserPreset();
     if (user != File()) {
         for (std::size_t i = 0; i < entries_.size(); ++i)
-            if (entries_[i].file == user) show(static_cast<int>(i));
+            if (entries_[i].file == user) {
+                show(static_cast<int>(i));
+                return;
+            }
+        name_ = user.getFileNameWithoutExtension();   // a file from elsewhere
+        number_ = "FILE";
+        show(-1);
         return;
     }
-    const int program = proc_.getCurrentProgram();
-    if (current_ >= 0 && current_ < static_cast<int>(entries_.size())
-        && entries_[static_cast<std::size_t>(current_)].factoryIndex == program)
-        return;
-    const int entry = entryForProgram(program);
+    const int entry = entryForProgram(proc_.getCurrentProgram());
     if (entry >= 0) show(entry);
 }
 
@@ -881,7 +913,8 @@ void PresetBar::select(int index) {
 
 void PresetBar::step(int delta) {
     const int n = static_cast<int>(entries_.size());
-    if (n > 0) select(((current_ + delta) % n + n) % n);
+    const int from = current_ < 0 && delta < 0 ? 0 : current_;   // -1: a file from elsewhere
+    if (n > 0) select(((from + delta) % n + n) % n);
 }
 
 void PresetBar::save() {
@@ -894,11 +927,10 @@ void PresetBar::save() {
                               auto file = fc.getResult();
                               if (file == File()) return;
                               file = file.withFileExtension(".d500");
-                              savePresetFile(file, capturePreset(proc_.parameters(),
-                                                                 file.getFileNameWithoutExtension(), "User"));
-                              refresh();
-                              for (std::size_t i = 0; i < entries_.size(); ++i)
-                                  if (entries_[i].file == file) show(static_cast<int>(i));
+                              if (!proc_.saveUserPreset(file))
+                                  AlertWindow::showMessageBoxAsync(MessageBoxIconType::WarningIcon, "Preset",
+                                                                   "Cannot write " + file.getFullPathName());
+                              refresh();   // the LCD follows the change message
                           });
 }
 
@@ -909,11 +941,7 @@ void PresetBar::load() {
                               const auto file = fc.getResult();
                               if (!file.existsAsFile()) return;
                               StringArray problems;
-                              if (proc_.loadUserPreset(file, &problems)) {
-                                  name_ = file.getFileNameWithoutExtension();
-                                  number_ = "FILE";
-                                  repaint();
-                              }
+                              proc_.loadUserPreset(file, &problems);   // the LCD follows its change message
                               if (!problems.isEmpty())
                                   AlertWindow::showMessageBoxAsync(MessageBoxIconType::WarningIcon, "Preset",
                                                                    problems.joinIntoString("\n"));
@@ -928,9 +956,9 @@ void PresetBar::resized() {
     prev_.setBounds(arrows.removeFromTop(arrows.getHeight() / 2).reduced(3, 6));
     next_.setBounds(arrows.reduced(3, 6));
     auto row = getLocalBounds().withTop(99);
-    for (auto* b : {&patch_, &save_, &load_, &samples_}) {
-        b->setBounds(row.removeFromLeft(58));
-        row.removeFromLeft(10);
+    for (auto* b : {&patch_, &save_, &load_, &samples_, &undo_, &redo_, &a_, &b_, &copy_}) {
+        b->setBounds(row.removeFromLeft(b == &a_ || b == &b_ ? 25 : 52));
+        row.removeFromLeft(b == &a_ ? 2 : 5);
     }
 }
 
@@ -1745,7 +1773,10 @@ void DonaldD500Editor::timerCallback() {
         midiOn_ = midi;
         plate_.repaint(kFooter);
     }
-    if (++tick_ % 3 == 0) updateContext();
+    if (++tick_ % 3 == 0) {
+        updateContext();
+        presetBar_.updateHistory();
+    }
 }
 
 void DonaldD500Editor::paint(Graphics& g) { g.fillAll(rgb(0x080a0c)); }

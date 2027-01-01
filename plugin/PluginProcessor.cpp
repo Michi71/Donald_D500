@@ -125,7 +125,17 @@ juce::Array<juce::File> DonaldD500Processor::userPresetFiles() const {
 }
 
 bool DonaldD500Processor::loadUserPreset(const juce::File& file, juce::StringArray* problems) {
+    const auto before = history_.current();
     if (!dd500::applyPreset(apvts_, dd500::loadPresetFile(file), problems)) return false;
+    setCurrentUserPreset(file);
+    history_.loaded(before);
+    programChanges_.sendChangeMessage();
+    return true;
+}
+
+bool DonaldD500Processor::saveUserPreset(const juce::File& file) {
+    if (!dd500::savePresetFile(file, dd500::capturePreset(apvts_, file.getFileNameWithoutExtension(), "User")))
+        return false;
     setCurrentUserPreset(file);
     programChanges_.sendChangeMessage();
     return true;
@@ -170,9 +180,11 @@ void DonaldD500Processor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
 
 void DonaldD500Processor::setCurrentProgram(int index) {
     if (index < 0 || index >= static_cast<int>(factory_.size())) return;
+    const auto before = history_.current();
     currentProgram_ = index;
     setCurrentUserPreset({});
     dd500::applyPreset(apvts_, factory_[static_cast<std::size_t>(index)].json);
+    history_.loaded(before);
     programChanges_.sendChangeMessage();
 }
 
@@ -203,6 +215,7 @@ void DonaldD500Processor::setStateInformation(const void* data, int sizeInBytes)
     juce::StringArray problems;
     dd500::applyPreset(apvts_, json, &problems, true);
     setCurrentUserPreset({});   // the host's state, not a preset file
+    history_.clear();
     midiLearn_.fromVar(json["midiLearn"]);
     if (const int width = static_cast<int>(json["editorWidth"]); width > 0) editorWidth_ = width;
     for (const auto& p : problems) {
