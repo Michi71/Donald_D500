@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Michi71
 //
-// dd500_render OUT_DIR [--wav]
+// dd500_render OUT_DIR [--wav] [--set ID=VALUE ...]
 // Renders every factory preset with the phrase that suits it (see
 // preset_render.h), writes OUT_DIR/report.json with integrated loudness,
 // RMS, peak, true peak and tail per preset, and with
 // --wav a 24-bit preview per preset. tools/presets/make_presets.py --levels
 // turns the report into per-preset levels (the Patch Level parameter).
+// --set overrides a parameter in every preset (its plain value, as in
+// "--set warmth=0.6"), to hear or measure a change across the whole bank.
 #include <juce_audio_formats/juce_audio_formats.h>
 
 #include <cstdio>
@@ -16,22 +18,43 @@
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::fprintf(stderr, "usage: dd500_render OUT_DIR [--wav]\n");
+        std::fprintf(stderr, "usage: dd500_render OUT_DIR [--wav] [--set ID=VALUE ...]\n");
         return 2;
     }
     juce::ScopedJuceInitialiser_GUI init;
     const juce::File dir = juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]);
-    const bool wav = argc > 2 && std::strcmp(argv[2], "--wav") == 0;
+    bool wav = false;
+    juce::StringPairArray overrides;
+    for (int a = 2; a < argc; ++a) {
+        const juce::String arg(argv[a]);
+        if (arg == "--wav") wav = true;
+        else if (arg == "--set" && a + 1 < argc && juce::String(argv[a + 1]).contains("=")) {
+            const juce::String pair(argv[++a]);
+            overrides.set(pair.upToFirstOccurrenceOf("=", false, false), pair.fromFirstOccurrenceOf("=", false, false));
+        } else {
+            std::fprintf(stderr, "unknown argument %s\n", argv[a]);
+            return 2;
+        }
+    }
     if (!dir.createDirectory()) {
         std::fprintf(stderr, "cannot create %s\n", dir.getFullPathName().toRawUTF8());
         return 1;
     }
 
     DonaldD500Processor proc;
+    for (const auto& id : overrides.getAllKeys())
+        if (proc.parameters().getParameter(id) == nullptr) {
+            std::fprintf(stderr, "no parameter %s\n", id.toRawUTF8());
+            return 2;
+        }
     juce::Array<juce::var> entries;
     int problems = 0;
     for (int i = 0; i < proc.getNumPrograms(); ++i) {
         proc.setCurrentProgram(i);
+        for (const auto& id : overrides.getAllKeys()) {
+            auto* p = proc.parameters().getParameter(id);
+            p->setValueNotifyingHost(p->convertTo0to1(overrides[id].getFloatValue()));
+        }
         const auto& preset = proc.factoryPresets()[static_cast<std::size_t>(i)];
         juce::AudioBuffer<float> audio;
         const auto s = dd500::render::renderPreset(proc, preset, 48000.0, wav ? &audio : nullptr);

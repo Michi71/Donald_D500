@@ -4,7 +4,9 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
+#include <algorithm>
 #include <limits>
+#include <utility>
 #include <vector>
 
 #include <la/engine.h>
@@ -614,4 +616,77 @@ TEST_CASE("limiter: safe before prepare, non-finite input becomes silence", "[fx
         REQUIRE(std::isfinite(b[i]));
     }
     CHECK(a[4799] == Catch::Approx(0.5f));
+}
+
+namespace {
+
+// The wet impulse response (mix 1, no pre-delay), left and right.
+std::pair<std::vector<float>, std::vector<float>> reverb_impulse(bool vintage, int n) {
+    la::Reverb rv;
+    rv.prepare(kSR);
+    la::ReverbSpec s;
+    s.mix = 1.0f;
+    s.decay_s = 1.5f;
+    s.predelay_ms = 0.0f;
+    s.vintage = vintage;
+    rv.set(s);
+    std::vector<float> l(static_cast<std::size_t>(n), 0.0f), r = l;
+    l[0] = r[0] = 1.0f;
+    rv.process(l.data(), r.data(), n);
+    return {l, r};
+}
+
+double energy(const std::vector<float>& x, std::size_t from, std::size_t to) {
+    double e = 0;
+    for (std::size_t i = from; i < to; ++i) e += static_cast<double>(x[i]) * x[i];
+    return e;
+}
+
+}  // namespace
+
+TEST_CASE("reverb: the vintage character adds early reflections, and still decays", "[fx][reverb][vintage]") {
+    const int n = static_cast<int>(kSR) * 4;
+    const auto [ml, mr] = reverb_impulse(false, n);
+    const auto [vl, vr] = reverb_impulse(true, n);
+
+    // The plain network is silent until its first line comes round; the
+    // vintage one has its first reflection 7.1 ms in, stronger on the left.
+    const std::size_t first = static_cast<std::size_t>(0.0071f * kSR);
+    CHECK(energy(ml, 0, 500) == 0.0);
+    CHECK(energy(vl, first - 4, first + 40) > 1.0e-3);
+    CHECK(energy(vl, first - 4, first + 40) > 2.0 * energy(vr, first - 4, first + 40));
+
+    // It dies away like the plain one, and never blows up.
+    const std::size_t q = static_cast<std::size_t>(n) / 4;
+    CHECK(energy(vl, 3 * q, 4 * q) < 1.0e-4 * energy(vl, 0, q));
+    for (std::size_t i = 0; i < vl.size(); ++i) REQUIRE((std::isfinite(vl[i]) && std::abs(vl[i]) < 2.0f && std::abs(vr[i]) < 2.0f));
+
+    // Band-limited wet signal: no DC left in the tail.
+    double mean = 0;
+    for (float v : vl) mean += v;
+    CHECK(std::abs(mean) < 0.05);
+}
+
+TEST_CASE("reverb: vintage stays bounded under a long loud input", "[fx][reverb][vintage]") {
+    // A held tone into a 20 s decay builds up in any reverb; the drifting
+    // lines must not build up more than the plain ones.
+    auto peak = [](bool vintage) {
+        la::Reverb rv;
+        rv.prepare(kSR);
+        la::ReverbSpec s;
+        s.mix = 0.5f;
+        s.decay_s = 20.0f;
+        s.size = 1.0f;
+        s.vintage = vintage;
+        rv.set(s);
+        auto l = sine(220.0, static_cast<int>(kSR) * 6, 0.9f), r = l;
+        rv.process(l.data(), r.data(), static_cast<int>(l.size()));
+        float p = 0;
+        for (float v : l) p = std::max(p, std::abs(v));
+        return p;
+    };
+    const float plain = peak(false), vintage = peak(true);
+    INFO("plain " << plain << ", vintage " << vintage);
+    CHECK(std::isfinite(vintage));
+    CHECK(vintage < 1.25f * plain);
 }

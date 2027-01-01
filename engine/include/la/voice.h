@@ -33,6 +33,7 @@ struct PatchSpec {
     float porta_time_s = 0.0f;
     float wheel_vibrato_cents = 50.0f;    // at full modulation wheel, through LFO 1
     float at_vibrato_cents = 0.0f;        // at full aftertouch, through LFO 1
+    float warmth = 0.0f;                  // 0..1, soft saturation of the voice sum; 0 = none
 };
 
 // Which tones a key sounds in a patch.

@@ -455,6 +455,12 @@ void addEffects(Builder& b) {
               [](int v) { return (v > 0 ? "+" : "") + String(v) + " st"; });
     b.flt("tune", "Tune", Range(-100.0f, 100.0f, 0.1f), 0.0f, [](EngineSettings& s, float v) { s.tune_cents = v; },
           [](float v) { return std::abs(v) < 0.05f ? String("0.0 ct") : (v > 0.0f ? "+" : "") + num(v, 1) + " ct"; });
+
+    // New in 0.7.0, both off by default: older projects and presets sound the same.
+    b.since(3);
+    b.choice("reverbCharacter", "Reverb Character", {"Modern", "Vintage"}, 0,
+             [](EngineSettings& s, float v) { s.fx.reverb.vintage = v > 0.5f; });
+    b.flt("warmth", "Warmth", Range(0.0f, 1.0f), 0.0f, [](EngineSettings& s, float v) { s.patch.warmth = v; }, percent);
 }
 
 }  // namespace
