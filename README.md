@@ -29,6 +29,9 @@ no account needed. On that page, under **Assets**, take the zip for your system:
 
 The green **Code** button at the top of this page downloads the source code, not the plugin.
 
+The website [d500.michi71.com](https://d500.michi71.com) has the same downloads as buttons, with the
+installation steps and answers to common questions, in English and German.
+
 ## Installing
 
 Unpack the zip and copy what your host uses, then restart the host and let it scan for new plugins.
